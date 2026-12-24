@@ -3,7 +3,7 @@ Shader "Kings/B17/Proiettore"
     Properties { _MainTex ("Sala con zone ricostruite", 2D) = "black" {} }
     SubShader
     {
-        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" "DisableBatching"="True" }
         Pass
         {
             Tags { "LightMode"="SRPDefaultUnlit" }
@@ -28,7 +28,7 @@ Shader "Kings/B17/Proiettore"
                 float2 scale = (870.0/1182.0) * float2(1, 16.0/9.0);
                 float2 uv = 0.5 + scale * i.ray.xy / max(i.ray.z,0.001);
                 // Damp only horizontal travel at the outer 54 pixels of the guide gate.
-                float dx = GetCameraPositionWS().x * scale.x / max(i.ray.z,0.001);
+                float dx = TransformWorldToObject(GetCameraPositionWS()).x * scale.x / max(i.ray.z,0.001);
                 float screenX = uv.x - dx;
                 uv.x = screenX + dx * saturate(min(screenX, 1.0-screenX) * (1182.0/54.0));
                 return half4(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, saturate(uv)).rgb, 1);

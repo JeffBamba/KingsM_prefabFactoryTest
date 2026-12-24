@@ -41,6 +41,7 @@ namespace Kings.B17
         {
             var mesh = Own(new Mesh {name = label});
             var go = Own(new GameObject(label));
+            go.layer=parent.gameObject.layer;
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
@@ -63,12 +64,11 @@ namespace Kings.B17
             return part;
         }
 
-        public void Build(B17Director d)
+        public void Build(B17Location d)
         {
-            if (!d.room || !d.master || !d.atlas || !d.hudMask || !d.projector || !d.layers || !d.hudShader ||
-                !d.eye || !d.architecture || d.master.width!=3840 || d.master.height!=2160 ||
-                d.room.width!=3840 || d.room.height!=2160 || d.hudMask.width!=3840 || d.hudMask.height!=2160)
-                throw new InvalidDataException("B17 · riferimenti mancanti o texture ridotte. Verifica gli asset 4K e i relativi .meta.");
+            if (!d.room || !d.atlas || !d.projector || !d.layers || !d.architecture ||
+                d.room.width!=3840 || d.room.height!=2160)
+                throw new InvalidDataException("B17 · riferimenti visivi incompleti o risoluzione della sala errata.");
             motion = new B17Motion(d.animationData, d.atlas);
             if (d.anchors == null || d.anchors.Length != motion.Count) throw new InvalidDataException("B17 · gerarchia incompleta.");
             var walls = Own(new Material(d.projector) {name="Sala · proiezione fissa", mainTexture=d.room});
@@ -135,27 +135,50 @@ namespace Kings.B17
 
         static bool Player(int i) => i==ActorBody || i==ActorHead || (i>=FirstArm && i<=LastArm);
 
-        public void Present(float time, float eye, bool sitting, float light, bool smoke, bool people, bool cat)
+        static B17Cast Actor(int i)
         {
-            // At the empty table the existing furniture mask must stay in front of the merchant.
-            seatedLegs.renderer.enabled = false;
-            if (sitting && people)
+            if (i>=7 && i<=38) return (B17Cast)((int)B17Cast.Guest1 << ((i-7)/8));
+            if (i==Scroll) return B17Cast.Merchant | B17Cast.Tessa;
+            if (Player(i)) return B17Cast.Merchant;
+            if (i>=59 && i<=66) return B17Cast.Tessa;
+            if (i>=70 && i<=75) return B17Cast.Minstrel;
+            if (i>=76 && i<=81) return B17Cast.Cat;
+            if (i==83 || i==84) return B17Cast.Waitress;
+            return B17Cast.None;
+        }
+
+        // Two independent time sources. Only tracks 59..69 can play the letter sequence.
+        public void Present(float time, float counter, bool letter, float seatProgress, float eye,
+            float light, bool smoke, B17Cast cast)
+        {
+            // The master has two marked positions but no walk cycle between them. Fade only
+            // the merchant at the cut, then lower the figure behind the painted table edge.
+            bool atTable=seatProgress>=.5f;
+            float opacity=atTable ? Mathf.SmoothStep(0,1,(seatProgress-.5f)*4)
+                                  : Mathf.SmoothStep(0,1,1-seatProgress*2);
+            float settle=Mathf.SmoothStep(0,1,(seatProgress-.5f)*2);
+            float rise=59*(1-settle);
+            if (atTable && (cast & B17Cast.Merchant)!=0)
             {
-                var seat = motion.At(7,0);
-                seat.origin = new Vector2(783,1300);
-                seat.across *= 1.17f; seat.down *= 1.17f;
-                seat.left = seat.right = 6.78f;
+                var seat=motion.At(7,0);
+                seat.origin=new Vector2(783,1300-rise);
+                seat.across*=1.17f;
+                seat.down=seat.down*1.17f + Vector2.up*rise;
+                seat.left=seat.right=6.78f;
+                seat.alpha*=opacity;
                 Draw(seatedLegs,seat);
             }
-            float sway = 4.2f*Mathf.Sin(time*Mathf.PI*.4f);
+            else seatedLegs.renderer.enabled=false;
+
+            float sway=4.2f*Mathf.Sin(time*Mathf.PI*.4f);
             for (int i=0; i<parts.Length; ++i)
             {
-                bool atBar = i>=59 && i<=69;
-                bool human = (i>=7 && i<=38) || atBar || (i>=70 && i<=75) || i==83 || i==84;
-                bool hide = (!smoke && i>=50 && i<=57) || (!people && human) || (!cat && i>=76 && i<=81);
-                if (hide || (i==Scroll && sitting)) { parts[i].renderer.enabled=false; continue; }
+                B17Cast actor=Actor(i);
+                bool hide=(!smoke && i>=50 && i<=57) || (cast & actor)!=actor || (i==Scroll && !letter);
+                if (hide) { parts[i].renderer.enabled=false; continue; }
 
-                var p = motion.At(i, sitting && atBar ? .85f + .44f*Mathf.Sin(time*Mathf.PI*.6f) : time);
+                var p=motion.At(i, i>=59 && i<=69 ? counter : time);
+                if (Player(i)) p.alpha*=opacity;
                 if (motion.IsLight(i)) p.alpha *= light;
                 if (i==Lamp)
                 {
@@ -171,13 +194,13 @@ namespace Kings.B17
                     p.across.x -= leftShift;
                     if (i==Foreground) p.across.x += eye*Focal/p.right;
                 }
-                if (sitting && Player(i))
+                if (atTable && Player(i))
                 {
-                    p.origin = new Vector2(857,1305) + (p.origin-new Vector2(2597,1190))*.92f;
+                    p.origin = new Vector2(857,1305-rise) + (p.origin-new Vector2(2597,1190))*.92f;
                     p.across *= .92f; p.down *= .92f;
                     p.left = p.right = 6.78f;
                 }
-                Draw(parts[i],p,sitting && i==ActorBody ? .54f : 1);
+                Draw(parts[i],p,atTable && i==ActorBody ? .54f : 1);
             }
         }
 
@@ -186,7 +209,11 @@ namespace Kings.B17
             for (int i=owned.Count-1;i>=0;--i)
             {
                 if (!owned[i]) continue;
-                if (Application.isPlaying) Object.Destroy(owned[i]);
+                if (Application.isPlaying)
+                {
+                    if (owned[i] is GameObject go) go.SetActive(false);
+                    Object.Destroy(owned[i]);
+                }
                 else Object.DestroyImmediate(owned[i]);
             }
             owned.Clear();

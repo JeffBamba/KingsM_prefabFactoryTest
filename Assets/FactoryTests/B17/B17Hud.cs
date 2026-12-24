@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using Sheet = Kings.B17.TavernSession.Sheet;
@@ -52,6 +53,7 @@ namespace Kings.B17
             if (!font) font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var go=new GameObject("B17 · HUD",typeof(RectTransform),typeof(Canvas));
             go.hideFlags=HideFlags.DontSave;
+            if (go.scene!=d.gameObject.scene) SceneManager.MoveGameObjectToScene(go,d.gameObject.scene);
             canvas=go.GetComponent<Canvas>();
             canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder=100;
@@ -280,7 +282,7 @@ namespace Kings.B17
                     break;
                 case Sheet.Help:
                     title="Comandi della Taverna";
-                    body="E   Siedi con Tessa      1 / 2   Rispondi      3   Alzati\nMouse   Parallasse      P   Camera fissa\nH   HUD      M   Master 4K      Spazio   Pausa\nG   Scambio a 5,3 s      L   Luci      F   Fumo\nR   Ricomincia      Esc   Indietro";
+                    body="I   Solo ambiente      T   Pergamena una volta\nE   Siedi con Tessa      1 / 2   Rispondi      3   Alzati\nMouse   Parallasse      P   Camera fissa\nH   HUD      M   Master 4K      Spazio   Pausa\nG   Scambio a 5,3 s      L   Luci      F   Fumo\nR   Ricomincia      Esc   Indietro";
                     break;
             }
             Label(dynamicRoot,title,new Rect(395,226,550,44),28,Gold,TextAnchor.MiddleCenter,true);
@@ -342,11 +344,18 @@ namespace Kings.B17
             if (tip.gameObject.activeSelf!=hint) tip.gameObject.SetActive(hint);
         }
 
+        static void Release(Object item)
+        {
+            if (!item) return;
+            if (Application.isPlaying) Object.Destroy(item);
+            else Object.DestroyImmediate(item);
+        }
+
         public void Dispose()
         {
-            if (canvas) Object.Destroy(canvas.gameObject);
-            if (cutout) Object.Destroy(cutout);
-            if (ownsFont && font) Object.Destroy(font);
+            if (canvas) { canvas.gameObject.SetActive(false); Release(canvas.gameObject); }
+            Release(cutout);
+            if (ownsFont) Release(font);
         }
     }
 }

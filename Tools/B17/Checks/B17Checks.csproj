@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Assets/B17/Runtime/B17Playback.cs" Link="B17Playback.cs" />
+    <Compile Include="../../../Assets/FactoryTests/B17/TavernSession.cs" Link="TavernSession.cs" />
+  </ItemGroup>
+</Project>

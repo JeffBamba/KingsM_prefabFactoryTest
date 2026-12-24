@@ -47,6 +47,8 @@ namespace Kings.B17
         public string Notice { get; private set; } = "";
         public int Revision { get; private set; }
 
+        public event Action<bool> PoseRequested;
+
         public TavernSession() { Talk(0, false); }
 
         public void Talk(int person, bool sit = true)
@@ -58,6 +60,7 @@ namespace Kings.B17
             Line = Greetings[person];
             Notice = "";
             Revision++;
+            PoseRequested?.Invoke(sit);
         }
 
         public void Stand()
@@ -67,6 +70,7 @@ namespace Kings.B17
             Panel = Sheet.None;
             Notice = "";
             Revision++;
+            PoseRequested?.Invoke(false);
         }
 
         // A true result cues the transfer shot. The favour can be earned once per person.

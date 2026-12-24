@@ -1,0 +1,10 @@
+{
+  "name": "com.kingsmerchant.location.b17",
+  "displayName": "King's Merchant - B17 Taverna",
+  "version": "0.1.0",
+  "unity": "6000.6",
+  "description": "Sala della Taverna B17 con proiezione URP e animazioni di ambiente e su comando.",
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.6.0"
+  }
+}

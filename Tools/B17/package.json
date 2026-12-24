@@ -1,0 +1,11 @@
+{
+  "name": "kings-b17-export",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Conversione dei livelli B17 da una copia verificata di Slice MVP 5.0",
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "sharp": "0.35.6"
+  }
+}
