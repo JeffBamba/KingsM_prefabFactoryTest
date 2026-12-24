@@ -1,6 +1,8 @@
 // Validates the frozen Factory input. --refresh explicitly regenerates the two derived data files.
+const pkg=require('../../Assets/B05/package.json')
+const output='Temp/B05-FullHD-'+pkg.version+'/'+pkg.name+'/'
 const fs=require('node:fs'),sharp=require('sharp'),assert=require('node:assert/strict'),crypto=require('node:crypto')
-const base='Assets/B05/',out='Temp/B05-FullHD-0.1.0/com.kingsmerchant.location.b05/'
+const base='Assets/B05/',out=output
 const data=require('./regions.json')
 const refresh=process.argv.includes('--refresh')
 function verify(name,buffer){

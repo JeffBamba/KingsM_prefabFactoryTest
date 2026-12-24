@@ -1,4 +1,6 @@
 // From repository root after build-fhd.cjs. No writes.
+const pkg=require('../../Assets/B05/package.json')
+const output='Temp/B05-FullHD-'+pkg.version+'/'+pkg.name+'/'
 const fs=require('node:fs'),sharp=require('sharp'),assert=require('node:assert/strict'),crypto=require('node:crypto')
 const prefab='Assets/B05/Prefabs/B05_Facciata.prefab',scene='Assets/Scenes/Test_B05.unity'
 const guid=new Map(),read=p=>fs.readFileSync(p,'utf8')
@@ -37,7 +39,7 @@ async function run(){
   const expected=await sharp(src+'uhd/b05.avif').composite([{input:src+'pareri/b05.webp'}]).raw().toBuffer({resolveWithObject:true})
   const channels=expected.info.channels
   const {width,height}=expected.info;assert.equal(width,3840);assert.equal(height,2160)
-  for(const base of [master+'Master','Assets/B05/Art/Facciata','Temp/B05-FullHD-0.1.0/com.kingsmerchant.location.b05/Art/Facciata']){
+  for(const base of [master+'Master','Assets/B05/Art/Facciata',output+'Art/Facciata']){
     const halves=await Promise.all([0,1].map(n=>sharp(base+n+'.png').removeAlpha().raw().toBuffer({resolveWithObject:true})))
     const w=halves[0].info.width,h=halves[0].info.height
     const factor=base.startsWith('Temp/')?2:1,overlap=8/factor

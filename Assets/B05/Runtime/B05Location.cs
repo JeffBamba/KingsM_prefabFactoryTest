@@ -18,9 +18,18 @@ namespace Kings.B05
             screen && house && props && crowd && merchant && front && effects;
         public bool FixedProjection { get; private set; }
         B05Stage stage;
-        bool attempted, previewing;
+        bool attempted, previewing, started;
 
-        void OnEnable() { attempted=false; if (Application.IsPlaying(gameObject) && previewing) Playback.RestorePose(false); previewing=false; }
+        void OnEnable()
+        {
+            attempted=false;
+            if (Application.IsPlaying(gameObject) && (!started || previewing))
+            {
+                Playback.StartArrival();
+                started=true;
+            }
+            previewing=false;
+        }
         void LateUpdate()
         {
             if (!Ready) { if (stage!=null) OnDisable(); return; }

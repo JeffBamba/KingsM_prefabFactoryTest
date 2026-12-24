@@ -71,7 +71,8 @@ namespace Kings.B05
         readonly Batch motionBatch, hero, shadows, locals, lights, jamb;
         readonly Region head,tail,sheet,a2;
         readonly Material paint,ink,shade,glow;
-        double lastWalk=-1,lastIdle=-1;
+        double lastWalk=-1,lastIdle=-1,lastStep=double.NaN;
+        bool lastFacing;
         bool lastHero,lastLight,lastLocals;
 
         Material Make(Shader shader,Texture texture)
@@ -123,7 +124,7 @@ namespace Kings.B05
                 motionBatch=Create(view.props,"Coda · testa · foglio",ink,3*16,20,true);
                 locals=Static(view.crowd,"Avventori · passanti · lettrice",30,8.55f,"guests","locals","reader");
                 shadows=Create(view.merchant,"Ombre di contatto",shade,3,40,true);
-                hero=Create(view.merchant,"A2 · busto e appoggi",ink,1+2*5,50,true);
+                hero=Create(view.merchant,"A2 · busto e appoggi",ink,Hem.Length+2*(Rows.Length-1),50,true);
                 jamb=Static(view.front,"Stipiti della soglia",60,7.6f,"jamb");
                 Static(view.front,"Bordo dell’abbeveratoio",61,7.55f,"stone");
                 lights=Create(view.effects,"Luci al crepuscolo",glow,B05Motion.Tracks-3,70,true);
@@ -221,34 +222,44 @@ namespace Kings.B05
             }
         }
 
-        // Split below the coat. Knees follow the moving pelvis, boots land in Master space.
-        static readonly float[] Rows={260,282,312,334,351,380};
+        // Both legs are behind the entire coat. Trace the curved hem to keep the red
+        // fabric together instead of stretching it with the legs on the opposite stride.
+        static readonly float[] Rows={285,307,330,351,380};
+        static readonly Vector2[] Hem={
+            new Vector2(0,260),new Vector2(23,260),new Vector2(44,272),
+            new Vector2(52,269),new Vector2(84,281),new Vector2(121,286),
+            new Vector2(130,271),new Vector2(137,278),new Vector2(165,266),
+            new Vector2(178,260),new Vector2(242,260)
+        };
         void Merchant(B05Walk walk,bool first)
         {
             var color=new Color(1,1,1,walk.Opacity);
-            float scale=walk.Scale;
-            void V(float u,float v,bool left)
+            float scale=walk.Scale, horizontal=scale*walk.Facing;
+            void Boot(bool left,int row,float u)
             {
-                float x=walk.X+(u-121)*scale,y=walk.Y+(v-374)*scale;
-                if (v>260)
-                {
-                    float foot=left ? 30 : 194;
-                    float ax=left ? walk.LX : walk.RX,ay=left ? walk.LY : walk.RY;
-                    float swing=left ? walk.LiftL : walk.LiftR;
-                    float k=Mathf.Clamp01((v-260)/91);
-                    float knee=4*k*(1-k);
-                    x+=k*(ax-walk.X-(foot-121)*scale)+knee*19*swing;
-                    y+=k*(ay-walk.Y)-knee*5*swing;
-                }
-                AtlasVertex(hero,a2,u,v,x,y,8.1f,color);
-            }
-            void Quad(float l,float t,float r,float b,bool left)
-            {
-                V(l,t,left);V(r,t,left);V(r,b,left);V(l,b,left);
+                walk.LegVertex(left,row,u,out float x,out float y);
+                AtlasVertex(hero,a2,u,Rows[row],x,y,8.1f,color);
             }
             for (int leg=0;leg<2;leg++)
-                for (int j=0;j<5;j++) Quad(leg==0?0:126,Rows[j],leg==0?126:242,Rows[j+1],leg==0);
-            Quad(0,0,242,260,false);
+            {
+                bool left=leg==0;
+                float lo=left ? 0 : 126,hi=left ? 126 : 242;
+                for (int j=0;j<Rows.Length-1;j++)
+                {
+                    Boot(left,j,lo);Boot(left,j,hi);Boot(left,j+1,hi);Boot(left,j+1,lo);
+                }
+            }
+            void Body(float u,float v)
+            {
+                float x=walk.X+(u-121)*horizontal,y=walk.Y+(v-374)*scale;
+                AtlasVertex(hero,a2,u,v,x,y,8.1f,color);
+            }
+            Body(0,0);Body(242,0);Body(242,254);Body(0,254);
+            for (int j=1;j<Hem.Length;j++)
+            {
+                var a=Hem[j-1];var b=Hem[j];
+                Body(a.x,254);Body(b.x,254);Body(b.x,b.y);Body(a.x,a.y);
+            }
             hero.Commit(first);
             void Shadow(float x,float y,float radius,float height,float alpha)
             {
@@ -266,7 +277,9 @@ namespace Kings.B05
             var state=view.Playback;
             double time=state.Ambient;
             bool animate=first || time!=lastIdle;
-            if (!animate && state.Seconds==lastWalk && view.Hero==lastHero &&
+            bool poseChanged=first || state.Seconds!=lastWalk || state.Step!=lastStep ||
+                state.FacingLeft!=lastFacing || view.Hero!=lastHero;
+            if (!animate && !poseChanged &&
                 view.Lighting==lastLight && view.Locals==lastLocals) return;
             if (animate)
             {
@@ -283,15 +296,16 @@ namespace Kings.B05
                 }
                 lights.Commit(first);
             }
-            if (first || state.Seconds!=lastWalk || view.Hero!=lastHero)
+            if (poseChanged)
             {
                 bool visible=view.Hero && !state.Inside;
-                if (first || visible) Merchant(new B05Walk(state.Seconds),first);
+                if (first || visible) Merchant(new B05Walk(state),first);
                 hero.renderer.enabled=shadows.renderer.enabled=visible;
                 jamb.renderer.enabled=visible && state.Seconds>=2.05;
             }
             if (first || lastLight!=view.Lighting) lights.renderer.enabled=view.Lighting;
             if (first || lastLocals!=view.Locals) locals.renderer.enabled=view.Locals;
+            lastStep=state.Step;lastFacing=state.FacingLeft;
             lastLocals=view.Locals;lastHero=view.Hero;lastLight=view.Lighting;lastWalk=state.Seconds;lastIdle=time;
         }
 

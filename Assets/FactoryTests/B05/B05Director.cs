@@ -58,25 +58,42 @@ namespace Kings.B05.Factory
             page=Sheet.None;open=hud=true;master=wipe=pause=false;
             location.Lighting=location.Hero=location.Locals=true;
             location.Reference=false;
-            Clock.Paused=false;Clock.RestorePose(false);
+            Clock.Paused=false;Clock.StartArrival();
         }
         void OnCue(B05Playback.Cue cue)
         {
-            if (cue==B05Playback.Cue.Threshold) page=Sheet.Threshold;
+            switch (cue)
+            {
+                case B05Playback.Cue.Threshold: page=Sheet.Threshold;break;
+                case B05Playback.Cue.Rear: page=Sheet.Rear;break;
+                case B05Playback.Cue.Paper: page=Sheet.Paper;break;
+            }
         }
         void Back()
         {
             if (master || wipe) { master=wipe=false;return; }
             if (page==Sheet.Threshold) Clock.Return();
             if (page!=Sheet.None) { page=Sheet.None;return; }
-            if (Clock.InTransit || Clock.Inside) Clock.Return();
+            if (Clock.InTransit || Clock.Target!=B05Playback.Cue.Street) Clock.Return();
             else if (!hud) hud=true;
             else page=Sheet.Map;
         }
-        void Enter()
+        void Visit(B05Playback.Cue destination)
         {
-            if (!open) { page=Sheet.Closed;return; }
-            location.Hero=true;Clock.Enter();
+            if (destination==B05Playback.Cue.Threshold && !open)
+            {
+                if (!Clock.InTransit) page=Sheet.Closed;
+                return;
+            }
+            location.Hero=true;
+            switch (destination)
+            {
+                case B05Playback.Cue.Threshold: Clock.Enter();break;
+                case B05Playback.Cue.Rear: Clock.GoToRear();break;
+                case B05Playback.Cue.Paper: Clock.GoToPaper();break;
+            }
+            // Reopen the sheet without replaying a walk when already at the sign.
+            if (!Clock.InTransit) OnCue(destination);
         }
         void Keys(Keyboard k)
         {
@@ -91,19 +108,26 @@ namespace Kings.B05.Factory
             if (k.spaceKey.wasPressedThisFrame) pause=!pause;
             if (k.nKey.wasPressedThisFrame) location.Locals=!location.Locals;
             if (k.aKey.wasPressedThisFrame) location.Hero=!location.Hero;
+            if (k.bKey.wasPressedThisFrame && (page==Sheet.Rear || page==Sheet.Paper))
+            {
+                page=Sheet.None;
+                Clock.Return();
+                return;
+            }
             if (page!=Sheet.None)
             {
                 if (k.enterKey.wasPressedThisFrame || k.gKey.wasPressedThisFrame && page==Sheet.Paper
+                    || k.tKey.wasPressedThisFrame && page==Sheet.Rear
                     || k.f1Key.wasPressedThisFrame && page==Sheet.Help || k.bKey.wasPressedThisFrame) Back();
                 return;
             }
             if (k.bKey.wasPressedThisFrame) Clock.Return();
-            if (k.eKey.wasPressedThisFrame) Enter();
+            if (k.eKey.wasPressedThisFrame) Visit(B05Playback.Cue.Threshold);
+            else if (k.gKey.wasPressedThisFrame) Visit(B05Playback.Cue.Paper);
+            else if (k.tKey.wasPressedThisFrame) Visit(B05Playback.Cue.Rear);
             if (Clock.InTransit) return;
             if (k.cKey.wasPressedThisFrame) open=!open;
             if (k.f1Key.wasPressedThisFrame) page=Sheet.Help;
-            if (k.gKey.wasPressedThisFrame) page=Sheet.Paper;
-            if (k.tKey.wasPressedThisFrame) page=Sheet.Rear;
         }
         void Click(Vector2 p)
         {
@@ -111,12 +135,12 @@ namespace Kings.B05.Factory
             if (master || page!=Sheet.None) {Back();return;}
             if (p.y>650 && p.x<303 && hud && !Clock.InTransit) {page=Sheet.Map;return;}
             if (new Rect(534,277,141,245).Contains(p) || hud && p.y>545 && p.y<641 && p.x>263 && p.x<519)
-            { Enter();return; }
-            if (Clock.InTransit) return;
+            { Visit(B05Playback.Cue.Threshold);return; }
             if (new Rect(823,282,172,236).Contains(p) || hud && p.y>545 && p.y<641 && p.x>=519 && p.x<763)
-                page=Sheet.Paper;
+                Visit(B05Playback.Cue.Paper);
             else if (new Rect(112,349,128,196).Contains(p) || hud && p.y>545 && p.y<641 && p.x>=763 && p.x<1017)
-                page=Sheet.Rear;
+                Visit(B05Playback.Cue.Rear);
+            else if (Clock.InTransit) return;
             else if (hud && new Rect(21,548,216,62).Contains(p)) page=Sheet.Pozzo;
             else if (hud && new Rect(1043,548,216,62).Contains(p)) page=Sheet.Mura;
         }
@@ -259,7 +283,7 @@ namespace Kings.B05.Factory
 #endif
                     case Sheet.Help:
                         title="B05 · Prova della facciata";
-                        message="E  Entra     B  Ritorna     G  Gazzettino     T  Retro     C  Orario\n"+
+                        message="E  Entra     B  Porta     G  Gazzettino     T  Retro     C  Orario\n"+
                             "H  HUD     M  Master     V  Confronto col mouse     L  Luci\n"+
                             "A  Mercante     N  Avventori     P  Profilo di confronto\nSpazio  Pausa     R  Ripristina";break;
                     default:
