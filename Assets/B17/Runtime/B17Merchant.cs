@@ -108,7 +108,7 @@ namespace Kings.B17
             {
                 bool rear=layer==0;
                 var part=Layer(rear ? "Sgabelli sul fondo" : "Tavolo e sedie",parent,material,
-                    rear ? 109 : 2*Tables+2);
+                    rear ? 109 : (Profile==B17Profile.Reference1464 ? 2*Tables+2 : TableOrder));
                 if (!rear) parts[Tables]=part;
                 var vertices=new Vector3[x.Length*2];
                 var uv=new Vector2[vertices.Length];
@@ -147,8 +147,11 @@ namespace Kings.B17
             Draw(far ? farArm[i-FirstArm] : parts[i],part,crop);
         }
 
-        void DrawMerchant(B17Walk w, float counter, bool visible)
+        void DrawMerchant(B17Walk w, float counter, bool visible,bool sameRig)
         {
+            // At rest the joint solution, contact shadows, sleeves and torso are
+            // invariant. Head animation remains tied to the counter clock.
+            if (sameRig && (!visible || !w.Active)) return;
             legs.Show(visible && w.Active);
             if (!visible || !w.Active)
             {
@@ -160,17 +163,20 @@ namespace Kings.B17
 
             float sign=w.Facing<0 ? -1 : 1;
             var hip=new Vector2(w.X,w.HipY);
-            Leg(w,false,hip,sign);
-            Leg(w,true,hip,sign);
-            legs.Positions(joints);
-
             float pivot=1-Mathf.Abs(w.Facing);
             float lean=-w.Lean;
-            Limb(ActorBody,0,w,Hip,hip,lean*sign,1,(254-46*w.Settle)/412);
+            if (!sameRig)
+            {
+                Leg(w,false,hip,sign);
+                Leg(w,true,hip,sign);
+                legs.Positions(joints);
+                Limb(ActorBody,0,w,Hip,hip,lean*sign,1,(254-46*w.Settle)/412);
+            }
             var neck=hip+Axis(Neck-Hip,lean,sign,w.Scale);
             neck.x-=sign*pivot*19*w.Scale;
             Limb(ActorHead,counter,w,Neck,neck,.3f*lean+.24f*pivot,sign);
 
+            if (sameRig) return;
             // The satchel stays on the same side of the coat as the shoulders turn.
             Arm(w,hip,sign,false);
             Arm(w,hip,-sign,true);
@@ -230,7 +236,7 @@ namespace Kings.B17
                 joints[index++]=Point(Vector2.Lerp(a,new Vector2(2504+row.left,1087+row.y),rest),w.Depth);
                 joints[index++]=Point(Vector2.Lerp(b,new Vector2(2504+row.right,1087+row.y),rest),w.Depth);
             }
-            var shade=motion.At(83,0);
+            var shade=motion.At(WaitressShadow,0);
             shade.origin=new Vector2(foot.X-67*scale,foot.Floor-18*scale);
             shade.across=Vector2.right*(144*scale);
             shade.down=Vector2.up*(-31*scale);

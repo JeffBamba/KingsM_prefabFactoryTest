@@ -7,6 +7,9 @@ using Object = UnityEngine.Object;
 
 namespace Kings.B17
 {
+    // Reference modes are selected only by the diagnostic host. Both retain batching.
+    public enum B17Profile { Candidate, Reference1464, Reference1464WithTable }
+
     // Geometry is transient in both Edit and Play. Only the authored parent transforms are saved.
     internal sealed partial class B17Stage : IDisposable
     {
@@ -21,6 +24,12 @@ namespace Kings.B17
         readonly Color32[] tint = new Color32[4];
         B17Motion motion;
         Part[] parts;
+        public B17Profile Profile { get; private set; }
+        public bool MovingCamera { get; private set; }
+        public bool FixedProjection => Packed && Profile==B17Profile.Candidate && !MovingCamera;
+        internal const int Furniture=6, WaitressShadow=83, Waitress=84;
+        const int TableOrder=2*Waitress+3; // after the last actor, before the candle glows
+        bool ReusePose => Packed && Profile==B17Profile.Candidate;
 
         T Own<T>(T obj) where T : Object
         {
@@ -57,17 +66,48 @@ namespace Kings.B17
             return part;
         }
 
-        public void Build(B17Location d, bool packed = true)
+        // The contour atlas is computed offline. No runtime texture readback,
+        // new renderer or alpha test. Each kept span samples the original UVs.
+        Part Contour(Transform parent,Material material,int track,int[] boxes)
         {
+            var p=motion.At(track,0);
+            if(!motion.Constant(track) || p.alpha!=1 || p.left!=p.right || p.down.x!=0 || p.across.y!=0)
+                throw new InvalidDataException("B17 · sagoma non statica.");
+            var part=Layer(parent.name+" · sagoma",parent,material,2*track+2);
+            var r=motion.Regions[p.tile];
+            var points=part.initial=new Vector3[boxes.Length];
+            part.uv=new Vector2[boxes.Length];
+            part.color=new Color32[boxes.Length];
+            part.indices=new int[boxes.Length/4*6];
+            for(int j=0;j<boxes.Length;j+=4)
+            {
+                for(int k=0;k<4;k++)
+                {
+                    float x=boxes[j+(k==0 || k==3 ? 0 : 2)];
+                    float y=boxes[j+(k<2 ? 1 : 3)];
+                    points[j+k]=Point(p.origin+new Vector2(x,y),p.left);
+                    part.uv[j+k]=UV(r,x/p.across.x,y/p.down.y);
+                    part.color[j+k]=new Color32(255,255,255,255);
+                }
+                for(int k=0;k<6;k++) part.indices[j/4*6+k]=j+Triangles[k];
+            }
+            return part;
+        }
+
+        public void Build(B17Location d, bool packed = true, B17Profile profile=B17Profile.Candidate, bool movingCamera=false)
+        {
+            Profile=profile;
+            MovingCamera=movingCamera;
             Packed = packed;
             if (!d.room || !d.atlas || !d.projector || !d.layers || !d.architecture)
                 throw new InvalidDataException("B17 · riferimenti visivi incompleti.");
             bool fullHD=d.room.width==1920 && d.room.height==1080;
             if (!fullHD && (d.room.width!=3840 || d.room.height!=2160))
                 throw new InvalidDataException("B17 · risoluzione della sala errata.");
-            motion = new B17Motion(d.animationData, d.atlas, d.foreground, fullHD);
+            motion = new B17Motion(d.animationData,d.atlas,d.foreground,fullHD,profile!=B17Profile.Candidate);
             if (d.anchors == null || d.anchors.Length != motion.Count) throw new InvalidDataException("B17 · gerarchia incompleta.");
             var walls = Own(new Material(d.projector) {name="Sala · proiezione fissa", mainTexture=d.room});
+            if (FixedProjection) walls.EnableKeyword("B17_FIXED_CAMERA");
             var cards = Own(new Material(d.layers) {name="Figure · alpha", mainTexture=d.atlas});
             cards.SetInt("_Destination", (int)BlendMode.OneMinusSrcAlpha);
             var front = cards;
@@ -95,7 +135,10 @@ namespace Kings.B17
                 if (!d.anchors[i]) throw new InvalidDataException("B17 · manca il gruppo " + i);
                 if (i==Tables) { BuildTables(d.anchors[i],cards); continue; }
                 Material material = i==Foreground ? front : motion.IsLight(i) ? lights : cards;
-                parts[i] = Card(d.anchors[i].name+" · "+i, d.anchors[i], material, 2*i+2);
+                if (FixedProjection && (i==Furniture || i==Foreground))
+                    parts[i]=Contour(d.anchors[i],material,i,i==Furniture ? B17Contours.Furniture : B17Contours.Foreground);
+                else
+                    parts[i] = Card(d.anchors[i].name+" · "+i, d.anchors[i], material, 2*i+2);
             }
             BuildMerchant(d.anchors[ActorBody],cards);
             if (Packed) Pack(d.transform);
@@ -150,7 +193,7 @@ namespace Kings.B17
             if (i>=59 && i<=66) return B17Cast.Tessa;
             if (i>=70 && i<=75) return B17Cast.Minstrel;
             if (i>=76 && i<=81) return B17Cast.Cat;
-            if (i==83 || i==84) return B17Cast.Waitress;
+            if (i==WaitressShadow || i==Waitress) return B17Cast.Waitress;
             return B17Cast.None;
         }
 
@@ -159,6 +202,7 @@ namespace Kings.B17
         bool presented, lastLetter, lastSmoke;
         float lastIdle, lastCounter, lastSeat, lastReturning, lastEye, lastLight;
         B17Cast lastCast;
+        B17Walk cachedWalk;
 
         public bool Present(B17Playback state, float eye, float light, bool smoke, B17Cast cast)
         {
@@ -168,7 +212,13 @@ namespace Kings.B17
                 state.PlayingLetter==lastLetter && eye==lastEye && light==lastLight &&
                 smoke==lastSmoke && cast==lastCast) return false;
 
-            Present(idle,counter,state.PlayingLetter,state.Walk,eye,light,smoke,cast);
+            bool reuse=ReusePose && presented;
+            bool rest=reuse && (state.SeatProgress==0 || state.SeatProgress==1) &&
+                state.SeatProgress==lastSeat && state.Returning==lastReturning;
+            if (!rest) cachedWalk=state.Walk;
+            bool unchanged=reuse && eye==lastEye && cast==lastCast && smoke==lastSmoke && light==lastLight;
+            Present(idle,counter,state.PlayingLetter,cachedWalk,eye,light,smoke,cast,
+                rest && lastCast==cast,unchanged);
             presented=true;
             lastIdle=idle; lastCounter=counter; lastSeat=state.SeatProgress;
             lastReturning=state.Returning; lastLetter=state.PlayingLetter;
@@ -178,14 +228,16 @@ namespace Kings.B17
 
         // Two independent time sources. Only tracks 59..69 can play the letter sequence.
         public void Present(float time, float counter, bool letter, B17Walk walk, float eye,
-            float light, bool smoke, B17Cast cast)
+            float light, bool smoke, B17Cast cast,bool sameRig=false,bool sameScene=false)
         {
-            DrawMerchant(walk,counter,(cast & B17Cast.Merchant)!=0);
+            DrawMerchant(walk,counter,(cast & B17Cast.Merchant)!=0,sameRig);
 
             float sway=4.2f*Mathf.Sin(time*Mathf.PI*.4f);
             for (int i=0; i<parts.Length; ++i)
             {
-                if (i==Tables) continue;
+                if (i==Tables || (FixedProjection && (i==Furniture || i==Foreground))) continue;
+                // The lamp has procedural sway even though its recorded track is constant.
+                if (sameScene && i!=Lamp && i!=58 && i!=86 && !Player(i) && i!=Scroll && motion.Constant(i)) continue;
                 B17Cast actor=Actor(i);
                 bool hide=(!smoke && i>=50 && i<=57) || (cast & actor)!=actor || (i==Scroll && !letter);
                 if (hide) { parts[i].Show(false); continue; }

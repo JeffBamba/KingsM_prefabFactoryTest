@@ -35,7 +35,7 @@ namespace Kings.B17
         [Range(0,10)] public float PreviewTime=5.3f;
 
         public B17Playback Playback { get; } = new B17Playback();
-        // An A/B switch for the test host. Switching rebuilds only transient renderers.
+        // Batching is independent of the 1.464 comparison. Both profiles share Playback.
         public bool Optimized { get; set; } = true;
         public bool UsingBatches => stage!=null && stage.Packed;
         public uint VisualRevision { get; private set; }
@@ -55,6 +55,11 @@ namespace Kings.B17
         public void SetLook(float horizontal) => commandedEye=Parallax ? .0615f*Mathf.Clamp(horizontal,-1,1) : 0;
         public void CenterView() => commandedEye=0;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public B17Profile Profile { get; set; }
+        public B17Profile ActiveProfile => stage==null ? B17Profile.Candidate : stage.Profile;
+        public bool UsingFixedProjection => stage!=null && stage.FixedProjection;
+        public float? TrialIdle { get; set; }
+        public bool HoldFrame { get; set; }
         public bool MeasurePresentation { get; set; }
         public double LastPresentationMs { get; private set; }
 #endif
@@ -104,20 +109,28 @@ namespace Kings.B17
             {
                 bool playing=Application.IsPlaying(gameObject);
                 bool pack=playing && Optimized;
-                if (stage==null || requestedBatches!=pack)
+                var profile=B17Profile.Candidate;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (playing) profile=Profile;
+#endif
+                if (stage==null || requestedBatches!=pack || stage.Profile!=profile || stage.MovingCamera!=Parallax)
                 {
                     stage?.Dispose();
                     stage=new B17Stage();
                     requestedBatches=pack;
-                    stage.Build(this,pack && SharedSpace());
+                    stage.Build(this,pack && SharedSpace(),profile,Parallax);
                 }
                 if (playing)
                 {
                     float dt=Time.unscaledDeltaTime;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    if (HoldFrame) dt=0;
+#endif
                     Playback.Advance(dt);
                     // A cue handler is allowed to close or unload the location.
                     if (stage==null || !isActiveAndEnabled) return;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    if (TrialIdle.HasValue) Playback.SeekIdle(TrialIdle.Value);
                     long before=MeasurePresentation ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
 #endif
                     if (stage.Present(Playback,eyeX,Lights?Brightness:0,Smoke,Cast))
@@ -150,6 +163,11 @@ namespace Kings.B17
 
         void OnDisable()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Profile=B17Profile.Candidate;
+            HoldFrame=MeasurePresentation=false;
+            TrialIdle=null;
+#endif
             stage?.Dispose();
             stage=null;
             Playback.Reset();

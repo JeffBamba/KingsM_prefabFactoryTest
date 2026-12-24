@@ -59,7 +59,8 @@ namespace UnityEngine
         public static float Abs(float x) => Math.Abs(x);
         public static float Sin(float x) => MathF.Sin(x);
         public static float Cos(float x) => MathF.Cos(x);
-        public static float Sqrt(float x) => MathF.Sqrt(x);
+        public static long squareRoots;
+        public static float Sqrt(float x) { squareRoots++; return MathF.Sqrt(x); }
         public static float Max(float x,float y) => Math.Max(x,y);
         public static int RoundToInt(float x) => (int)Math.Round(x);
     }
@@ -82,6 +83,12 @@ namespace UnityEngine
     {
         public Material(Shader s) {}
         public Texture2D mainTexture;
+        public bool fixedProjection;
+        public void EnableKeyword(string keyword)
+        {
+            if (keyword!="B17_FIXED_CAMERA") throw new ArgumentException(keyword);
+            fixedProjection=true;
+        }
         public int blend;
         public void SetInt(string key,int value) { blend=value; }
     }

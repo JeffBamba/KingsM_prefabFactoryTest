@@ -79,6 +79,14 @@ namespace Kings.B17
             idle=0;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // The A/B host aligns the ambient loop without replaying seat or letter cues.
+        internal void SeekIdle(float time)
+        {
+            if (!Paused && Current==B17Action.Idle && time>=0 && time<LoopSeconds) idle=time;
+        }
+#endif
+
         // Explicit visual scrubbing. Seeking past the contact never synthesizes a cue.
         public void PreviewLetter(float seconds)
         {

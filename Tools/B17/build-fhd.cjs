@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const sharp = require('sharp');
+const {encode,contours}=require('./compact.cjs');
+const shapes='Runtime/B17Contours.cs';
 
 const root = path.resolve(__dirname, '../..');
 const source = path.join(root, 'Assets/B17');
@@ -91,7 +93,7 @@ async function main() {
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,value);
   };
-  const replaced=new Set([srcRoom,srcAtlas,srcRoom+'.meta',srcAtlas+'.meta',prefab,'Data/Movimenti.bytes']);
+  const replaced=new Set([shapes,srcRoom,srcAtlas,srcRoom+'.meta',srcAtlas+'.meta',prefab,'Data/Movimenti.bytes']);
   for (const file of files(source)) {
     if (replaced.has(file)) continue;
     assert(/^(package\.json(\.meta)?|(Art|Data|Prefabs|Runtime|Shaders)(\.meta|\/.+))$/.test(file),file);
@@ -102,6 +104,7 @@ async function main() {
   write(srcRoom+'.meta',importSettings(srcRoom));
   const out=Buffer.alloc(size.width*size.height*4);
   const occupied=new Uint8Array(size.width*size.height);
+  let nearPixels;
   put(1,2); // v2 uses two pages. Pose records remain in original master coordinates.
   for (const t of tiles) {
     // Crop before resizing. Sharp premultiplies alpha while resampling. A shared
@@ -115,6 +118,7 @@ async function main() {
       .resize(t.dw,t.dh,{fit:'fill',kernel:'lanczos3'}).raw().toBuffer();
     const isFront=t.id===foreground;
     if (isFront) {
+      nearPixels=pixels;
       write(front,await sharp(pixels,{raw:{width:t.dw,height:t.dh,channels:4}}).png(png).toBuffer());
     } else {
       assert(t.dx>=pad && t.dy>=pad && t.dx+t.dw+pad<=size.width && t.dy+t.dh+pad<=size.height);
@@ -132,7 +136,13 @@ async function main() {
   const atlasMeta=importSettings(srcAtlas);
   write(srcAtlas+'.meta',atlasMeta);
   write(front+'.meta',atlasMeta.replace(/^guid: [0-9a-f]{32}$/m,'guid: '+guid));
-  write('Data/Movimenti.bytes',table);
+  // A single set of master-space rectangles covers the original ink and
+  // any new nonzero texels introduced by the export filter.
+  const generated=contours(table,out,nearPixels,read('Data/Movimenti.bytes'),atlas.data);
+  write(shapes,generated);
+  assert.equal(read(shapes).toString('utf8').replaceAll('\r\n','\n'),generated,
+    'Refresh Factory B17Contours.cs from '+path.join(dest,shapes));
+  write('Data/Movimenti.bytes',encode(table));
   assert(table.subarray(start*4).equals(read('Data/Movimenti.bytes').subarray(start*4)));
   const yaml=read(prefab).toString('utf8');
   assert.equal(yaml.split('foreground: {fileID: 0}').length,2);
