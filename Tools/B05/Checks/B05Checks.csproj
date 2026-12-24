@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../Assets/B05/Runtime/B05Playback.cs" Link="B05Playback.cs"/>
+    <Compile Include="../../../Assets/B05/Runtime/B05Motion.cs" Link="B05Motion.cs"/>
+    <Compile Include="../../../Assets/B05/Runtime/B05Walk.cs" Link="B05Walk.cs"/>
+  </ItemGroup>
+</Project>

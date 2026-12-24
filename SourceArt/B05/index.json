@@ -1,0 +1,69 @@
+{
+  "revision": 48,
+  "siteCommit": "6240dec3102b20fc0b7b7e5c53150ff3c8ab6999",
+  "screen": "B05",
+  "state": "approved",
+  "updatedAt": 1798137731780,
+  "files": [
+    {
+      "path": "guida/b05-volumi.webp",
+      "width": 1182,
+      "height": 663,
+      "sha256": "a83e8fa7029a159a24f57774c2335e4486b925cad0fa6261ff1b3c9f4e48540f"
+    },
+    {
+      "path": "luoghi/b05-arredi.webp",
+      "width": 1672,
+      "height": 941,
+      "sha256": "2e3cc6b1ab4dcdd174f4955fcc800060c39fc09a3ea517513da1c4a492f5c3ab"
+    },
+    {
+      "path": "luoghi/b05-fermo.webp",
+      "width": 1672,
+      "height": 941,
+      "sha256": "20e9f613761979ff1a3b1bbf3bdc5089726aac3d6e045b837d3f174df02ce412"
+    },
+    {
+      "path": "luoghi/b05-scena.webp",
+      "width": 1672,
+      "height": 941,
+      "sha256": "e42afaa2aed0a7dcb4907c0dc49a13124b01fd078e785cbb0490eecfed948dc6"
+    },
+    {
+      "path": "luoghi/b05-vuoto.webp",
+      "width": 1672,
+      "height": 941,
+      "sha256": "90a484b5c605503e4a49e395475a10e7a148988e97f6293296aac07d4bb9c475"
+    },
+    {
+      "path": "mercante/Mercante_A2.png",
+      "width": 537,
+      "height": 845,
+      "sha256": "0e23674cf7f949be51fcc0678de137b81ff48af59eca078719d7a4097032c29a"
+    },
+    {
+      "path": "pareri/b05-mini.webp",
+      "width": 640,
+      "height": 360,
+      "sha256": "561c6c1ff091caf989732e5769c1e227a6b250b36e19bbf1cc5a922c335b44f6"
+    },
+    {
+      "path": "pareri/b05-mondo.webp",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "0f8aabbf288138a34ac300dfd16ae33e5788db5e140e069ebb55a42bfcb90090"
+    },
+    {
+      "path": "pareri/b05.webp",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "69708c937362b0bf1592f59e2dd87744f6bf4b0ce595907a8d476109c768bd46"
+    },
+    {
+      "path": "uhd/b05.avif",
+      "width": 3840,
+      "height": 2160,
+      "sha256": "c15fad12f734a5fdaa284ed73d2b86020811020b58a5da51b96d22b71b9a7a0c"
+    }
+  ]
+}
