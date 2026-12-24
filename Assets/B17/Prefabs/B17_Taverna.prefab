@@ -53,6 +53,7 @@ MonoBehaviour:
   layers: {fileID: 4800000, guid: 0d382a249bc247ef27ed708831a23a22, type: 3}
   room: {fileID: 2800000, guid: 3238e9b44c3252469b313a1fde5bb53f, type: 3}
   atlas: {fileID: 2800000, guid: b52cd60adc2cc87db112e1bb0fea82f8, type: 3}
+  foreground: {fileID: 0}
   geometry: {fileID: 4900000, guid: 1f926b5b0b88803da44d806f12682759, type: 3}
   animationData: {fileID: 4900000, guid: ffdb8247a227bab3ada4502d1625bdfb, type: 3}
   anchors:

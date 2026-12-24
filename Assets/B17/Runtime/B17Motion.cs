@@ -30,26 +30,36 @@ namespace Kings.B17
             return result;
         }
 
-        public B17Motion(TextAsset file, Texture2D atlas)
+        public B17Motion(TextAsset file, Texture2D atlas, Texture2D foreground, bool fullHD)
         {
             data = Read(file);
-            if (data.Length < 6 || data[0] != 0xB170 || data[1] != 1)
+            if (data.Length < 6 || data[0] != 0xB170 || data[1] != (fullHD ? 2 : 1))
                 throw new InvalidDataException("B17 · formato animazioni non riconosciuto.");
+            if (fullHD ? (!foreground || foreground.width!=1920 || foreground.height!=369 ||
+                          atlas.width!=1920 || atlas.height!=960) :
+                         (foreground || atlas.width!=4088 || atlas.height!=2980))
+                throw new InvalidDataException("B17 · atlante o quinta non coerenti con il fondale.");
             frequency = (int)data[2];
             samples = (int)data[3];
             Count = (int)data[4];
             int regions = (int)data[5];
             first = 6 + regions*5;
-            if (Count != 97 || frequency <= 0 || samples != frequency*10 + 1 ||
+            if (Count != 97 || regions != 168 || frequency <= 0 || samples != frequency*10 + 1 ||
                 data.Length != first + samples*Count*Stride)
                 throw new InvalidDataException("B17 · durata o tracce non coerenti.");
             Regions = new Rect[regions];
             for (int i=0, p=6; i<regions; ++i, p+=5)
             {
-                if (data[p]!=0 || data[p+1]+data[p+3]>atlas.width || data[p+2]+data[p+4]>atlas.height)
-                    throw new InvalidDataException("B17 · controlla la dimensione massima dell’atlante (4096).");
-                Regions[i] = new Rect(data[p+1]/atlas.width, 1-(data[p+2]+data[p+4])/atlas.height,
-                    data[p+3]/atlas.width, data[p+4]/atlas.height);
+                // Only atlas coordinates change. World geometry, cut lines, timing and
+                // the 3840 × 2160 coordinate system of the rig are shared by both exports.
+                bool front = fullHD && i==70;
+                Texture2D sheet = front ? foreground : atlas;
+                int width = sheet.width, height = sheet.height;
+                float x=data[p+1], y=data[p+2], w=data[p+3], h=data[p+4];
+                if (data[p]!=(front ? 1 : 0) || !(x>=0 && y>=0 && w>0 && h>0 &&
+                    x+w<=width && y+h<=height))
+                    throw new InvalidDataException("B17 · regione fuori dalla tavola di destinazione.");
+                Regions[i] = new Rect(x/width, 1-(y+h)/height, w/width, h/height);
             }
         }
 

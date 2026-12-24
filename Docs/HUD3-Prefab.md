@@ -1,11 +1,14 @@
 # HUD 3.0 → prefab Unity → King's Merchant
 
-**Procedura di riferimento per Codex.** Il designer ha provato la B17 prima in Factory e poi in gioco sulla versione 1.462. Il percorso funzionale è confermato. I risultati prestazionali sul PC di destinazione vanno registrati a parte. Ogni nuova location ha una propria prova e una propria decisione di integrazione.
+**Procedura di riferimento per Codex.** Il designer ha confermato il percorso funzionale della B17 nella versione 1.462. La versione 1.464 aggiunge la consegna Full HD al rendering ottimizzato della 1.463. Le verifiche automatiche e la misurazione in Play sono distinte.
+
+**Passaggio chiave per le prossime location.** Consulta [Ottimizzazione del prefab e consegna Full HD](#71-ottimizzazione-del-prefab-e-consegna-full-hd) prima di preparare il pacchetto del gioco. Le istruzioni per la prova sul dispositivo sono al § 9.6.
 
 | Fase | Cosa deve produrre Codex | Quando fermarsi |
 | --- | --- | --- |
 | HUD 3.0 · §§ 1–2 | Scheda dell’ID, Master approvato e sorgenti verificabili | Se mancano elementi, registra cosa manca e quali parti possono essere prodotte fedelmente |
 | Factory · §§ 3–7 | Prefab autonomo, scena giocabile e verifiche su un branch dedicato | Consegna la prova al designer prima di intervenire sul gioco |
+| Ottimizzazione · § 7.1 | Pacchetto di gioco Full HD, prove di equivalenza, profilo delle risorse | Se gli appoggi, le quinte, i riferimenti o le animazioni cambiano, correggi l’esportazione |
 | Consegna · § 8 | Commit effettivamente provato, versione pacchetto ed esito della prova | Per l’integrazione usa la revisione approvata |
 | Repo del gioco · § 9 | Pacchetto incluso, vista collegata ai dati di gioco, checkpoint e rapporto di verifica | Lascia il branch di test disponibile per la prova in Unity. Il merge richiede una decisione separata |
 
@@ -21,11 +24,12 @@
 | Location | **B17, Sala della Taverna**. La facciata B05 e il retro B18 hanno flussi distinti |
 | Factory | `JeffBamba/KingsM_prefabFactoryTest`, branch `codex/b17-taverna` |
 | Unity | 6000.6.3f1, URP 17.6.0. Test_field usa Input System 1.20.0 e uGUI 2.6.0 |
-| Consegna visuale | [Assets/B17](../Assets/B17), pacchetto `com.kingsmerchant.location.b17` versione 0.2.0, assembly `Kings.B17` |
+| Consegna visuale | [Assets/B17](../Assets/B17), pacchetto `com.kingsmerchant.location.b17` versione 0.4.0, assembly `Kings.B17` |
 | Prova locale | [Assets/FactoryTests/B17](../Assets/FactoryTests/B17) e Test_field. Eventi e dati fittizi valgono solo per la prova |
 | Factory provata | [2d39eed8fb474024bde12c37fb289474c888e36a](https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/2d39eed8fb474024bde12c37fb289474c888e36a/Assets/B17) |
 | Gioco provato | `JeffBamba/kingsmarchant`, `codex/b17-integration-test`, [45dd448ac31a898ed7e4416262ecdd57e92aedde](https://github.com/JeffBamba/kingsmarchant/commit/45dd448ac31a898ed7e4416262ecdd57e92aedde), DEV0462 · 1.462 |
-| Pacchetto incluso | `KingsMarchant/Packages/com.kingsmerchant.location.b17`, 35 file. Albero Git comune `ecaa871d3a95d4162a19336cc2b8afe0cfb255a4` |
+| Consegna attuale | [DEV0464 · 1.464][fhd], `KingsMarchant/Packages/com.kingsmerchant.location.b17`, 39 file nell’export Full HD. Albero Git `6bbba4c2c61692e5114dc4c6e6b9b148db25aa29` |
+| Provenienza | La prima prova 1.462 copiava 35 file direttamente dalla Factory. La 1.463 introduceva i gruppi e il limite al rendering. Dalla 1.464 il contenuto da trasferire è l’export ridotto |
 
 Per ogni nuova location crea una scheda con ID, nome, pagina approvata, revisione del sito, Master, area giocabile, scala, camera, occlusioni, personaggi, azioni, condizioni di ingresso e uscita, dipendenze della scena e referente della prova. Registra separatamente cosa è stato controllato con script, cosa si è visto in Play e cosa è stato approvato. Un’immagine del sito approvata non implica che il relativo prefab sia già stato provato.
 
@@ -40,7 +44,8 @@ Per ogni nuova location crea una scheda con ID, nome, pagina approvata, revision
 | --- | --- | --- |
 | `SourceArt/<ID>/` | Originali e indice di provenienza con revisione, dimensioni e hash | Solo Factory |
 | `Tools/<ID>/` | Conversione e controlli ripetibili | Solo Factory |
-| `Assets/<ID>/` | `package.json`, assembly `Kings.<ID>`, prefab, runtime, dati, shader, arte e relativi `.meta` | Pacchetto nel gioco |
+| `Assets/<ID>/` | `package.json`, assembly `Kings.<ID>`, prefab, runtime, dati, shader, arte di lavorazione e relativi `.meta` | Sorgente Factory |
+| `Temp/<ID>-FullHD-…/<nome-pacchetto>/` | Esportazione verificata, con sole texture di gioco | Contenuto da includere nel gioco |
 | `Assets/FactoryTests/<ID>/` e scena di prova | Camera, input, Master di confronto, controlli, HUD e simulazione | Solo Factory |
 | `Docs/` e istruzioni di prova | Differenze dal Master, comandi, test, limiti, revisioni | Consultabili in Git |
 
@@ -49,7 +54,7 @@ Per ogni nuova location crea una scheda con ID, nome, pagina approvata, revision
 1. Apri **Luoghi del Gioco** in HUD 3.0, seleziona l’ID e leggi stato, commenti e revisione pubblicata. Annota anche la revisione del codice associato. Per la riproduzione della B17 usa la v43. Per una nuova modifica verifica prima se esiste un aggiornamento approvato.
 2. Per B17 confronta [Blockout](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/1), [Paintover](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/2), [Livelli](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/3), [Animazioni](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/4), [Luci](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/5), [Unity](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/6) e [Play](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/7). Sulla B17 il gesto di riferimento è la consegna della pergamena visibile in Play. Una precedente descrizione del boccale è superata.
 3. Tramite l’accesso autorizzato al sito leggi la revisione pubblicata e le sole risorse della location. Mantieni intatti commenti, approvazioni e pubblicazione. Conserva gli originali in `SourceArt/<ID>/` mantenendo i percorsi relativi alla cartella degli asset del sito. Confronta dimensioni effettive e identificativi Git dei file con quelli della revisione. Evita credenziali, indirizzi firmati e dati di altre schermate.
-4. Se l’ambiente di Codex vede solo GitHub, la Factory contiene già gli originali B17 e i dati pronti per Unity. Puoi provare o integrare il prefab da Git. Per cambiare il rig di origine serve anche l’accesso ai moduli della revisione del sito. Una modifica pubblicata sul sito non cambia da sola un prefab in uso.
+4. Se l’ambiente di Codex vede solo GitHub, la Factory contiene già gli originali B17 e i dati pronti per Unity. Puoi provare il prefab da Git e generare il pacchetto Full HD direttamente dalla Factory. Per cambiare il rig di origine serve anche l’accesso ai moduli della revisione del sito. Una modifica pubblicata sul sito non cambia da sola un prefab in uso.
 5. Mantieni un solo riferimento di composizione. Per B17 è [uhd/b17.avif](../SourceArt/B17/uhd/b17.avif), 3840 × 2160. La copia PNG di confronto è [Master.png](../Assets/FactoryTests/B17/Art/Master.png). Prima di aggiornare gli asset confronta i pixel RGB decodificati. Due PNG con compressioni diverse possono avere hash diversi e pixel identici.
 
 ### Mappa delle sorgenti B17
@@ -72,7 +77,7 @@ La cartella 4K contiene il modello con le tre texture incorporate. Le versioni s
 
 Apri il modello 4K, conserva camera, ingombri, inquadratura e punti di fuga. A camera centrale sovrapponi la proiezione alla sala vuota. Controlla le travi, la finestra, gli spigoli del camino, il bordo del bancone e il gancio del lampadario. Un errore uniforme su tutto il quadro suggerisce un problema di camera. Un errore locale richiede un controllo del volume o della maschera interessata.
 
-Il proiettore è fisso. Il punto di osservazione si muove lungo X. La B17 usa una focale di `870 × 3840 / 1182` pixel, un’altezza di `1050 / 870` metri e un campo verticale di circa 41,825°. Il convertitore passa dagli assi Blender `(x, profondità, quota)` agli assi Unity `(x, quota corretta, profondità)` e incorpora lo scarto verticale del quadro. Non correggere una seconda volta la camera. Il prefab va mantenuto a scala unitaria.
+Il proiettore è fisso. In B17 il punto di osservazione resta al centro. La profondità lungo gli assi della scena resta disponibile per le occlusioni. La B17 usa una focale di `870 × 3840 / 1182` pixel, un’altezza di `1050 / 870` metri e un campo verticale di circa 41,825°. Il convertitore passa dagli assi Blender `(x, profondità, quota)` agli assi Unity `(x, quota corretta, profondità)` e incorpora lo scarto verticale del quadro. Non correggere una seconda volta la camera. Il prefab va mantenuto a scala unitaria.
 
 Il modello di riferimento contiene 552 quadrilateri. Il convertitore separa camino, lampadario e bancone dalla parte fissa. I 368 quadrilateri restanti ricevono la proiezione Unlit. Le sagome in primo piano sono distribuite su cinque porzioni con profondità ai due estremi. Dietro di esse la maschera `uv.png` seleziona i pixel ricostruiti di `retro.webp`. L’obiettivo è evitare duplicazioni e buchi quando cambia il punto di osservazione.
 
@@ -80,9 +85,9 @@ Il modello di riferimento contiene 552 quadrilateri. Il convertitore separa cami
 
 - Fissa l’origine dei ritagli in pixel del Master, partendo dall’angolo in alto a sinistra. Ritaglia i margini trasparenti conservando gli offset. Verifica il punto di appoggio dei piedi, del boccale e dei polsi prima di animare.
 - Mantieni separati ambiente, arredi, figure, parti mobili, effetti, quinte e UI. La cameriera passa davanti al banco e dietro alle sedie vicine. Il tavolo copre le gambe del mercante quando è seduto. Il ritratto di Tessa è un elemento del Canvas di prova.
-- Usa il movimento del puntatore fino a ±4,5 cm e l’oscillazione di ±1,65 cm. Controlla il centro e i due limiti di ±6,15 cm in modalità Modifica. Evita zoom correttivi e stiramenti su schermi ultrawide.
+- Mantieni la camera centrale in Factory e in partita. Il movimento del mouse cambia solo la selezione. Verifica che il fondale resti fermo mentre passano gli attori e sugli schermi ultrawide.
 - I bagliori di B17 usano composizione Screen. Fuoco, scintille e lampade seguono sorgenti con fasi diverse. Il fumo rimane presso il camino. Con **L** si spengono i contributi animati. La luce già dipinta resta nel fondale.
-- Controlla il risultato con post-processing disattivato. In Unity preserva dimensione massima 4096, scala NPOT disattivata, nessuna compressione e nessun mipmap per queste tavole. Colore sRGB per la pittura, canali lineari per la maschera. Mantieni l’alpha dell’atlante.
+- Controlla il risultato con post-processing disattivato. Per i sorgenti della Factory in Unity preserva dimensione massima 4096, scala NPOT disattivata, nessuna compressione e nessun mipmap per queste tavole. Colore sRGB per la pittura, canali lineari per la maschera. Mantieni l’alpha dell’atlante.
 
 ### Tempi da verificare
 
@@ -122,11 +127,11 @@ Per un’altra location crea un convertitore dedicato quando cambiano maschere, 
 2. Crea una radice a posizione zero, rotazione identità e scala uno. Sotto la radice separa **Sala**, **Arredi**, **Personaggi** ed **Effetti**. Crea gruppi stabili per i soggetti che il gioco deve poter mostrare o nascondere.
 3. Sul componente di presentazione assegna direttamente shader, texture, geometria e dati di movimento. Evita ricerche globali per nome. La B17 serializza 97 riferimenti di gruppo in ordine di disegno. Più parti dello stesso corpo condividono il gruppo. Se cambi l’ordine, aggiorna insieme dati, riferimenti, codice e test.
 4. Salva la radice come prefab regolare. Per ciascuna location prepara una scena di collaudo con una sola istanza collegata. Per B17 usa `Test_field` e preservala quando prepari altri ambienti. Posa la camera della scena e crea un oggetto esterno con il controller di prova. Assegna nel controller l’istanza, la camera, la texture del Master, la maschera HUD e lo shader dell’interfaccia. Non applicare al prefab le modifiche della simulazione.
-5. Verifica le dipendenze in Unity. La B17 deve poter essere distribuita con la sola cartella `Assets/B17`. Camera, AudioListener, input, Canvas, testi, fiducia e cronologia della prova restano fuori. Non serve Blender sul computer che esegue il gioco.
+5. Verifica le dipendenze in Unity. Le dipendenze della vista devono essere interne a `Assets/B17`. Genera la variante da distribuire come indicato al § 7.1. Camera, AudioListener, input, Canvas, testi, fiducia e cronologia della prova restano fuori. Non serve Blender sul computer che esegue il gioco.
 
 | File | Responsabilità |
 | --- | --- |
-| [B17Location.cs](../Assets/B17/Runtime/B17Location.cs) | Punto di ingresso. Cast, parallasse, luci, anteprima e sincronizzazione della vista |
+| [B17Location.cs](../Assets/B17/Runtime/B17Location.cs) | Punto di ingresso. Cast, camera fissa, luci, anteprima e sincronizzazione della vista |
 | [B17Playback.cs](../Assets/B17/Runtime/B17Playback.cs) | Stato visivo, tempi indipendenti, comandi e segnali di animazione |
 | [B17Walk.cs](../Assets/B17/Runtime/B17Walk.cs) | Traiettoria di A2, appoggi dei piedi, orientamento, scala e abbassamento del bacino |
 | [B17Merchant.cs](../Assets/B17/Runtime/B17Merchant.cs) | Articolazioni, stivali, ombre di contatto, seduta e separazione dei piani del tavolo |
@@ -151,7 +156,7 @@ Nella B17 il tempo ambientale si ripete ogni dieci secondi. Anima gli avventori,
 | `view.Playback.IsSeated` | Vero quando A2 ha completato la seduta. `SeatProgress` misura l’intera transizione da 0 al banco a 1 al tavolo |
 | `view.Playback.Paused = true` | Blocca i tempi della sala e dell’azione. Il chiamante decide quando riprendere |
 | `view.Playback.Cue` | Evento con valori `Seated`, `AtCounter`, `LetterContact` e `LetterFinished`. Il contatto scatta al superamento di 5,3 s |
-| `view.SetLook(x)` | Imposta lo spostamento orizzontale normalizzato fra −1 e +1. Il chiamante legge il dispositivo e tiene conto delle bande dello schermo |
+| `view.SetLook(x)` | Riservato a un’eventuale regia futura del gioco. Con `Parallax` disattivato la camera rimane centrale. Evita chiamate da mouse, tocco e idle |
 | `view.Cast` | Maschera di visibilità per Merchant, Tessa, Guest1–4, Minstrel, Cat e Waitress. Il gioco imposta il numero delle comparse. Gli ID reali restano nel pannello |
 | `view.Parallax`, `view.Lights`, `view.Smoke`, `view.Brightness` | Controlli di resa. Per una verifica neutra disattiva il parallasse e chiama `CenterView()` |
 
@@ -169,7 +174,7 @@ La camminata è una lavorazione della Factory a partire dai ritagli del Master. 
 - Usa i segnali oppure leggi lo stato. I tempi indicati valgono a percorso completo. Un comando opposto inverte il tragitto dal punto raggiunto. Pausa e ripresa conservano il passo. `RestorePose` serve per ingresso o caricamento, perché applica direttamente la destinazione.
 - `TryPlayLetter()` durante uno spostamento prenota un solo scambio. Al rientro riparte l’orologio della pergamena. Il contatto avviene **5,3 secondi dopo l’arrivo al banco**. `Stand()` o `Sit()` espliciti cancellano la richiesta in attesa.
 - In `B17Walk` misura gli appoggi nel quadro originale a 3840 × 2160. La curva del pavimento guida altezza, profondità e scala. Tieni fermo il piede di sostegno mentre l’altro si solleva. In `B17Merchant` il ginocchio deriva da bacino e caviglia. La borsa rimane sullo stesso fianco durante la rotazione.
-- Se aggiorni l’atlante, controlla il corpo di A2 sulla traccia 61, la testa sulla 62 e il braccio sulle tracce 67–69. Rimisura i profili degli stivali e le articolazioni se cambia la sagoma. La traccia 82 contiene tavolo e sgabelli. Il taglio lungo il bordo posteriore mette gli sgabelli lontani dietro la figura e il tavolo davanti. La traccia 83 fornisce la sfumatura per le ombre dei piedi. Prova la visuale centrale ed entrambi gli estremi del parallasse.
+- Se aggiorni l’atlante, controlla il corpo di A2 sulla traccia 61, la testa sulla 62 e il braccio sulle tracce 67–69. Rimisura i profili degli stivali e le articolazioni se cambia la sagoma. La traccia 82 contiene tavolo e sgabelli. Il taglio lungo il bordo posteriore mette gli sgabelli lontani dietro la figura e il tavolo davanti. La traccia 83 fornisce la sfumatura per le ombre dei piedi. Prova la visuale centrale. Il simulatore controlla separatamente gli offset estremi senza spostare la camera di gioco.
 - Per ispezionare un passo nell’Editor usa le anteprime **To Table** e **To Counter**. Scorri da 0 a 6 s. L’anteprima non modifica lo stato della partita.
 
 **Posti disponibili.** Ci sono quattro avventori dipinti e un posto per A2. Selezionare un altro interlocutore nella HUD cambia il colloquio. Per aggiungere altri posti definisci con il designer un punto di arrivo, un percorso, una posa e le occlusioni per ciascuno.
@@ -206,6 +211,70 @@ Apri Test_field. Esegui **Kings → Factory → Verifica B17** in modalità Modi
 
 Se vedi una schermata nera controlla Console, collegamento alla camera e riferimenti del componente. Se i materiali sono rosa controlla pipeline URP e shader. Se la figura scivola rispetto al banco controlla focale, scala e profondità. Se il gesto riparte dopo ogni risposta, verifica che il chiamante non ricrei la location durante il refresh.
 
+### 7.1 Ottimizzazione del prefab e consegna Full HD
+
+**Decisione per B17.** La Factory conserva il Master e i dati di lavorazione 4K. Per il gioco genera un pacchetto Full HD completo. La revisione 0.4.0 usa una camera fissa, mantiene le quinte e i comandi di animazione, separa la HUD dal rendering della sala e distribuisce soltanto le texture ridotte. Le misure di fluidità sul dispositivo restano da confermare in Play.
+
+#### Definisci cosa conservare
+
+1. Prima della modifica registra commit, scena, camera, versione del pacchetto e stato del dominio. Usa un fotogramma di riferimento per l’idle, uno con l’attore in cammino e uno con l’attore dietro una quinta. Per la Taverna includi il tavolo, le gambe, la cameriera, la presa della pergamena, la luce del camino e il bordo inferiore.
+2. Mantieni in Factory il Master nativo, il fondale ricostruito e l’atlante ad alta risoluzione. Genera sempre dai sorgenti della revisione scelta. Ridurre due volte lo stesso PNG degrada l’immagine.
+3. Distingui tre grandezze. **Dimensioni dei file importati** per la memoria delle texture, **dimensioni della RenderTexture** per il costo del rendering e **risoluzione della HUD** per testi e input. Ridurre solo il target lascia caricate le immagini originali. Una scena Full HD su un monitor 4K deve conservare testi alla risoluzione del gioco.
+4. Dimensiona la grafica rispetto alla massima dimensione visibile in scena. Per uno zoom futuro misura prima l’ingrandimento effettivo dei soggetti. Se occorre dettaglio aggiuntivo, valutalo sui singoli soggetti interessati. Conserva l’originale intatto in Factory.
+
+#### Riduci il lavoro per fotogramma
+
+- **Camera.** Per B17 mantieni `Parallax` disattivato, senza oscillazione, collegamento al puntatore o zoom. Il mouse e il tocco servono alla UI e alla selezione. Mantieni profondità e punti di appoggio. Una futura regia va comandata dalla presentazione del gioco e verificata contro i margini ricostruiti.
+- **Quinte.** Ordina gli elementi secondo l’ordine di disegno originale. Accorpa solo sequenze consecutive con stesso materiale, texture e modalità di fusione nello stesso spazio locale. Mantieni separati i tratti interrotti da fumo o bagliori. Conserva la sequenza dei triangoli anche dentro una mesh. In B17 lo sgabello sul fondo precede A2, il bordo anteriore del tavolo lo copre e la cameriera passa davanti. L’illustrazione della quinta inferiore è un elemento distinto dal tavolo.
+- **Gruppi.** [B17Batches.cs](../Assets/B17/Runtime/B17Batches.cs) costruisce sette gruppi trasparenti ordinati, a cui si aggiunge la proiezione della sala. L’Editor in modalità Modifica conserva gli elementi separati. In Play, con ancoraggi trasformati, disattivati o su layer diversi, il prefab torna alla rappresentazione singola. Se la nuova location richiede gruppi mobili, preserva i loro spazi locali e verifica il movimento prima di unirli.
+- **Mesh.** Prepara una volta buffer e indici. Conserva per ogni parte l’ultima posa, la regione nell’atlante, il ritaglio e l’opacità. Aggiorna solo i canali variati. Ricalcola i limiti quando cambiano i vertici. Una parte nascosta usa indici degeneri senza spostare gli intervalli delle altre. Disabilita il renderer quando tutte le sue parti sono nascoste. Al ritorno trasferisci anche le modifiche accumulate mentre il gruppo era invisibile.
+- **Pausa e ripresa.** [B17Stage.cs](../Assets/B17/Runtime/B17Stage.cs) confronta tempi, posa, direzione, scambio, camera, intensità, fumo e cast. Con gli stessi valori riusa il fotogramma. Una nuova posa o presenza richiede un aggiornamento anche in pausa. La vista del gioco controlla `VisualRevision` e riutilizza il target valido. Disegna di nuovo dopo cambio risoluzione, perdita del target o aggiornamento visuale. Rilascia camera e risorse temporanee all’uscita.
+- **Stato.** Lascia al gioco le decisioni. Una nuova texture, il passaggio da parti a gruppi o il ridimensionamento della finestra non devono riavviare il cammino, duplicare un segnale, ricreare una conversazione o cambiare un salvataggio.
+
+#### Genera le texture del gioco
+
+| Risorsa | Factory | Pacchetto Full HD |
+| --- | --- | --- |
+| Master e maschera di confronto | 3840 × 2160, solo test | Esclusi |
+| `Art/Sala.png` | 3840 × 2160 RGB | 1920 × 1080 RGB |
+| `Art/Atlante0.png` | 4088 × 2980 RGBA, 168 regioni | 1920 × 960 RGBA, 167 regioni |
+| `Art/PrimoPiano.png` | Regione 70 dell’atlante, 3840 × 738 | 1920 × 369 RGBA, pagina 1 |
+| `Data/Movimenti.bytes` | Versione 1, coordinate originali | Versione 2, tabella delle regioni rimappata |
+| `Data/Proiezione.bytes` | Volumi e profondità | Identico byte per byte |
+| `Frames.png` della presentazione | Cornici gestite nella repo del gioco | Rimane 1024 × 1024 fuori dal pacchetto |
+
+Per la B17 usa [build-fhd.cjs](../Tools/B17/build-fhd.cjs) con Node 24 e le dipendenze di [Tools/B17](../Tools/B17/package.json). Il primo comando serve quando le dipendenze mancano. Dalla radice della Factory esegui questi controlli.
+
+```sh
+npm install --prefix Tools/B17 --no-package-lock
+python Tools/B17/verify.py
+dotnet run -c Release --project Tools/B17/Checks/B17Checks.csproj
+dotnet run -c Release --project Tools/B17/RenderChecks/RenderChecks.csproj
+node Tools/B17/build-fhd.cjs
+```
+
+Il programma stampa il percorso di una nuova cartella `Temp/B17-FullHD-…/com.kingsmerchant.location.b17`. Questa è la cartella da distribuire. Rimane fuori da `Assets` per evitare importazioni doppie. Se il sito è invariato, bastano i file della Factory. Il designer non deve esportare nulla né passare file a Cursor.
+
+Il convertitore controlla le dimensioni iniziali, le 97 tracce, i 301 campioni e la posizione della quinta. Riduce il fondale con Lanczos3 e ritaglia ogni regione RGBA **prima** di ridimensionarla. Per le misure dispari usa l’intero superiore della metà. Ricompone l’atlante con due pixel di margine trasparente per lato e rifiuta sovrapposizioni e aree fuori pagina. La regione 70 della traccia 96 occupa una pagina dedicata. L’ultimo gruppo la disegnava già separatamente, perciò il numero di renderer rimane otto.
+
+Mantieni i GUID delle risorse esistenti. Per la quinta usa il GUID stabile generato per la B17 e il riferimento serializzato `foreground` nel prefab esportato. Per un’altra location genera un GUID proprio. Controlla in Unity che le texture di gioco abbiano limite 2048, NPOT disattivato, sRGB, filtro bilineare, Clamp, nessun mipmap, lettura CPU disattivata e alpha conservato per le sagome. Il limite di importazione è un tetto. I PNG del gioco sono già alle dimensioni riportate nella tabella.
+
+In [B17Motion.cs](../Assets/B17/Runtime/B17Motion.cs) ogni rettangolo UV è normalizzato rispetto alla propria pagina. Il formato versione 2 modifica soltanto la versione e la tabella delle regioni. I 29.197 record di posa continuano a usare lo spazio del Master 3840 × 2160. Conserva geometria, focale, scala, ancoraggi, tempi, coordinate del tavolo e articolazioni di A2. Dimezzare anche le coordinate di movimento produrrebbe uno spostamento della scena.
+
+#### Verifica la consegna prima e dopo il trasferimento
+
+Passa come ultimo argomento la cartella completa stampata dall’esportatore. Dopo l’integrazione ripeti il controllo sul pacchetto presente nel gioco. Dai due checkout, il secondo comando rigenera una copia temporanea e confronta inventario e contenuto di ogni file.
+
+```sh
+dotnet run -c Release --project Tools/B17/RenderChecks/RenderChecks.csproj -- --fhd "<cartella-pacchetto-generato>"
+node Tools/B17/build-fhd.cjs --verify "../kingsmarchant/KingsMarchant/Packages/com.kingsmerchant.location.b17"
+```
+
+- [RenderChecks](../Tools/B17/RenderChecks) verifica le dimensioni, le pagine, i rettangoli UV, l’assegnazione della quinta, la proiezione e le pose. Per ciascuna risoluzione confronta i percorsi a parti singole e a gruppi su 6.576 fotogrammi simulati. Controlla vertici, colori, fusione e sequenza dei triangoli. La corrispondenza delle UV va valutata all’interno della stessa risoluzione. Fra risoluzioni diverse la posizione nell’atlante cambia.
+- In Play confronta appoggi, mani, capelli, aloni, candele, ritaglio del tavolo e bordo in primo piano a dimensione reale. Prova cambio qualità, interruzione, uscita, rientro e caricamento al tavolo. Un confronto di buffer C# lascia da controllare il rendering effettivo sul dispositivo.
+- Se compare una sagoma sbagliata, confronta insieme PNG, tabella delle regioni e versione del lettore. Se sparisce la quinta, verifica GUID, pagina 1, traccia 96, clamp e materiale dell’ultimo gruppo. Se i personaggi sono spostati, controlla spazio del Master, scala e ancoraggi. Se le texture occupano ancora memoria da 4K, verifica nella build da dove vengono caricate e cerca riferimenti duplicati o texture di confronto.
+- Per un’altra location genera l’inventario dei livelli reali, misura i loro ingombri e definisci un convertitore dedicato. I sette gruppi, la regione 70, le dimensioni dell’atlante e i numeri delle tracce valgono per la B17. Registra eventuali eccezioni nella scheda della location.
+
 ## 8. Consegna della Factory e prova del designer
 
 1. Prima di pubblicare il branch verifica il diff rispetto alla base, gli asset aggiunti, i GUID e l’assenza di dati temporanei, credenziali, cache o modifiche ad altre location. Controlla che il prefab funzioni senza risorse collocate nella cartella di test. Salva e verifica il commit remoto.
@@ -215,28 +284,27 @@ Se vedi una schermata nera controlla Console, collegamento alla camera e riferim
 
 ## 9. Integrazione nel progetto di gioco
 
-La repo del gioco è [JeffBamba/kingsmarchant](https://github.com/JeffBamba/kingsmarchant). La cartella da aprire in Unity è `KingsMarchant/`. Il branch di integrazione è distinto da `main`. I riferimenti di seguito puntano alla revisione che ha risolto il problema di autenticazione della Taverna.
+La repo del gioco è [JeffBamba/kingsmarchant](https://github.com/JeffBamba/kingsmarchant). Apri `KingsMarchant/` in Unity. I riferimenti tecnici seguono il branch `codex/b17-integration-test`. I rapporti [DEV0462][report] e [DEV0464][fhd] distinguono l’introduzione del pacchetto embedded e la successiva consegna Full HD.
 
 ### 9.1 Includi il pacchetto nella repo del gioco
 
 1. Leggi le istruzioni della repo di destinazione e verifica versione Unity, URP, assembly, dipendenze, percorso di ingresso, test richiesti e stato della base. Parti dalla revisione concordata e usa un branch dedicato, ad esempio `codex/<id>-integration-test`. Conserva la versione precedente della vista per il confronto.
-2. Nella Factory leggi `Assets/<ID>/package.json` dal commit approvato. Verifica nome, versione, dipendenze e assembly. Elenca ricorsivamente **tutti i file tracciati dentro** `Assets/<ID>/`. Usa come nome della cartella di destinazione il campo `name` del pacchetto, per B17 `com.kingsmerchant.location.b17`.
-3. Trasferisci dal commit l’intero contenuto sotto `KingsMarchant/Packages/<nome-pacchetto>/`. Copia percorsi relativi, modalità dei file, byte e metadati senza riconvertire le immagini o riscrivere i GUID. Il file `package.json` deve trovarsi direttamente alla radice del pacchetto. Il `.meta` esterno della cartella `Assets/<ID>` resta in Factory. Escludi scena, test, Master di confronto, strumenti, sorgenti e cartelle generate da Unity.
-4. Con il connettore GitHub leggi gli oggetti sorgente, scrivi i file mancanti nella destinazione e confronta gli identificativi restituiti. Prepara l’albero partendo dalla base del branch di gioco. Verifica il diff e aggiorna il riferimento soltanto se la sua testa coincide ancora con la base verificata. In caso di conflitto rileggi il branch e conserva le modifiche concorrenti.
-5. Confronta gli alberi Git dei due pacchetti **dopo** la pubblicazione. Se sono diversi, elenca i file mancanti, aggiunti o alterati prima di consegnare. Cerca anche duplicati nel resto di `Assets` e collisioni tra GUID. I 35 file sono il totale della sola B17 in versione 0.2.0.
+2. Leggi il campo `name` di `Assets/<ID>/package.json` della revisione approvata. Verifica versione, assembly e dipendenze. Genera l’export secondo il § 7.1. **Non copiare direttamente la cartella di lavorazione 4K nel gioco.**
+3. Trasferisci in `KingsMarchant/Packages/<nome-pacchetto>/` tutti i file dell’export con percorsi, modalità, GUID e byte invariati. Il `package.json` deve trovarsi alla radice del pacchetto. Il `.meta` esterno della cartella `Assets/<ID>` rimane nella Factory. Escludi scena, test, Master, converter, cache e sorgenti.
+4. Con il connettore GitHub aggiorna l’albero di destinazione a partire dal branch verificato. Confronta gli identificativi Git dei file generati con quelli scritti, inclusi i binari. Verifica diff, eliminazioni previste e collisioni dei GUID. Se la testa è cambiata, rileggi il branch e conserva le modifiche concorrenti.
+5. Confronta l’**export generato** e la sottocartella pubblicata anche dopo il push. Con due checkout esegui `build-fhd.cjs --verify` come al § 7.1. Con il connettore confronta l’elenco ricorsivo di percorsi, modalità e hash del pacchetto. L’albero di `Assets/B17` è diverso per progetto, poiché conserva gli originali.
 
-Con due checkout disponibili, questi comandi in una shell Git verificano il contenuto della versione di riferimento. Se usi il connettore, confronta direttamente gli stessi oggetti albero nelle due revisioni.
+Per verificare la 1.464 con Git, nel checkout del gioco posizionato sul commit da verificare usa il comando seguente.
 
 ```sh
-git -C KingsM_prefabFactoryTest rev-parse 2d39eed8fb474024bde12c37fb289474c888e36a:Assets/B17
-git -C kingsmarchant rev-parse 45dd448ac31a898ed7e4416262ecdd57e92aedde:KingsMarchant/Packages/com.kingsmerchant.location.b17
+git rev-parse HEAD:KingsMarchant/Packages/com.kingsmerchant.location.b17
 ```
 
-Il risultato atteso per entrambi è `ecaa871d3a95d4162a19336cc2b8afe0cfb255a4`. L’uguaglianza verifica anche percorsi, modalità e metadati dei file tracciati.
+Il riferimento 0.4.0 è `6bbba4c2c61692e5114dc4c6e6b9b148db25aa29`. Registra un nuovo valore per ogni consegna che modifica il pacchetto. La 1.464 include 39 file. I conteggi e gli hash di altre location dipendono dai rispettivi export.
 
 ### 9.2 Verifica il caricamento in Unity Package Manager
 
-La versione 1.461 cercava di scaricare la Factory privata via Git all’apertura. Su un PC dove Unity non aveva credenziali Git disponibili compariva `could not read Username` con `terminal prompts disabled`. La [versione 1.462][report] distribuisce il [pacchetto incluso][pkg] con il normale Pull del gioco.
+La versione 1.461 cercava di scaricare la Factory privata via Git all’apertura. Su un PC dove Unity non aveva credenziali Git disponibili compariva `could not read Username` con `terminal prompts disabled`. Dalla [versione 1.462][report] si distribuisce il [pacchetto incluso][pkg] con il normale Pull del gioco.
 
 - Nel [manifest del progetto][manifest] lascia intatte le altre dipendenze. Rimuovi l’eventuale voce Git della location. Il pacchetto è già presente sotto `Packages`. Evita URL privati, token, percorsi assoluti e riferimenti alla macchina di sviluppo.
 - Controlla il [lock del progetto][lock]. L’esempio mostra la sola voce B17 dentro `dependencies`. Per una location diversa ricava le dipendenze dal suo `package.json`. Verifica il risultato dopo la risoluzione di Unity e includi nel commit il lock coerente con il progetto.
@@ -265,14 +333,14 @@ Usa i file della B17 come esempio concreto. Per la prossima location individua g
 | [KingsMarchant.Presentation.asmdef][asm] | Riferimento a `Kings.B17`. Il runtime del prefab resta indipendente dal dominio e dalla UI del gioco |
 | [TavernInterior.asset][cfg] e [TavernInterior.cs][config] | Configurazione con riferimento serializzato al componente del prefab, grafica dei pannelli e opzione **Use B17**. Risoluzione da `Resources` nel player |
 | [GameApp.Preparation.cs][prep] e [GameApp.cs][app] | Attivazione all’ingresso nella sala interna, aggiornamenti, pausa e uscita. Conserva facciata, retro, orari, accessi, tutorial e navigazione |
-| [TavernInteriorView.cs][view] | Una sola istanza per visita. Camera, ritaglio della vista, parallasse, ripristino della posa e gestione delle risorse |
+| [TavernInteriorView.cs][view] | Una sola istanza per visita. Camera, ritaglio della vista, camera fissa, ripristino della posa e gestione delle risorse |
 | [GameApp.TavernB17.cs][adapter] | Stato della partita, elenco delle presenze, comandi, rifiuti, conversazioni e ritorno alla vista precedente |
 | [TavernArt.cs][art] | Cornici, cartigli e pulsanti del gioco realizzati con nove ritagli in `Frames.png`. Mantiene testi e contenuti dinamici |
 | [TavernHall.cs][hall] | Identità, presenze, interlocutore, scelte e dati di gioco. Nessuna dipendenza dagli oggetti di rendering |
 
 **Ingresso.** Crea l’istanza quando la location è effettivamente aperta. Ripristina la posa da ciò che il dominio ha già registrato. Nella B17 `RestorePose(hall.Seated != null)` evita un secondo tragitto al caricamento. Conserva l’istanza fuori dal contenitore ricreato dai refresh della HUD.
 
-**Rendering.** La B17 usa una camera prospettica isolata sul layer 30 e una RenderTexture 16:9 dimensionata sulla risoluzione del gioco fino a 3840 × 2160. La RawImage della sala ignora i clic e si adatta all’apertura della HUD. Traduci il puntatore in coordinate locali, applica il parallasse e allinea la camera dopo l’aggiornamento della location. Conserva camera principale, Canvas, barre e listener. Prima di riutilizzare un layer verifica le maschere del progetto, la visibilità simultanea di altre camere e il costo del passaggio aggiuntivo.
+**Rendering.** La camera della B17 è prospettica e isolata sul layer 30. La RenderTexture segue il formato 16:9 entro 1920 × 1080 oppure 1280 × 720 nella modalità Leggera. La RawImage ignora i clic e si adatta all’apertura della HUD. Mantieni la camera centrata e preserva camera principale, barre, Canvas e listener. Prima di riutilizzare un layer verifica le maschere del progetto, la visibilità simultanea di altre camere e il costo del passaggio aggiuntivo.
 
 **Aggiornamento e uscita.** Ricollega la superficie alla UI dopo un refresh. Aggiorna solo i dati che cambiano e preserva il tempo dell’animazione. All’uscita rimuovi i callback, disattiva la vista, scollega il target, rilascia texture temporanee e distruggi istanza, materiali e camera dedicata. Verifica l’assenza di duplicati anche dopo più ingressi. Al rientro rileggi lo stato del dominio.
 
@@ -306,19 +374,31 @@ Prova anche il percorso ordinario dalla mappa, gli orari di chiusura, il tutoria
 
 ### 9.6 Misura le prestazioni prima di estendere il modello
 
-**Confronto ripetibile.** Prima di entrare nella sala annota il valore di **Use B17** in [TavernInterior.asset][cfg]. Confronta due sessioni identiche con l’opzione attiva e disattiva. Esci dalla sala tra le prove, ripristina il valore iniziale e verifica che la prova non abbia lasciato modifiche da committare. Disattivare la vista lascia necessaria l’installazione del pacchetto.
+**Confronta una variabile per volta.** Il flag **Use B17** in [TavernInterior.asset][cfg] confronta la nuova stanza con la vista storica. Per confrontare i renderer della stessa stanza usa F8. Per isolare il costo della risoluzione usa F7. Per confrontare l’occupazione delle texture usa i dati importati in due revisioni diverse.
 
-1. Registra hardware, Editor o build, risoluzione effettiva della Game view, qualità, VSync e limite FPS. Misura il primo ingresso separatamente. Dopo il caricamento osserva almeno 20 secondi nello stesso checkpoint. Confronta 1920 × 1080 e 1280 × 720, poi la risoluzione di destinazione. Mantieni identici checkpoint, durata e input.
-2. In Profiler annota tempo CPU e GPU per fotogramma, mediana, 95° percentile, allocazioni, memoria, batch e picchi. Se un contatore manca, segnalalo. Usa il Frame Debugger per vedere quali passaggi e materiali vengono realmente disegnati. Ripeti in build sul PC di destinazione quando disponibile.
-3. Separa idle, massimo affollamento, camminata, conversazione, pausa e uscita. Controlla che le risorse smettano di essere aggiornate quando la location viene chiusa. Confronta più ingressi prima di concludere che la memoria cresce.
-4. Se il costo scende molto a risoluzione inferiore, isola il rendering della sola location e i livelli trasparenti. Se cambia poco, verifica il lavoro sul thread principale, gli aggiornamenti delle mesh, la UI ed eventuali limiti di sincronizzazione. Modifica una variabile per volta e ricontrolla qualità visiva, clic e tempi di animazione.
+1. Registra dispositivo, versione, modalità Editor o build, risoluzione della Game view, dimensioni del target, limite FPS e VSync. Misura il primo ingresso separatamente dall’idle. Mantieni identici checkpoint, durata, camera, presenze e qualità.
+2. In Editor o build di sviluppo apri **K → b17-taverna → sei-in-sala → GIOCA / RIPRISTINA CHECKPOINT**. Con A2 fermo e Game view attiva premi **F8**. Attendi circa 24 secondi. Il gioco alterna A, B, B, A. Ciascuna fase esclude il primo secondo e misura i cinque successivi. La preparazione resta ferma nella sandbox. Un secondo F8, una pausa, un ridimensionamento o un movimento di A2 interrompono la misura. Alla fine viene ripristinata la modalità ottimizzata.
+3. Copia dalla Console FPS, mediana del tempo per fotogramma, P95 e mediana di `B17Stage.Present`. A mostra parti separate, B mostra gruppi. Entrambi usano gli stessi PNG Full HD. Un P95 inferiore indica tempi migliori nei fotogrammi lenti. `Present` misura il lavoro di presentazione sul thread principale. Controlla il tempo GPU separatamente nel Profiler. Ripeti per individuare risultati instabili.
+4. **F7** alterna Full HD e Leggera. La modalità Leggera usa due terzi delle dimensioni disponibili, con limite a 1280 × 720. La HUD resta alla risoluzione del gioco. Il cambio dura per la visita. Ripeti F8 a qualità costante. Verifica che camera, testi, aree di clic e posizioni di A2 non cambino.
+5. In Profiler e Frame Debugger registra tempi CPU e GPU, allocazioni, memoria delle texture e del target, batch e passaggi effettivi. Per la memoria confronta il pacchetto precedente e quello Full HD a parità di target. Osserva primo ingresso, 20 secondi di idle, cammino, pausa, dialogo, cambi di presenza, uscita e rientri. Ripeti in build dove possibile e segnala i contatori indisponibili.
 
-**Osservazione tecnica sulla B17 0.2.0.** Una simulazione C# di 600 chiamate a `B17Stage.Present` a passi di 1/60 s, con A2 al banco e quattro comparse, ha contato in media 89,6 riscritture di vertici con ricalcolo dei limiti per fotogramma. In media 42,7 avevano vertici identici ai precedenti. In pausa, alla posa iniziale, tutte le 86 riscritture erano identiche. Il conteggio usa i dati del pacchetto con oggetti Unity simulati. Per attribuire un calo di FPS servono i tempi misurati sul dispositivo. Verifica per primi gli aggiornamenti invariati e il costo della camera dedicata. Mantieni separati il Master 4K e la risoluzione di rendering scelta per il dispositivo.
+**Risultati tecnici B17.** Il confronto automatico usa oggetti Unity simulati e il codice C# della location. La tabella riporta operazioni richieste e stime della sola grafica della sala. I tempi del gioco sul PC del designer restano da misurare.
+
+| Metrica | Prima | Con ottimizzazione |
+| --- | ---: | ---: |
+| Renderer creati | 106 | 8 |
+| Scritture dei vertici e ricalcoli dei limiti per frame, media su 600 frame in idle con 4 comparse | 89,6 | 6 |
+| Scritture dei vertici per frame in pausa stabile | 86 | 0 |
+| Texture del pacchetto, stima senza mipmap | 70,2–78,1 MiB | 15,7–17,6 MiB |
+
+Calcola i byte per tavola moltiplicando larghezza, altezza e byte per pixel, poi dividi per 1.048.576 per avere MiB. La stima usa 3 o 4 byte per pixel per il fondale e 4 per le sagome RGBA. Esclude target, HUD, overhead del driver e copie dell’Editor. Il risparmio teorico delle texture è circa il 77%. Non tradurlo in un aumento percentuale di FPS.
+
+**Criterio per replicare.** Per ciascuna location conserva i dati prima e dopo e i passaggi ripetibili. Controlla la qualità delle occlusioni, l’assenza di doppie azioni, la stabilità del P95 e l’occupazione dopo più visite. Una riduzione di renderer o memoria può essere confermata separatamente. Se il vantaggio di fluidità è incerto, riportalo come da verificare e indaga il collo di bottiglia prima di estendere la tecnica.
 
 ### 9.7 Consegna, aggiornamenti e ripristino
 
 - Consegna branch e commit del gioco, origine Factory, albero del pacchetto, versione, rapporto di sviluppo, limiti e procedura di prova. Registra esito funzionale, prestazioni e decisione sul merge in campi distinti. **Attendi l’autorizzazione al merge su `main`.**
-- Per modificare arte o animazioni riparti dalla Factory, aggiorna la versione quando cambia il pacchetto, ricontrolla e ripeti la consegna dal nuovo commit approvato. Controlla i file rimossi rispetto alla versione precedente. Se trovi modifiche locali nel pacchetto del gioco, esaminale prima della sostituzione. Evita aggiornamenti automatici dal sito o dalla testa di un branch.
+- Per modificare arte o animazioni riparti dalla Factory, aggiorna la versione quando cambia il pacchetto, ricontrolla e rigenera il pacchetto Full HD dal nuovo commit approvato e ripeti la consegna. Controlla i file rimossi rispetto alla versione precedente. Se trovi modifiche locali nel pacchetto del gioco, esaminale prima della sostituzione. Evita aggiornamenti automatici dal sito o dalla testa di un branch.
 - Per problemi di presentazione torna alla vista precedente tramite la configurazione della location. Se manca il pacchetto o fallisce la compilazione, ripristina insieme pacchetto, riferimenti, manifest, lock e adattatore dalla revisione funzionante sul branch di test. Ripeti i controlli. Preserva salvataggi e cronologia.
 
 ## 10. Scheda da allegare a ogni location
@@ -332,23 +412,25 @@ Copia questa tabella nella documentazione della location e aggiornala a ogni con
 | Ricostruzione | Camera, scala, livelli, parti nascoste, occlusori, limiti del parallasse, luci e dati generati |
 | Comportamento | Idle, capienza, attori disattivabili, ID, azioni, condizioni, segnali, interruzione e posa salvata |
 | Factory | Base, branch, scena, percorso prefab, assembly, ID e versione pacchetto, controlli, prova del designer e commit approvato |
-| Gioco | Base, branch, commit, cartella embedded, confronto degli alberi Git, configurazione, vista, UI e comandi di dominio |
+| Gioco | Base, branch, commit, cartella embedded, confronto con l’export Full HD e hash dell’albero, configurazione, vista, UI e comandi di dominio |
+| Ottimizzazione | Dimensioni e formati importati, costo memoria, quinte, gruppi e modalità di fusione, camera, comandi di verifica e risultati di equivalenza |
 | Collaudo | Checkpoint, procedura, esiti automatici, Editor, Play, build e difetti aperti |
 | Prestazioni | Dispositivo, risoluzione, tempi CPU e GPU, memoria, confronto con vista precedente, interventi da valutare |
 | Decisioni | Esito del designer in gioco, rifiniture specifiche, metodo di ripristino e decisione separata sul merge |
 
+[fhd]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/DEV_REPORT_0464.md
 [report]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/DEV_REPORT_0462.md
 [cases]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/DEV_REPORT_0461.md
-[pkg]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Packages/com.kingsmerchant.location.b17/package.json
-[manifest]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Packages/manifest.json
-[lock]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Packages/packages-lock.json
-[asm]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Presentation/KingsMarchant.Presentation.asmdef
-[cfg]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Presentation/Resources/B17/TavernInterior.asset
-[config]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Presentation/TavernInterior.cs
-[prep]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Presentation/GameApp.Preparation.cs
-[app]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Presentation/GameApp.cs
-[view]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Presentation/TavernInteriorView.cs
-[adapter]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Presentation/GameApp.TavernB17.cs
-[art]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Presentation/TavernArt.cs
-[hall]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Domain/Intel/TavernHall.cs
-[scene]: https://github.com/JeffBamba/kingsmarchant/blob/45dd448ac31a898ed7e4416262ecdd57e92aedde/KingsMarchant/Assets/Scenes/main_scene.unity
+[pkg]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Packages/com.kingsmerchant.location.b17/package.json
+[manifest]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Packages/manifest.json
+[lock]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Packages/packages-lock.json
+[asm]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Presentation/KingsMarchant.Presentation.asmdef
+[cfg]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Presentation/Resources/B17/TavernInterior.asset
+[config]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Presentation/TavernInterior.cs
+[prep]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Presentation/GameApp.Preparation.cs
+[app]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Presentation/GameApp.cs
+[view]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Presentation/TavernInteriorView.cs
+[adapter]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Presentation/GameApp.TavernB17.cs
+[art]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Presentation/TavernArt.cs
+[hall]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Domain/Intel/TavernHall.cs
+[scene]: https://github.com/JeffBamba/kingsmarchant/blob/codex/b17-integration-test/KingsMarchant/Assets/Scenes/main_scene.unity

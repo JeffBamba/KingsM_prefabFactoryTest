@@ -18,6 +18,9 @@ namespace Kings.B17
         [Header("B17 · Proiezione e movimenti")]
         [SerializeField] internal Transform architecture=null;
         [SerializeField] internal Texture2D room=null, atlas=null;
+        // The FHD export puts the foreground on its own sheet. The original
+        // 4K authoring atlas already contains that layer.
+        [SerializeField] internal Texture2D foreground=null;
         [SerializeField] internal TextAsset geometry=null, animationData=null;
         [SerializeField] internal Shader projector=null, layers=null;
         [SerializeField, HideInInspector] internal Transform[] anchors=null;

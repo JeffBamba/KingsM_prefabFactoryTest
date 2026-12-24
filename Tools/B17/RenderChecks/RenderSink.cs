@@ -147,11 +147,26 @@ namespace Kings.B17
     [Flags] public enum B17Cast { None=0, Merchant=1, Tessa=2, Guest1=4, Minstrel=64, Cat=128, Waitress=256, All=511 }
     public class B17Location
     {
-        public Texture2D room=new Texture2D{width=3840,height=2160},atlas=new Texture2D{width=4088,height=2980};
-        static TextAsset Load(string name) => new TextAsset {
-            bytes=File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,name+".bytes"))
-        };
-        public TextAsset animationData=Load("Movimenti"),geometry=Load("Proiezione");
+        public static string Export;
+        public Texture2D room, atlas, foreground;
+        public TextAsset animationData, geometry;
+
+        static Texture2D ReadTexture(string name)
+        {
+            var bytes=File.ReadAllBytes(Path.Combine(Export,"Art",name+".png"));
+            int Read(int n) => System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(n,4));
+            return new Texture2D {width=Read(16),height=Read(20)};
+        }
+
+        public B17Location()
+        {
+            string dir=Export==null ? AppContext.BaseDirectory : Path.Combine(Export,"Data");
+            room=Export==null ? new Texture2D{width=3840,height=2160} : ReadTexture("Sala");
+            atlas=Export==null ? new Texture2D{width=4088,height=2980} : ReadTexture("Atlante0");
+            foreground=Export==null ? null : ReadTexture("PrimoPiano");
+            animationData=new TextAsset{bytes=File.ReadAllBytes(Path.Combine(dir,"Movimenti.bytes"))};
+            geometry=new TextAsset{bytes=File.ReadAllBytes(Path.Combine(dir,"Proiezione.bytes"))};
+        }
         public Shader layers=new Shader(),projector=new Shader();
         public Transform transform=new GameObject("Root").transform;
         public Transform architecture=new GameObject("Room").transform;

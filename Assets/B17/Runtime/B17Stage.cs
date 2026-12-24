@@ -60,14 +60,22 @@ namespace Kings.B17
         public void Build(B17Location d, bool packed = true)
         {
             Packed = packed;
-            if (!d.room || !d.atlas || !d.projector || !d.layers || !d.architecture ||
-                d.room.width!=3840 || d.room.height!=2160)
-                throw new InvalidDataException("B17 · riferimenti visivi incompleti o risoluzione della sala errata.");
-            motion = new B17Motion(d.animationData, d.atlas);
+            if (!d.room || !d.atlas || !d.projector || !d.layers || !d.architecture)
+                throw new InvalidDataException("B17 · riferimenti visivi incompleti.");
+            bool fullHD=d.room.width==1920 && d.room.height==1080;
+            if (!fullHD && (d.room.width!=3840 || d.room.height!=2160))
+                throw new InvalidDataException("B17 · risoluzione della sala errata.");
+            motion = new B17Motion(d.animationData, d.atlas, d.foreground, fullHD);
             if (d.anchors == null || d.anchors.Length != motion.Count) throw new InvalidDataException("B17 · gerarchia incompleta.");
             var walls = Own(new Material(d.projector) {name="Sala · proiezione fissa", mainTexture=d.room});
             var cards = Own(new Material(d.layers) {name="Figure · alpha", mainTexture=d.atlas});
             cards.SetInt("_Destination", (int)BlendMode.OneMinusSrcAlpha);
+            var front = cards;
+            if (fullHD)
+            {
+                front = Own(new Material(d.layers) {name="Quinta · alpha", mainTexture=d.foreground});
+                front.SetInt("_Destination", (int)BlendMode.OneMinusSrcAlpha);
+            }
             var lights = Own(new Material(d.layers) {name="Bagliori · screen", mainTexture=d.atlas});
             lights.SetInt("_Destination", (int)BlendMode.OneMinusSrcColor);
             float[] geometry = B17Motion.Read(d.geometry);
@@ -86,7 +94,8 @@ namespace Kings.B17
             {
                 if (!d.anchors[i]) throw new InvalidDataException("B17 · manca il gruppo " + i);
                 if (i==Tables) { BuildTables(d.anchors[i],cards); continue; }
-                parts[i] = Card(d.anchors[i].name+" · "+i, d.anchors[i], motion.IsLight(i)?lights:cards, 2*i+2);
+                Material material = i==Foreground ? front : motion.IsLight(i) ? lights : cards;
+                parts[i] = Card(d.anchors[i].name+" · "+i, d.anchors[i], material, 2*i+2);
             }
             BuildMerchant(d.anchors[ActorBody],cards);
             if (Packed) Pack(d.transform);

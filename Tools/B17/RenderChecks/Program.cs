@@ -27,8 +27,15 @@ static class Program
         public Capture(bool packed)
         {
             GameObject.list.Clear();
-            stage.Build(new B17Location(),packed);
+            var host=new B17Location();
+            stage.Build(host,packed);
             draws=GameObject.list.Where(g=>g.renderer!=null).OrderBy(g=>g.renderer.sortingOrder).ToArray();
+            foreach (var go in draws)
+            {
+                int order=go.renderer.sortingOrder;
+                var sheet=order==0 ? host.room : (order==194 && host.foreground ? host.foreground : host.atlas);
+                Check(go.renderer.sharedMaterial.mainTexture==sheet,"Wrong sheet for order "+order);
+            }
         }
         public void Dispose() => stage.Dispose();
         public void Read(B17Playback state, float eye, float light, bool smoke, B17Cast cast)
@@ -123,8 +130,41 @@ static class Program
         Console.WriteLine($"{mode},{frames},{a.writes},{b.writes},{a.bounds},{b.bounds},{a.enabled},{b.enabled},{a.attributes},{b.attributes},{b.indices}");
     }
 
-    static void Main()
+    static void VerifyFhd(string path)
     {
+        B17Location.Export=path;
+        var host=new B17Location();
+        var original=System.IO.File.ReadAllBytes(System.IO.Path.Combine(AppContext.BaseDirectory,"Movimenti.bytes"));
+        var actual=host.animationData.bytes;
+        const int start=(6+168*5)*4;
+        Check(actual.AsSpan(start).SequenceEqual(original.AsSpan(start)),"rig changed");
+        Check(host.geometry.bytes.AsSpan().SequenceEqual(System.IO.File.ReadAllBytes(
+            System.IO.Path.Combine(AppContext.BaseDirectory,"Proiezione.bytes"))),"projection changed");
+        var motion=new B17Motion(host.animationData,host.atlas,host.foreground,true);
+        for (int i=0; i<168; i++)
+        {
+            int offset=24+i*20;
+            var sheet=i==70 ? host.foreground : host.atlas;
+            float w=(float)Math.Ceiling(BitConverter.ToSingle(original,offset+12)*.5);
+            float h=(float)Math.Ceiling(BitConverter.ToSingle(original,offset+16)*.5);
+            var r=motion.Regions[i];
+            Check(Math.Abs(r.width*sheet.width-w)<.001f && Math.Abs(r.height*sheet.height-h)<.001f &&
+                  Math.Abs(r.xMin*sheet.width-BitConverter.ToSingle(actual,offset+4))<.001f &&
+                  Math.Abs((1-r.yMax)*sheet.height-BitConverter.ToSingle(actual,offset+8))<.001f,
+                  "Wrong UV rectangle "+i);
+        }
+        try
+        {
+            new B17Motion(host.animationData,host.atlas,null,true);
+            throw new Exception("missing foreground accepted");
+        }
+        catch (System.IO.InvalidDataException) {}
+    }
+
+    static void Main(string[] args)
+    {
+        if (args.Length==2 && args[0]=="--fhd") VerifyFhd(args[1]);
+        else if (args.Length!=0) throw new ArgumentException("Expected --fhd <package>");
         Console.WriteLine("case,frames,writesA,writesB,boundsA,boundsB,activeA,activeB,attributesA,attributesB,indexB");
         Run("idle",600); Run("empty",600); Run("walk",360); Run("seated",600);
         Run("letter",620); Run("pause",600); Run("pause-edits",60);
