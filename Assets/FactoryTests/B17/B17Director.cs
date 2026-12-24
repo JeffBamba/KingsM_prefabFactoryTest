@@ -19,6 +19,10 @@ namespace Kings.B17
         public bool ShowMaster { get; private set; }
         public TavernSession Session { get; private set; }
 
+        // Keep the floor and boot contacts visible. The same guard protects keyboard replies.
+        public bool DialogueVisible => Session.InDialogue && !location.Playback.InTransit &&
+            Session.Seated==location.Playback.IsSeated;
+
         B17Hud hud;
         int previousWidth, previousHeight;
 
@@ -40,6 +44,7 @@ namespace Kings.B17
         {
             if (Session!=null) Session.PoseRequested-=RequestPose;
             Session=new TavernSession();
+            Session.Stand();
             Session.PoseRequested+=RequestPose;
             Paused=ShowMaster=false;
             ShowHud=true;
@@ -105,7 +110,6 @@ namespace Kings.B17
             if (k.iKey.wasPressedThisFrame)
             {
                 Session.Stand();
-                location.Playback.RestorePose(false);
                 ShowHud=Paused=false;
                 return;
             }
@@ -140,7 +144,7 @@ namespace Kings.B17
 
         public void Reply(int option)
         {
-            if (!Session.Choose(option)) return;
+            if (!DialogueVisible || !Session.Choose(option)) return;
             location.Playback.TryPlayLetter();
             Paused=false;
         }

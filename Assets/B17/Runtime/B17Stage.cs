@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 namespace Kings.B17
 {
     // Geometry is transient in both Edit and Play. Only the authored parent transforms are saved.
-    internal sealed class B17Stage : IDisposable
+    internal sealed partial class B17Stage : IDisposable
     {
         public const float EyeHeight = 1050f/870f;
         public const float Focal = 870f*3840/1182;
@@ -21,13 +21,13 @@ namespace Kings.B17
         readonly Color32[] tint = new Color32[4];
         B17Motion motion;
         Part[] parts;
-        Part seatedLegs;
 
         sealed class Part
         {
             public MeshRenderer renderer;
             public Mesh mesh;
             public int tile = -1, alpha = -1;
+            public float crop;
         }
 
         T Own<T>(T obj) where T : Object
@@ -91,9 +91,10 @@ namespace Kings.B17
             for (int i=0; i<parts.Length; ++i)
             {
                 if (!d.anchors[i]) throw new InvalidDataException("B17 · manca il gruppo " + i);
+                if (i==Tables) { BuildTables(d.anchors[i],cards); continue; }
                 parts[i] = Card(d.anchors[i].name+" · "+i, d.anchors[i], motion.IsLight(i)?lights:cards, 2*i+2);
             }
-            seatedLegs = Card("Seduta · gambe", d.anchors[ActorBody], cards, 2*ActorBody+1);
+            BuildMerchant(d.anchors[ActorBody],cards);
         }
 
         static Vector3 Point(Vector2 px, float depth)
@@ -112,8 +113,7 @@ namespace Kings.B17
             corners[3] = Point(p.origin + p.down*crop, p.left);
             part.mesh.vertices = corners;
             part.mesh.RecalculateBounds();
-            int key = crop<1 ? -2-p.tile : p.tile;
-            if (part.tile!=key)
+            if (part.tile!=p.tile || part.crop!=crop)
             {
                 Rect r = motion.Regions[p.tile];
                 float bottom = r.yMax - r.height*crop;
@@ -122,7 +122,8 @@ namespace Kings.B17
                 texcoords[2] = new Vector2(r.xMax,bottom);
                 texcoords[3] = new Vector2(r.xMin,bottom);
                 part.mesh.uv = texcoords;
-                part.tile = key;
+                part.tile = p.tile;
+                part.crop = crop;
             }
             if (part.alpha!=alpha)
             {
@@ -148,37 +149,21 @@ namespace Kings.B17
         }
 
         // Two independent time sources. Only tracks 59..69 can play the letter sequence.
-        public void Present(float time, float counter, bool letter, float seatProgress, float eye,
+        public void Present(float time, float counter, bool letter, B17Walk walk, float eye,
             float light, bool smoke, B17Cast cast)
         {
-            // The master has two marked positions but no walk cycle between them. Fade only
-            // the merchant at the cut, then lower the figure behind the painted table edge.
-            bool atTable=seatProgress>=.5f;
-            float opacity=atTable ? Mathf.SmoothStep(0,1,(seatProgress-.5f)*4)
-                                  : Mathf.SmoothStep(0,1,1-seatProgress*2);
-            float settle=Mathf.SmoothStep(0,1,(seatProgress-.5f)*2);
-            float rise=59*(1-settle);
-            if (atTable && (cast & B17Cast.Merchant)!=0)
-            {
-                var seat=motion.At(7,0);
-                seat.origin=new Vector2(783,1300-rise);
-                seat.across*=1.17f;
-                seat.down=seat.down*1.17f + Vector2.up*rise;
-                seat.left=seat.right=6.78f;
-                seat.alpha*=opacity;
-                Draw(seatedLegs,seat);
-            }
-            else seatedLegs.renderer.enabled=false;
+            DrawMerchant(walk,counter,(cast & B17Cast.Merchant)!=0);
 
             float sway=4.2f*Mathf.Sin(time*Mathf.PI*.4f);
             for (int i=0; i<parts.Length; ++i)
             {
+                if (i==Tables) continue;
                 B17Cast actor=Actor(i);
                 bool hide=(!smoke && i>=50 && i<=57) || (cast & actor)!=actor || (i==Scroll && !letter);
                 if (hide) { parts[i].renderer.enabled=false; continue; }
 
+                if (walk.Active && Player(i)) continue;
                 var p=motion.At(i, i>=59 && i<=69 ? counter : time);
-                if (Player(i)) p.alpha*=opacity;
                 if (motion.IsLight(i)) p.alpha *= light;
                 if (i==Lamp)
                 {
@@ -194,13 +179,7 @@ namespace Kings.B17
                     p.across.x -= leftShift;
                     if (i==Foreground) p.across.x += eye*Focal/p.right;
                 }
-                if (atTable && Player(i))
-                {
-                    p.origin = new Vector2(857,1305-rise) + (p.origin-new Vector2(2597,1190))*.92f;
-                    p.across *= .92f; p.down *= .92f;
-                    p.left = p.right = 6.78f;
-                }
-                Draw(parts[i],p,atTable && i==ActorBody ? .54f : 1);
+                Draw(parts[i],p);
             }
         }
 

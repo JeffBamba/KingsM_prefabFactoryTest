@@ -31,7 +31,7 @@ namespace Kings.B17
         TavernSession painted;
         int revision=-1;
         float scale=1;
-        bool shown, compare;
+        bool shown, compare, dialogue;
 
         struct Hit
         {
@@ -171,8 +171,11 @@ namespace Kings.B17
             Hot(new Rect(202,366,80,95),"Ascolta il menestrello",()=>s.Open(Sheet.Minstrel));
             Hot(new Rect(973,250,86,80),"Siedi e parla con Tessa   ·   E",()=>s.Talk(0));
             Hot(new Rect(971,339,79,85),"Parla con Tessa",()=>s.Talk(0));
-            Hot(new Rect(138,459,283,48),"Siedi al tavolo",()=>s.Talk(0));
-            Hot(new Rect(777,442,61,64),"Siedi al tavolo",()=>s.Talk(0));
+            if (!s.Seated)
+            {
+                Hot(new Rect(138,459,283,48),"Siedi al tavolo",()=>s.Talk(0));
+                Hot(new Rect(777,442,61,64),"Siedi al tavolo",()=>s.Talk(0));
+            }
             for (int i=1;i<=3;i++)
             {
                 int person=i;
@@ -203,12 +206,12 @@ namespace Kings.B17
                 Fill(dynamicRoot,"Notizie lette",new Rect(968,697,313,40),Night);
                 Label(dynamicRoot,"Gazzettino   ·   Letto",new Rect(969,697,310,40),18,Cream);
             }
-            if (!string.IsNullOrEmpty(s.Notice))
+            if ((!s.InDialogue || dialogue) && !string.IsNullOrEmpty(s.Notice))
             {
                 Frame(new Rect(460,74,420,39),Night);
                 Label(dynamicRoot,s.Notice,new Rect(467,76,406,34),17,Cream);
             }
-            if (!s.InDialogue) return;
+            if (!dialogue) return;
             Rect block=new Rect(181,482,981,186);
             Hot(block,null,()=>{});
             if (s.Person==0)
@@ -227,7 +230,8 @@ namespace Kings.B17
                 }
                 Hot(new Rect(377,595,312,47),"La pergamena   ·   1",()=>director.Reply(0));
                 Hot(new Rect(691,595,263,47),"Cambia argomento   ·   2",()=>director.Reply(1));
-                Hot(new Rect(956,595,158,47),"Alzati   ·   3",()=>director.Reply(2));
+                if (s.Seated) Hot(new Rect(956,595,158,47),"Alzati   ·   3",()=>director.Reply(2));
+                else Button(new Rect(956,595,158,47),"Chiudi",()=>director.Reply(2));
             }
             else
             {
@@ -263,7 +267,7 @@ namespace Kings.B17
                     title="Taverna   ·   Sala comune";
                     body="Il focolare è a sinistra. Davanti al banco, Tessa custodisce le notizie arrivate dalla piazza.\n\nDove vuoi andare?";
                     Button(new Rect(399,414,260,43),"Al focolare",()=>s.Open(Sheet.Minstrel));
-                    Button(new Rect(680,414,260,43),"Al banco",()=>s.Talk(0));
+                    Button(new Rect(680,414,260,43),"Al banco",s.Stand);
                     break;
                 case Sheet.BackRoom:
                     title="Retrobottega";
@@ -295,6 +299,7 @@ namespace Kings.B17
         void Redraw(TavernSession s)
         {
             painted=s; revision=s.Revision; shown=director.ShowHud; compare=director.ShowMaster;
+            dialogue=director.DialogueVisible;
             if (dynamicRoot)
             {
                 dynamicRoot.gameObject.SetActive(false);
@@ -306,7 +311,7 @@ namespace Kings.B17
             backdrop.gameObject.SetActive(visible);
             if (!visible) return;
             dynamicRoot=Node(root,"Comandi",new Rect(0,0,W,H));
-            cutout.SetFloat("_Dialogue",s.Person==0 ? 1 : 0);
+            cutout.SetFloat("_Dialogue",dialogue && s.Person==0 ? 1 : 0);
             Room(s);
             if (s.Panel!=Sheet.None) Modal(s);
             hover=Fill(dynamicRoot,"Selezione",new Rect(),RGB(255,202,92,32)).rectTransform;
@@ -318,7 +323,8 @@ namespace Kings.B17
         public void Tick(Vector2 pointer,bool click)
         {
             var state=director.Session;
-            if (painted!=state || revision!=state.Revision || shown!=director.ShowHud || compare!=director.ShowMaster)
+            if (painted!=state || revision!=state.Revision || shown!=director.ShowHud || compare!=director.ShowMaster ||
+                dialogue!=director.DialogueVisible)
                 Redraw(state);
             if (!shown || compare) return;
             bool highlight=false, hint=false;

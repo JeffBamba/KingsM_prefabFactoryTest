@@ -2,7 +2,7 @@ using System;
 
 namespace Kings.B17
 {
-    public enum B17Action { Idle, SittingDown, StandingUp, LetterExchange }
+    public enum B17Action { Idle, SittingDown, StandingUp, LetterExchange, WalkingToTable, WalkingToCounter }
     public enum B17Cue { Seated, AtCounter, LetterContact, LetterFinished }
 
     // Visual state only. The host chooses the actions and owns their gameplay consequences.
@@ -12,21 +12,27 @@ namespace Kings.B17
         public const float LoopSeconds = 10f;
         public const float LetterSeconds = 10f;
         public const float ContactSeconds = 5.3f;
-        public const float SeatSeconds = .65f;
+        public const float SeatSeconds = B17Walk.Duration;
 
         public event Action<B17Cue> Cue;
         public bool Paused { get; set; }
         public B17Action Current { get; private set; }
-        double idle, letter;
+        double idle, letter, route;
+        float returning;
         public float IdleTime => (float)idle;
         public float LetterTime => (float)letter;
-        public float SeatProgress { get; private set; }
-        public bool IsSeated => SeatProgress >= 1;
-        public bool LetterPending => queued || Current == B17Action.LetterExchange;
-        public bool PlayingLetter => Current == B17Action.LetterExchange;
+        public float SeatProgress => (float)(route/SeatSeconds);
+        public bool IsSeated => route>=SeatSeconds;
+        public bool InTransit => ToTable || ToCounter;
+        public bool LetterPending => queued || PlayingLetter;
+        public bool PlayingLetter => Current==B17Action.LetterExchange;
         internal float CounterTime => PlayingLetter ? LetterTime : RestTime(IdleTime);
+        internal B17Walk Walk => B17Walk.Sample(SeatProgress,returning);
 
         bool queued;
+        bool ToTable => Current==B17Action.WalkingToTable || Current==B17Action.SittingDown;
+        bool ToCounter => Current==B17Action.StandingUp || Current==B17Action.WalkingToCounter;
+
         // The first 1.51 s of the source contain no paper. Sample a gentle, periodic nod.
         internal static float RestTime(float time) => .65f + .58f*(float)Math.Sin(time*Math.PI*.6);
 
@@ -34,21 +40,23 @@ namespace Kings.B17
         {
             queued=false;
             letter=0;
-            Current=IsSeated ? B17Action.Idle : B17Action.SittingDown;
+            Current=IsSeated ? B17Action.Idle : route>=B17Walk.WalkSeconds ?
+                B17Action.SittingDown : B17Action.WalkingToTable;
         }
 
         public void Stand()
         {
             queued=false;
             letter=0;
-            Current=SeatProgress>0 ? B17Action.StandingUp : B17Action.Idle;
+            Current=route<=0 ? B17Action.Idle : route>B17Walk.WalkSeconds ?
+                B17Action.StandingUp : B17Action.WalkingToCounter;
         }
 
         public bool TryPlayLetter()
         {
             if (LetterPending) return false;
             Stand();
-            if (Current==B17Action.StandingUp) queued=true;
+            if (ToCounter) queued=true;
             else Current=B17Action.LetterExchange;
             return true;
         }
@@ -58,7 +66,8 @@ namespace Kings.B17
         {
             queued=false;
             Current=B17Action.Idle;
-            SeatProgress=seated ? 1 : 0;
+            route=seated ? SeatSeconds : 0;
+            returning=seated ? 1 : 0;
             letter=0;
         }
 
@@ -84,22 +93,29 @@ namespace Kings.B17
         {
             if (Paused || !(dt>0) || float.IsInfinity(dt)) return;
             idle=(idle+dt)%LoopSeconds;
-            if (Current==B17Action.SittingDown)
+            if (ToTable)
             {
-                SeatProgress=Math.Min(1,SeatProgress+dt/SeatSeconds);
+                returning=Math.Max(0,returning-dt/.24f);
+                route=Math.Min(SeatSeconds,route+dt);
                 if (IsSeated)
                 {
                     Current=B17Action.Idle;
                     Cue?.Invoke(B17Cue.Seated);
                 }
+                else if (route>=B17Walk.WalkSeconds) Current=B17Action.SittingDown;
                 return;
             }
-            if (Current==B17Action.StandingUp)
+            if (ToCounter)
             {
-                float remaining=SeatProgress*SeatSeconds;
-                if (dt<remaining) { SeatProgress-=dt/SeatSeconds; return; }
-                SeatProgress=0;
-                dt-=remaining;
+                returning=Math.Min(1,returning+dt/.24f);
+                if (dt<route)
+                {
+                    route-=dt;
+                    if (route<=B17Walk.WalkSeconds) Current=B17Action.WalkingToCounter;
+                    return;
+                }
+                dt-=(float)route;
+                route=returning=0;
                 Current=queued ? B17Action.LetterExchange : B17Action.Idle;
                 queued=false;
                 Cue?.Invoke(B17Cue.AtCounter);

@@ -113,6 +113,17 @@ start = (6+168*5)*4
 check(len(data) == start+301*97*44, 'Frame length')
 for page,x,y,w,h in struct.iter_unpack('<5f', data[24:start]):
     check(page == 0 and min(x,y) >= 0 and min(w,h) > 0 and x+w <= 4088 and y+h <= 2980, 'Atlas overflow')
+# The articulated rig samples these exact crops. Catch a changed export before
+# a new atlas can put an unrelated piece of art on a boot or sleeve.
+for track, (tile, x, y, w, h) in {
+    61: (45, 2504, 1087, 168, 412), 62: (46, 2551, 1016, 119, 85),
+    67: (51, 2605, 1121, 67, 80), 68: (52, 2642, 1166, 57, 39),
+    69: (53, 2692, 1171, 37, 21), 82: (66, 404, 1164, 864, 565)
+}.items():
+    pose = struct.unpack_from('<11f', data, start + track*44)
+    region = struct.unpack_from('<5f', data, 24 + tile*20)
+    check(pose[0] == tile and pose[3:5] == (x, y) and region[3:] == (w, h),
+          f'Recalibrate A2, track {track}')
 groups = ['Camino']*2+['Lampadario']+['Banco']*2+['Arredi']*2
 groups += [f'Avventore {i}' for i in range(1,5) for j in range(8)]
 groups += ['Fuoco']*11+['Fumo']*8+['Bagliore']+['Tessa']*2+['Mercante A2']*2+['Pergamena']
@@ -126,6 +137,10 @@ for i, vals in enumerate(struct.iter_unpack('<11f', data[start:])):
     tile, screen, alpha = vals[:3]
     check(all(map(math.isfinite, vals)) and tile.is_integer() and 0 <= tile < 168 and
           screen in (0,1) and 0 <= alpha <= 1 and min(vals[-2:]) > 0, f'Sample {i}')
+    if i % 97 == 82:
+        check(vals == struct.unpack_from('<11f', data, start + 82*44), 'Table split requires a static track')
+    if i % 97 == 83:
+        check(tile == 67, 'Missing foot shadow')
     if i % 97 == 63:
         frame = i//97
         if frame <= 45 or frame >= 262:

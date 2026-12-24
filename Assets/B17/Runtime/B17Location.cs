@@ -13,7 +13,7 @@ namespace Kings.B17
     [ExecuteAlways, DisallowMultipleComponent]
     public sealed class B17Location : MonoBehaviour
     {
-        public enum PreviewPose { Idle, Seated, Letter }
+        public enum PreviewPose { Idle, Seated, Letter, ToTable, ToCounter }
 
         [Header("B17 · Proiezione e movimenti")]
         [SerializeField] internal Transform architecture=null;
@@ -89,14 +89,18 @@ namespace Kings.B17
                         eyeX=Mathf.Clamp(Mathf.Lerp(eyeX,target,1-Mathf.Exp(-5*dt)),-.0615f,.0615f);
                     }
                     stage.Present(Playback.IdleTime,Playback.CounterTime,Playback.PlayingLetter,
-                        Playback.SeatProgress,eyeX,Lights?Brightness:0,Smoke,Cast);
+                        Playback.Walk,eyeX,Lights?Brightness:0,Smoke,Cast);
                 }
                 else
                 {
                     bool exchange=Preview==PreviewPose.Letter;
+                    float fraction=Mathf.Clamp01(PreviewTime/B17Playback.SeatSeconds);
+                    float position=Preview==PreviewPose.Seated ? 1 : Preview==PreviewPose.ToTable ?
+                        fraction : Preview==PreviewPose.ToCounter ? 1-fraction : 0;
+                    var walk=B17Walk.Sample(position,Preview==PreviewPose.ToCounter ? 1 : 0);
                     eyeX=Parallax ? PreviewCm*.01f : 0;
                     stage.Present(PreviewTime,exchange?PreviewTime:B17Playback.RestTime(PreviewTime),exchange,
-                        Preview==PreviewPose.Seated?1:0,eyeX,Lights?Brightness:0,Smoke,Cast);
+                        walk,eyeX,Lights?Brightness:0,Smoke,Cast);
                 }
             }
             catch (Exception ex)

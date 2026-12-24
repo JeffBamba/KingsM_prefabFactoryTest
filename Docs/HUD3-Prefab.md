@@ -12,7 +12,7 @@
 | Location | **B17, Sala della Taverna**. La facciata B05 e il retro B18 hanno flussi distinti |
 | Factory | `JeffBamba/KingsM_prefabFactoryTest`, branch `codex/b17-taverna` |
 | Unity | 6000.6.3f1, URP 17.6.0. Test_field usa Input System 1.20.0 e uGUI 2.6.0 |
-| Consegna visuale | [Assets/B17](../Assets/B17), pacchetto `com.kingsmerchant.location.b17` versione 0.1.0, assembly `Kings.B17` |
+| Consegna visuale | [Assets/B17](../Assets/B17), pacchetto `com.kingsmerchant.location.b17` versione 0.2.0, assembly `Kings.B17` |
 | Prova locale | [Assets/FactoryTests/B17](../Assets/FactoryTests/B17) e Test_field. Eventi e dati fittizi valgono solo per la prova |
 | Destinazione futura | `JeffBamba/kingsmarchant`, progetto Unity sotto `KingsMarchant/`. La sezione 9 descrive un lavoro successivo |
 
@@ -102,6 +102,8 @@ Per un’altra location crea un convertitore dedicato quando cambiano maschere, 
 | --- | --- |
 | [B17Location.cs](../Assets/B17/Runtime/B17Location.cs) | Punto di ingresso. Cast, parallasse, luci, anteprima e sincronizzazione della vista |
 | [B17Playback.cs](../Assets/B17/Runtime/B17Playback.cs) | Stato visivo, tempi indipendenti, comandi e segnali di animazione |
+| [B17Walk.cs](../Assets/B17/Runtime/B17Walk.cs) | Traiettoria di A2, appoggi dei piedi, orientamento, scala e abbassamento del bacino |
+| [B17Merchant.cs](../Assets/B17/Runtime/B17Merchant.cs) | Articolazioni, stivali, ombre di contatto, seduta e separazione dei piani del tavolo |
 | [B17Motion.cs](../Assets/B17/Runtime/B17Motion.cs) | Lettura e interpolazione dei campioni |
 | [B17Stage.cs](../Assets/B17/Runtime/B17Stage.cs) | Volumi, piani, maschere, ordine e materiali temporanei. Li rilascia quando la location viene disattivata |
 | [B17Director.cs](../Assets/FactoryTests/B17/B17Director.cs) | Collega soltanto Test_field a mouse, tasti, tocco e camera |
@@ -115,17 +117,36 @@ Il tempo ambientale si ripete ogni dieci secondi. Anima gli avventori, il menest
 
 | Richiesta del chiamante | Comportamento della location |
 | --- | --- |
-| `view.Playback.Sit()` | A2 passa al posto del tavolo e si siede in 0,65 s. Una seconda richiesta della stessa posa non riavvia l’animazione |
-| `view.Playback.Stand()` | A2 torna al banco. Interrompe anche una consegna in corso o in attesa |
+| `view.Playback.Sit()` | A2 si volta, cammina fino al tavolo e si siede. Ripetere il comando conserva il progresso |
+| `view.Playback.Stand()` | A2 si alza e torna a piedi al banco. Interrompe anche una consegna in corso o in attesa |
 | `view.Playback.TryPlayLetter()` | Avvia una sola sequenza. Se il mercante è seduto prenota prima il rientro. Restituisce `false` se la richiesta è già attiva o in coda |
 | `view.Playback.RestorePose(seated)` | Applica subito la posa della partita e annulla eventuali azioni. Nessuna notifica e nessuna nuova consegna |
+| `view.Playback.InTransit` | Vero durante rotazione, passi, seduta e alzata. La prova nasconde dialogo e relative aree di clic per tutto il tragitto |
+| `view.Playback.IsSeated` | Vero quando A2 ha completato la seduta. `SeatProgress` misura l’intera transizione da 0 al banco a 1 al tavolo |
 | `view.Playback.Paused = true` | Blocca i tempi della sala e dell’azione. Il chiamante decide quando riprendere |
 | `view.Playback.Cue` | Evento con valori `Seated`, `AtCounter`, `LetterContact` e `LetterFinished`. Il contatto scatta al superamento di 5,3 s |
 | `view.SetLook(x)` | Imposta lo spostamento orizzontale normalizzato fra −1 e +1. Il chiamante legge il dispositivo e tiene conto delle bande dello schermo |
 | `view.Cast` | Maschera di visibilità per Merchant, Tessa, Guest1–4, Minstrel, Cat e Waitress. Il gioco associa gli ID reali ai posti visivi |
 | `view.Parallax`, `view.Lights`, `view.Smoke`, `view.Brightness` | Controlli di resa. Per una verifica neutra disattiva il parallasse e chiama `CenterView()` |
 
-**Limiti della versione di prova.** Ci sono quattro avventori dipinti e un posto di seduta per A2. Selezionare un altro interlocutore nella HUD cambia il colloquio. Non crea un nuovo personaggio né un nuovo percorso. Il passaggio fra il posto al banco e quello al tavolo usa una breve dissolvenza su A2 e un movimento verticale. Per un percorso a piedi servono pose di camminata, appoggi e occlusioni lungo il tragitto. Prima di ampliare il cast, definisci con il designer la corrispondenza fra presenze della partita e posti disponibili.
+### Movimento di A2 nella Factory
+
+La camminata è una lavorazione della Factory a partire dai ritagli del Master. Il sito v43 resta il riferimento per lo scambio al bancone. La conversione degli asset conserva le 97 tracce. Il prefab costruisce il movimento tra i due posti in fase di esecuzione.
+
+| Comando da fermo | Fase | Tempo dal comando | Risultato |
+| --- | --- | --- | --- |
+| Siedi | `WalkingToTable` | 0–5,3 s | A2 si stacca dal banco, percorre il corridoio in undici passi e si gira |
+| Siedi | `SittingDown` | 5,3–6 s | Flette le gambe, abbassa il bacino e appoggia la mano al tavolo. Emette `Seated` |
+| Alzati | `StandingUp` | 0–0,7 s | Si inclina, si solleva e libera il posto |
+| Alzati | `WalkingToCounter` | 0,7–6 s | Torna al bancone e riprende la posa originale. Emette `AtCounter` |
+
+- Usa i segnali oppure leggi lo stato. I tempi indicati valgono a percorso completo. Un comando opposto inverte il tragitto dal punto raggiunto. Pausa e ripresa conservano il passo. `RestorePose` serve per ingresso o caricamento, perché applica direttamente la destinazione.
+- `TryPlayLetter()` durante uno spostamento prenota un solo scambio. Al rientro riparte l’orologio della pergamena. Il contatto avviene **5,3 secondi dopo l’arrivo al banco**. `Stand()` o `Sit()` espliciti cancellano la richiesta in attesa.
+- In `B17Walk` misura gli appoggi nel quadro originale a 3840 × 2160. La curva del pavimento guida altezza, profondità e scala. Tieni fermo il piede di sostegno mentre l’altro si solleva. In `B17Merchant` il ginocchio deriva da bacino e caviglia. La borsa rimane sullo stesso fianco durante la rotazione.
+- Se aggiorni l’atlante, controlla il corpo di A2 sulla traccia 61, la testa sulla 62 e il braccio sulle tracce 67–69. Rimisura i profili degli stivali e le articolazioni se cambia la sagoma. La traccia 82 contiene tavolo e sgabelli. Il taglio lungo il bordo posteriore mette gli sgabelli lontani dietro la figura e il tavolo davanti. La traccia 83 fornisce la sfumatura per le ombre dei piedi. Prova la visuale centrale ed entrambi gli estremi del parallasse.
+- Per ispezionare un passo nell’Editor usa le anteprime **To Table** e **To Counter**. Scorri da 0 a 6 s. L’anteprima non modifica lo stato della partita.
+
+**Posti disponibili.** Ci sono quattro avventori dipinti e un posto per A2. Selezionare un altro interlocutore nella HUD cambia il colloquio. Per aggiungere altri posti definisci con il designer un punto di arrivo, un percorso, una posa e le occlusioni per ciascuno.
 
 ## 7. Collauda in Factory
 
@@ -138,7 +159,7 @@ python Tools/B17/verify.py
 dotnet run --project Tools/B17/Checks/B17Checks.csproj
 ```
 
-Le prove dell’animazione simulano 24, 30, 60 e 144 fps, comprese richieste duplicate, pausa, ripresa, annullamento, salto di più fotogrammi e caricamento di una posa. Il progetto di test usa gli stessi file C# del prefab e della sessione di prova. Non serve installare questi strumenti per premere Play.
+Le prove simulano 24, 30, 60 e 144 fps. Verificano continuità del percorso, appoggi, direzione, ordine dei segnali, comandi duplicati, pausa, inversione, coda della pergamena, salto di più fotogrammi e caricamento di una posa. Il progetto di test usa gli stessi file C# del prefab e della sessione di prova. Non serve installare questi strumenti per premere Play.
 
 ### Controlli in Unity
 
@@ -148,7 +169,8 @@ Apri Test_field. Esegui **Kings → Factory → Verifica B17** in modalità Modi
 | --- | --- |
 | I e almeno due cicli completi | Ambiente animato, nessuna pergamena automatica, nessuna UI sovrapposta |
 | T ripetuto a metà azione | Una sola consegna. Movimento di cameriera, gatto e luci continuo |
-| E, 3, E, T | Seduta, rientro, nuova seduta e rientro prima dello scambio. Nessuna doppia sagoma |
+| Clic sul tavolo, poi Alzati | A2 percorre tutta la sala, si siede e apre il dialogo. Alzati chiude il dialogo e riporta A2 al banco. Una sola sagoma visibile |
+| E, 3 a metà cammino, E, T | Cambio di direzione dalla posizione raggiunta e rientro prima dello scambio |
 | G e Spazio | Presa leggibile al centro. La ripresa non ripete il contatto |
 | R, boccale, prima scelta, rilettura | Il test assegna due punti di Fiducia una sola volta. La sola animazione non assegna punti |
 | Master, confronto, HUD, pausa | Nessuna deriva della HUD e nessun salto al ritorno dalla pausa |
@@ -275,6 +297,7 @@ Configura l’ordine di esecuzione dell’adattatore dopo `B17Location`, come fa
 ### 9.4 Collega azioni e testi reali
 
 - Il pulsante **Siedi** chiama prima `_run.TrySitAtTavern(id)`. Solo se l’azione riesce comunica la seduta alla vista. Per **Alzati** usa `_run.TryStandFromTavern()` con la stessa regola. Se il gioco rifiuta l’azione, mostra il messaggio esistente e conserva la posa.
+- Durante la transizione tieni nascosti il dialogo e le sue aree di clic. Dopo `Seated` mostra la conversazione richiesta solo se il relativo interlocutore è ancora attivo. Un aggiornamento della HUD deve conservare l’istanza e il tempo del passo.
 - In `BuildTavernChoices` mantieni disponibilità e costi delle scelte. Usa l’esito di `ChooseTavernCommitment(choiceId)`. Avvia la pergamena solo quando una scelta reale identifica espressamente la consegna. La prima risposta di Tessa è una scorciatoia della demo. Non associare il gesto all’indice del pulsante, al testo tradotto o a ogni risposta positiva.
 - Se il design non ha ancora assegnato un evento reale allo scambio, lascia l’azione disponibile ma inattiva nel gioco. Se Tessa o A2 sono assenti, non mostrare l’azione. La disponibilità dei comandi e l’assegnazione dei posti dipendono dalla partita.
 - Mantieni salvataggio, costi, diario, reputazione e Fiducia nel dominio. Un segnale di animazione può allineare una rivelazione visiva. Non assegnare oggetti o Fiducia dal segnale. Quando ricarichi una partita ripristina la posa da `hall.Seated` senza eseguire una nuova scelta.
