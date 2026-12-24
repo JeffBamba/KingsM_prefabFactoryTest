@@ -24,14 +24,18 @@ namespace Kings.B17
 
         [Header("Ambiente")]
         public B17Cast Cast=B17Cast.All;
-        public bool Parallax=true, Smoke=true, Lights=true;
+        public bool Smoke=true, Lights=true;
+        [HideInInspector] public bool Parallax;
         [Range(0,1.5f)] public float Brightness=1;
         [Header("Anteprima in modifica")]
         public PreviewPose Preview;
         [Range(0,10)] public float PreviewTime=5.3f;
-        [Range(-6.15f,6.15f)] public float PreviewCm;
 
         public B17Playback Playback { get; } = new B17Playback();
+        // An A/B switch for the test host. Switching rebuilds only transient renderers.
+        public bool Optimized { get; set; } = true;
+        public bool UsingBatches => stage!=null && stage.Packed;
+        public uint VisualRevision { get; private set; }
         public bool Ready => stage!=null && !failed;
         public float EyeCentimetres => eyeX*100;
         public const float Aspect=16f/9f;
@@ -39,12 +43,18 @@ namespace Kings.B17
         public Vector3 EyePosition => transform.TransformPoint(new Vector3(eyeX,B17Stage.EyeHeight,0));
 
         B17Stage stage;
-        bool failed;
-        float look,eyeX;
+        bool failed, requestedBatches;
+        float commandedEye;
+        float eyeX => Parallax ? commandedEye : 0f;
 
-        // The caller supplies normalized horizontal input. The prefab never polls a device.
-        public void SetLook(float horizontal) => look=Mathf.Clamp(horizontal,-1,1);
-        public void CenterView() { look=eyeX=0; }
+        // Only a future host can opt into movement. There is no procedural sway,
+        // device polling or automatic camera motion in the prefab.
+        public void SetLook(float horizontal) => commandedEye=Parallax ? .0615f*Mathf.Clamp(horizontal,-1,1) : 0;
+        public void CenterView() => commandedEye=0;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public bool MeasurePresentation { get; set; }
+        public double LastPresentationMs { get; private set; }
+#endif
 
         // For a dedicated host camera. The caller owns its lifecycle, viewport and culling mask.
         public void PoseCamera(Camera target)
@@ -66,30 +76,54 @@ namespace Kings.B17
             CenterView();
         }
 
+        // Batched layers share the prefab's local coordinates. Preserve authoring
+        // overrides with individual renderers if a group has been transformed.
+        bool SharedSpace()
+        {
+            if (anchors==null) return false;
+            foreach (Transform anchor in anchors)
+            {
+                if (!anchor) return false;
+                for (Transform t=anchor; t!=transform; t=t.parent)
+                {
+                    if (!t || !t.gameObject.activeSelf || t.gameObject.layer!=gameObject.layer ||
+                        !t.localPosition.Equals(Vector3.zero) || !t.localScale.Equals(Vector3.one) ||
+                        !t.localRotation.Equals(Quaternion.identity)) return false;
+                }
+            }
+            return true;
+        }
+
         void LateUpdate()
         {
             if (failed || !gameObject.scene.IsValid()) return;
             try
             {
-                if (stage==null)
+                bool playing=Application.IsPlaying(gameObject);
+                bool pack=playing && Optimized;
+                if (stage==null || requestedBatches!=pack)
                 {
+                    stage?.Dispose();
                     stage=new B17Stage();
-                    stage.Build(this);
+                    requestedBatches=pack;
+                    stage.Build(this,pack && SharedSpace());
                 }
-                if (Application.IsPlaying(gameObject))
+                if (playing)
                 {
                     float dt=Time.unscaledDeltaTime;
                     Playback.Advance(dt);
                     // A cue handler is allowed to close or unload the location.
                     if (stage==null || !isActiveAndEnabled) return;
-                    if (!Parallax) CenterView();
-                    else if (!Playback.Paused)
-                    {
-                        float target=.045f*look+.0165f*Mathf.Sin(Playback.IdleTime*Mathf.PI/5);
-                        eyeX=Mathf.Clamp(Mathf.Lerp(eyeX,target,1-Mathf.Exp(-5*dt)),-.0615f,.0615f);
-                    }
-                    stage.Present(Playback.IdleTime,Playback.CounterTime,Playback.PlayingLetter,
-                        Playback.Walk,eyeX,Lights?Brightness:0,Smoke,Cast);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    long before=MeasurePresentation ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+#endif
+                    if (stage.Present(Playback,eyeX,Lights?Brightness:0,Smoke,Cast))
+                        VisualRevision++;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    if (MeasurePresentation)
+                        LastPresentationMs=(System.Diagnostics.Stopwatch.GetTimestamp()-before) *
+                            (1000.0/System.Diagnostics.Stopwatch.Frequency);
+#endif
                 }
                 else
                 {
@@ -98,7 +132,6 @@ namespace Kings.B17
                     float position=Preview==PreviewPose.Seated ? 1 : Preview==PreviewPose.ToTable ?
                         fraction : Preview==PreviewPose.ToCounter ? 1-fraction : 0;
                     var walk=B17Walk.Sample(position,Preview==PreviewPose.ToCounter ? 1 : 0);
-                    eyeX=Parallax ? PreviewCm*.01f : 0;
                     stage.Present(PreviewTime,exchange?PreviewTime:B17Playback.RestTime(PreviewTime),exchange,
                         walk,eyeX,Lights?Brightness:0,Smoke,Cast);
                 }

@@ -154,13 +154,12 @@ MonoBehaviour:
   - {fileID: 1717000251}
   - {fileID: 1717000111}
   Cast: 511
-  Parallax: 1
+  Parallax: 0
   Smoke: 1
   Lights: 1
   Brightness: 1
   Preview: 0
   PreviewTime: 5.3
-  PreviewCm: 0
 --- !u!1 &1717000010
 GameObject:
   m_ObjectHideFlags: 0

@@ -87,7 +87,6 @@ namespace Kings.B17
             }
             Vector2 local=hud.ToLayout(point);
             hud.Tick(local,click);
-            location.SetLook(local.x/670-1);
             location.Playback.Paused=Paused || ShowMaster || Session.Panel!=Sheet.None;
         }
 
@@ -125,7 +124,6 @@ namespace Kings.B17
                 Session.Open(Session.Panel==Sheet.Help ? Sheet.None : Sheet.Help);
             }
             if (k.spaceKey.wasPressedThisFrame) Paused=!Paused;
-            if (k.pKey.wasPressedThisFrame) { location.Parallax=!location.Parallax; location.CenterView(); }
             if (k.lKey.wasPressedThisFrame) location.Lights=!location.Lights;
             if (k.fKey.wasPressedThisFrame) location.Smoke=!location.Smoke;
             if (Session.Panel!=Sheet.None) return;
@@ -162,7 +160,8 @@ namespace Kings.B17
             StartSession();
             location.Playback.Reset();
             location.CenterView();
-            location.Parallax=location.Lights=location.Smoke=true;
+            location.Parallax=false;
+            location.Lights=location.Smoke=true;
             location.Cast=B17Cast.All;
         }
 
@@ -173,7 +172,7 @@ namespace Kings.B17
             if (location && Application.IsPlaying(gameObject))
             {
                 location.Playback.Paused=false;
-                location.SetLook(0);
+                location.CenterView();
             }
             if (eye && !Application.isPlaying)
             {

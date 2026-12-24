@@ -56,7 +56,13 @@ namespace Kings.B17.Editor
             if (!Application.isPlaying)
                 Require(PrefabUtility.GetCorrespondingObjectFromSource(view)==model,"Istanza scollegata dal prefab.");
             else
+            {
                 Require(view.Ready,"Apri la sala e attendi il primo fotogramma.");
+                Require(!view.Parallax && view.EyeCentimetres==0,"La camera deve restare fissa.");
+                Require(view.UsingBatches,"Controlla scala, posa e attivazione degli ancoraggi.");
+                Require(view.GetComponentsInChildren<MeshRenderer>().Length==8,
+                    "Attesi i volumi e sette gruppi di elementi.");
+            }
             Debug.Log("B17 · prefab, dipendenze, 97 tracce e riferimenti di Test_field verificati.",view);
         }
     }

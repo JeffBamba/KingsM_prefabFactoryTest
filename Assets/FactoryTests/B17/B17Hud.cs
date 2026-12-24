@@ -286,7 +286,7 @@ namespace Kings.B17
                     break;
                 case Sheet.Help:
                     title="Comandi della Taverna";
-                    body="I   Solo ambiente      T   Pergamena una volta\nE   Siedi con Tessa      1 / 2   Rispondi      3   Alzati\nMouse   Parallasse      P   Camera fissa\nH   HUD      M   Master 4K      Spazio   Pausa\nG   Scambio a 5,3 s      L   Luci      F   Fumo\nR   Ricomincia      Esc   Indietro";
+                    body="I   Solo ambiente      T   Pergamena una volta\nE   Siedi con Tessa      1 / 2   Rispondi      3   Alzati\nMouse o tocco   Seleziona      Camera fissa\nH   HUD      M   Master 4K      Spazio   Pausa\nG   Scambio a 5,3 s      L   Luci      F   Fumo\nR   Ricomincia      Esc   Indietro";
                     break;
             }
             Label(dynamicRoot,title,new Rect(395,226,550,44),28,Gold,TextAnchor.MiddleCenter,true);

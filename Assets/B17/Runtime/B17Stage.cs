@@ -22,14 +22,6 @@ namespace Kings.B17
         B17Motion motion;
         Part[] parts;
 
-        sealed class Part
-        {
-            public MeshRenderer renderer;
-            public Mesh mesh;
-            public int tile = -1, alpha = -1;
-            public float crop;
-        }
-
         T Own<T>(T obj) where T : Object
         {
             obj.hideFlags = HideFlags.DontSave;
@@ -57,15 +49,17 @@ namespace Kings.B17
 
         Part Card(string label, Transform parent, Material material, int order)
         {
-            var part = BuildMesh(label, parent, material, order);
+            var part = Layer(label, parent, material, order);
+            if (Packed) return part;
             part.mesh.MarkDynamic();
             part.mesh.vertices = corners;
             part.mesh.triangles = Triangles;
             return part;
         }
 
-        public void Build(B17Location d)
+        public void Build(B17Location d, bool packed = true)
         {
+            Packed = packed;
             if (!d.room || !d.atlas || !d.projector || !d.layers || !d.architecture ||
                 d.room.width!=3840 || d.room.height!=2160)
                 throw new InvalidDataException("B17 · riferimenti visivi incompleti o risoluzione della sala errata.");
@@ -95,6 +89,7 @@ namespace Kings.B17
                 parts[i] = Card(d.anchors[i].name+" · "+i, d.anchors[i], motion.IsLight(i)?lights:cards, 2*i+2);
             }
             BuildMerchant(d.anchors[ActorBody],cards);
+            if (Packed) Pack(d.transform);
         }
 
         static Vector3 Point(Vector2 px, float depth)
@@ -105,14 +100,16 @@ namespace Kings.B17
         void Draw(Part part, B17Motion.Pose p, float crop = 1)
         {
             int alpha = Mathf.Clamp(Mathf.RoundToInt(255*p.alpha),0,255);
-            part.renderer.enabled = alpha>0;
+            part.Show(alpha>0);
             if (alpha==0) return;
-            corners[0] = Point(p.origin, p.left);
-            corners[1] = Point(p.origin + p.across, p.right);
-            corners[2] = Point(p.origin + p.across + p.down*crop, p.right);
-            corners[3] = Point(p.origin + p.down*crop, p.left);
-            part.mesh.vertices = corners;
-            part.mesh.RecalculateBounds();
+            if (part.NeedsCorners(p,crop))
+            {
+                corners[0] = Point(p.origin, p.left);
+                corners[1] = Point(p.origin + p.across, p.right);
+                corners[2] = Point(p.origin + p.across + p.down*crop, p.right);
+                corners[3] = Point(p.origin + p.down*crop, p.left);
+                part.Positions(corners);
+            }
             if (part.tile!=p.tile || part.crop!=crop)
             {
                 Rect r = motion.Regions[p.tile];
@@ -121,7 +118,7 @@ namespace Kings.B17
                 texcoords[1] = new Vector2(r.xMax,r.yMax);
                 texcoords[2] = new Vector2(r.xMax,bottom);
                 texcoords[3] = new Vector2(r.xMin,bottom);
-                part.mesh.uv = texcoords;
+                part.UVs(texcoords);
                 part.tile = p.tile;
                 part.crop = crop;
             }
@@ -129,7 +126,7 @@ namespace Kings.B17
             {
                 Color32 color = new Color32(255,255,255,(byte)alpha);
                 for (int k=0;k<4;++k) tint[k]=color;
-                part.mesh.colors32 = tint;
+                part.Colors(tint);
                 part.alpha = alpha;
             }
         }
@@ -148,6 +145,28 @@ namespace Kings.B17
             return B17Cast.None;
         }
 
+        // A paused clock can still receive a restored pose, a cast change or a new
+        // lighting setting. Include all visual inputs when reusing the last frame.
+        bool presented, lastLetter, lastSmoke;
+        float lastIdle, lastCounter, lastSeat, lastReturning, lastEye, lastLight;
+        B17Cast lastCast;
+
+        public bool Present(B17Playback state, float eye, float light, bool smoke, B17Cast cast)
+        {
+            float idle=state.IdleTime, counter=state.CounterTime;
+            if (Packed && presented && idle==lastIdle && counter==lastCounter &&
+                state.SeatProgress==lastSeat && state.Returning==lastReturning &&
+                state.PlayingLetter==lastLetter && eye==lastEye && light==lastLight &&
+                smoke==lastSmoke && cast==lastCast) return false;
+
+            Present(idle,counter,state.PlayingLetter,state.Walk,eye,light,smoke,cast);
+            presented=true;
+            lastIdle=idle; lastCounter=counter; lastSeat=state.SeatProgress;
+            lastReturning=state.Returning; lastLetter=state.PlayingLetter;
+            lastEye=eye; lastLight=light; lastSmoke=smoke; lastCast=cast;
+            return true;
+        }
+
         // Two independent time sources. Only tracks 59..69 can play the letter sequence.
         public void Present(float time, float counter, bool letter, B17Walk walk, float eye,
             float light, bool smoke, B17Cast cast)
@@ -160,7 +179,7 @@ namespace Kings.B17
                 if (i==Tables) continue;
                 B17Cast actor=Actor(i);
                 bool hide=(!smoke && i>=50 && i<=57) || (cast & actor)!=actor || (i==Scroll && !letter);
-                if (hide) { parts[i].renderer.enabled=false; continue; }
+                if (hide) { parts[i].Show(false); continue; }
 
                 if (walk.Active && Player(i)) continue;
                 var p=motion.At(i, i>=59 && i<=69 ? counter : time);
@@ -181,6 +200,7 @@ namespace Kings.B17
                 }
                 Draw(parts[i],p);
             }
+            for (int i=0; i<batches.Count; i++) batches[i].Flush();
         }
 
         public void Dispose()

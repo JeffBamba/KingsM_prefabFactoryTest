@@ -27,6 +27,7 @@ namespace Kings.B17
         public bool LetterPending => queued || PlayingLetter;
         public bool PlayingLetter => Current==B17Action.LetterExchange;
         internal float CounterTime => PlayingLetter ? LetterTime : RestTime(IdleTime);
+        internal float Returning => returning;
         internal B17Walk Walk => B17Walk.Sample(SeatProgress,returning);
 
         bool queued;

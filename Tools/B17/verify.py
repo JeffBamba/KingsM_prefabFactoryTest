@@ -80,6 +80,8 @@ for name, path, ident in [('m_Script', 'Runtime/B17Location.cs', 11500000),
                            ('geometry', 'Data/Proiezione.bytes', 4900000), ('animationData', 'Data/Movimenti.bytes', 4900000)]:
     check(guids[component[name]['guid']] == prod/path and component[name]['fileID'] == ident, name)
 check(component['Preview'] == 0 and component['Cast'] == 511, 'Default idle/cast')
+check(component['Parallax'] == 0, 'Camera must start locked')
+check('.SetLook(' not in read(demo/'B17Director.cs') and '.pKey' not in read(demo/'B17Director.cs'), 'Camera input in Factory')
 check(model[component['m_GameObject']['fileID']]['GameObject']['m_Name'] == 'B17_Taverna', 'Prefab root')
 director, = [v['MonoBehaviour'] for v in field.values() if 'location' in v.get('MonoBehaviour', {})]
 linked = field[director['location']['fileID']]['MonoBehaviour']

@@ -39,7 +39,7 @@ namespace Kings.B17
         readonly Part[] farArm=new Part[3];
         readonly Vector3[] joints=new Vector3[(FarLeg.Length+NearLeg.Length)*2];
 
-        static void SetStrip(Mesh mesh, Vector3[] vertices, Vector2[] uv, int split=0)
+        void SetStrip(Part part, Vector3[] vertices, Vector2[] uv, int split=0)
         {
             // A strip is made of pairs of vertices. Optional split separates the two legs.
             var colors=new Color32[vertices.Length];
@@ -51,6 +51,15 @@ namespace Kings.B17
                 indices[t++]=i; indices[t++]=i+1; indices[t++]=i+2;
                 indices[t++]=i+2; indices[t++]=i+1; indices[t++]=i+3;
             }
+            if (Packed)
+            {
+                part.initial=vertices;
+                part.uv=uv;
+                part.color=colors;
+                part.indices=indices;
+                return;
+            }
+            Mesh mesh=part.mesh;
             mesh.vertices=vertices;
             mesh.uv=uv;
             mesh.colors32=colors;
@@ -66,8 +75,8 @@ namespace Kings.B17
             nearShade=Card("A2 · ombra destra",parent,material,113);
             for (int j=0;j<farArm.Length;j++)
                 farArm[j]=Card("A2 · braccio lontano "+j,parent,material,115+2*j);
-            legs=BuildMesh("A2 · gambe e stivali",parent,material,123);
-            legs.mesh.MarkDynamic();
+            legs=Layer("A2 · gambe e stivali",parent,material,123);
+            if (!Packed) legs.mesh.MarkDynamic();
             var uv=new Vector2[joints.Length];
             var r=motion.Regions[motion.At(ActorBody,0).tile];
             int i=0;
@@ -79,7 +88,7 @@ namespace Kings.B17
                     uv[i++]=UV(r,row.right/168,row.y/412);
                 }
             }
-            SetStrip(legs.mesh,joints,uv,FarLeg.Length*2);
+            SetStrip(legs,joints,uv,FarLeg.Length*2);
         }
 
         // Tile 66 contains furniture on BOTH sides of the aisle. Cut along the back
@@ -90,15 +99,15 @@ namespace Kings.B17
             Rect r=motion.Regions[p.tile];
             float[] x={0,406,406,488,810,864}, y={0,0,146,148,172,175};
             // Sample the legs of a matching stool underneath the empty seat.
-            var seat=BuildMesh("Sgabello A2",parent,material,107);
-            SetStrip(seat.mesh,new[]{Point(new Vector2(791,1386),6.87f), Point(new Vector2(902,1386),6.87f),
+            var seat=Layer("Sgabello A2",parent,material,107);
+            SetStrip(seat,new[]{Point(new Vector2(791,1386),6.87f), Point(new Vector2(902,1386),6.87f),
                 Point(new Vector2(787,1464),6.87f), Point(new Vector2(906,1464),6.87f)},
                 new[]{UV(r,450f/864,48f/565),UV(r,575f/864,48f/565),
                     UV(r,450f/864,149f/565),UV(r,575f/864,149f/565)});
             for (int layer=0;layer<2;layer++)
             {
                 bool rear=layer==0;
-                var part=BuildMesh(rear ? "Sgabelli sul fondo" : "Tavolo e sedie",parent,material,
+                var part=Layer(rear ? "Sgabelli sul fondo" : "Tavolo e sedie",parent,material,
                     rear ? 109 : 2*Tables+2);
                 if (!rear) parts[Tables]=part;
                 var vertices=new Vector3[x.Length*2];
@@ -111,7 +120,7 @@ namespace Kings.B17
                     vertices[j]=Point(p.origin+u*p.across+v*p.down,p.left);
                     uv[j]=UV(r,u,v);
                 }
-                SetStrip(part.mesh,vertices,uv);
+                SetStrip(part,vertices,uv);
             }
         }
 
@@ -140,16 +149,20 @@ namespace Kings.B17
 
         void DrawMerchant(B17Walk w, float counter, bool visible)
         {
-            legs.renderer.enabled=farShade.renderer.enabled=nearShade.renderer.enabled=visible && w.Active;
-            foreach (var arm in farArm) arm.renderer.enabled=visible && w.Active;
-            if (!visible || !w.Active) return;
+            legs.Show(visible && w.Active);
+            if (!visible || !w.Active)
+            {
+                farShade.Show(false);
+                nearShade.Show(false);
+                foreach (var arm in farArm) arm.Show(false);
+                return;
+            }
 
             float sign=w.Facing<0 ? -1 : 1;
             var hip=new Vector2(w.X,w.HipY);
             Leg(w,false,hip,sign);
             Leg(w,true,hip,sign);
-            legs.mesh.vertices=joints;
-            legs.mesh.RecalculateBounds();
+            legs.Positions(joints);
 
             float pivot=1-Mathf.Abs(w.Facing);
             float lean=-w.Lean;
