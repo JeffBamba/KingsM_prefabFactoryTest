@@ -141,19 +141,19 @@ static class Program
         Console.WriteLine("OK · 8 manual + 8 pointer headings, stop and retain facing in "+(indoors?"B17":"B05"));
     }
 
-    static void Gait()
+    static void Gait(bool revised=false)
     {
         var seen=new System.Collections.Generic.HashSet<float>();
         for(int direction=0;direction<8;direction++)
         {
-            var stride=new A2Stride();
+            var stride=new A2Stride(revised);
             var mesh=new Mesh();
-            var rig=new A2Figure(mesh);
+            var rig=new A2Figure(mesh,revised);
             float min=float.MaxValue,max=float.MinValue;
             bool left=false,right=false;
             float stance=0;
             int plants=0;
-            float step=460f/60;
+            float step=(revised ? 505f:460f)/60;
             var face=(A2Facing)direction;
             for(int i=0;i<420;i++)
             {
@@ -163,7 +163,7 @@ static class Program
                 var pose=stride.Sample(x,y,1,face,1f/60,i/60f);
                 rig.Draw(pose);
                 Check(pose.Far.Lift==0 || pose.Near.Lift==0,"both boots airborne");
-                if(i==0)Check(seen.Add(A2Atlas.Skins[direction].Coat.U+10*A2Atlas.Skins[direction].Coat.V),"reused art");
+                if(i==0)Check(seen.Add((revised?A2Atlas.Tavern:A2Atlas.Skins)[direction].Coat.U+10*(revised?A2Atlas.Tavern:A2Atlas.Skins)[direction].Coat.V),"reused art");
                 if(i>110 && i<=270)
                 {
                     if(pose.Near.Lift>20)left=true;
@@ -369,7 +369,7 @@ static class Program
         {
             var mesh=new Mesh();
             var figure=new A2Figure(mesh,true);
-            var stride=new A2Stride();
+            var stride=new A2Stride(true);
             for(int i=0;i<241;i++)
             {
                 float dy=(face==A2Facing.N?-1:1)*Math.Min(i,192)*460/(120*1.9f);
@@ -384,12 +384,132 @@ static class Program
         }
         Console.WriteLine("OK · sleeve clearance for entry, walk and stop in both depth views");
     }
+    static void DirectionTest(int hz)
+    {
+        float dt=1f/hz;
+        var life=Clip("Vita",2048,928);
+        foreach(int spot in new[]{0,1,2})
+        {
+            bool hall=spot!=0;
+            var scene=new Performance(hall);
+            int k=spot==2?2:0;
+            float x=spot==0?1083:spot==1?1445:2040,y=hall?1475:1780;
+            int first=-1,second=-1,faces=0;
+            for(int j=0;j<hz*9;j++)
+            {
+                float t=j*dt;
+                scene.Step(dt,t,x,y,A2Facing.N,true,true);
+                var a=scene.Guests[k];var b=scene.Guests[k+1];
+                if(a.Face>0 && first<0)first=j;
+                if(b.Face>0 && second<0)second=j;
+                if(a.Face==1 && b.Face==1)faces++;
+                if(t>4)Check(a.Weight==0 && b.Weight==0,"repeat or lingering attention");
+                if(!hall && a.Face==1)
+                {
+                    Check(life.Street(2,t,scene).Alpha==0,"double head outside");
+                    Check(Math.Abs(life.Street(4,t,scene).R-life.At(4,4.1f).R)<.001f || a.Weight<1,"mug still lifted");
+                }
+                if(hall)Check(scene.Guests[2-k].Weight==0,"other table reacting");
+            }
+            Check(first>0&&second>0&&Math.Abs(first-second)>.08*hz&&faces>.4*hz,"no staggered gaze");
+            scene.Step(dt,9,x+920,y,A2Facing.E,false,true);
+            for(int j=0;j<hz;j++)scene.Step(dt,9+j*dt,x,y,A2Facing.N,true,true);
+            Check(scene.Guests[k].Weight>.8f,"return ignored");
+            foreach(int side in new[]{-1,1})
+            {
+                var across=new Performance(hall);
+                for(int j=0;j<hz;j++)across.Step(dt,j*dt,x+side*243,y,A2Facing.N,true,true);
+                Check(across.Guests[k].Outward==(side<0) && across.Guests[k+1].Outward==(side>0),"guest faces wrong side");
+                for(int j=0;j<hz/2;j++)across.Step(dt,1+j*dt,x-side*243,y,A2Facing.N,true,true);
+                Check(across.Guests[k].Outward==(side>0) && across.Guests[k+1].Outward==(side<0),"lost crossing");
+            }
+            float before=scene.Guests[k].Seconds;
+            scene.Step(0,20,0,0,A2Facing.W,false,false);
+            Check(scene.Guests[k].Seconds==before,"pause advances guest");
+        }
+        var aisle=new Performance(true);
+        for(int j=0;j<hz;j++)
+            aisle.Step(dt,j*dt,1748+7*(j%2),1430,A2Facing.N,true,true);
+        Check((aisle.Guests[0].Face>0) != (aisle.Guests[2].Face>0),"overlap in the aisle");
+        foreach(var face in Enum.GetValues<A2Facing>())
+        foreach(var action in new[]{Performance.Action.Look,Performance.Action.Ledger,Performance.Action.Pipe})
+        {
+            var scene=new Performance(false);
+            scene.Step(dt,0,1780,1730,face,true,true);scene.Preview(action);
+            bool shown=false;
+            for(int j=0;j<hz*2.5f;j++)
+            {
+                scene.Step(dt,j*dt,1780,1730,face,true,true);
+                var g=scene.Idle;
+                if(action==Performance.Action.Look)shown|=Math.Abs(g.Scan)>.8f;
+                else shown|=g.Visible==1 && g.Lift==1 && (action!=Performance.Action.Pipe || g.Puff>.8f);
+                if(g.Reach>0)Check(g.Facing==A2Facing.E || g.Facing==A2Facing.W,"gesture without grip");
+            }
+            Check(shown,"missing idle");
+            for(int j=0;j<hz*.22f;j++)scene.Step(dt,3+j*dt,1790+j,1730,face,false,true);
+            Check(scene.Current==Performance.Action.Rest && scene.Idle.Facing==face && scene.Idle.Reach==0 &&
+                scene.Idle.Visible==0 && scene.Idle.Puff==0,"stuck prop");
+        }
+        Console.WriteLine($"OK · {hz} Hz, 3 tables, breaks, return, 3 gestures in 8 views and interruption");
+    }
+    static void Mix()
+    {
+        var clip=Clip("Vassoio",512,352);
+        foreach(bool hall in new[]{false,true})
+        {
+            GameObject.list.Clear();
+            var scene=new Performance(hall);
+            var room=new B17Location();
+            using var view=new A2View(room,hall,room.transform,new Texture2D{width=1536,height=768},
+                hall?WalkLighting.Hall:WalkLighting.Street,new Shader(),clip,new Texture2D{width=512,height=352},scene);
+            var gaze=GameObject.list.Single(g=>g.name=="Sguardi ai tavoli");
+            var player=GameObject.list.Single(g=>g.name=="A2 · otto viste");
+            int head=0,paper=0,pipe=0;
+            float x=hall?1470:1080,y=hall?1495:1775;
+            for(int j=0;j<1800;j++)
+            {
+                float t=j/60f;
+                if(j==450 && hall)x=1995;
+                scene.Step(1f/60,t,x,y,A2Facing.N,true,true);
+                view.Draw(x,y,1,A2Facing.N,1f/60,t,-1,0,false,(j%300)>50);
+                if(gaze.renderer.enabled)
+                {
+                    head++;
+                    Check(gaze.renderer.sortingOrder<player.renderer.sortingOrder,"gaze covers merchant");
+                }
+                var m=player.filter.sharedMesh;
+                if((m.tint[86].rgba>>24)==255)
+                {
+                    if(scene.Idle.Smoking)pipe++;else paper++;
+                    Check(Math.Abs(m.tex[86].x-(scene.Idle.Smoking?1066f:966f)/1536f)<.00001f,"prop UV");
+                }
+                foreach(var v in m.vv)Check(v.z>0 && float.IsFinite(v.x+v.y),"invalid gesture mesh");
+            }
+            Check(head>60&&paper>60&&pipe>60,"incomplete performance");
+        }
+        foreach(var outdoor in new[]{false,true})
+        {
+            var sources=outdoor?new[]{1554,2085,456,85,1095}:new[]{851,1296,2524,3077,2420,1462,2047,770};
+            int active=0,selection=0;
+            for(int i=0;i<120*90;i++)
+            {
+                int n=0;
+                for(int s=0;s<sources.Length;s++)
+                    if(Math.Abs(LightRhythm.Draft(outdoor,sources[s],i/120f))>.2f){n++;selection|=1<<s;}
+                Check(n<=1,"synchronised light pulse");active+=n;
+            }
+            Check(active>300 && (selection&(selection-1))!=0,"no local light changes");
+        }
+        Console.WriteLine("OK · 30 s each with mixed layers, gaze, UV, occlusion order and 90 s isolated light events");
+    }
     static void Main()
     {
         foreach(int fps in new[]{24,30,60,120,165}) Scenario(fps);
         Directions(false);Directions(true);Gait();Render(false);Render(true);
         foreach(int fps in new[]{24,30,60,120,165}) Scenario(fps,true);
         Directions(false,true);Directions(true,true);
-        Presentation();Life();Shoulders();
+        Presentation();Life();Shoulders();Gait(true);
+        foreach(int hz in new[]{24,30,60,120,165})DirectionTest(hz);
+        Mix();
     }
 }

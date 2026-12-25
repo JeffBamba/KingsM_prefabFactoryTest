@@ -94,7 +94,8 @@ Shader "Kings/Factory/Actor"
                 #if !defined(UNITY_COLORSPACE_GAMMA)
                     lit=SRGBToLinear(lit);
                 #endif
-                return half4(lit*c.a,c.a);
+                half opacity=c.a*i.color.a;
+                return half4(lit*opacity,opacity);
             }
             ENDHLSL
         }

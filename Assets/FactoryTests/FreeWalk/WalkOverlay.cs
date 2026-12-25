@@ -146,7 +146,7 @@ namespace Kings.Factory.FreeWalk
             if (tessa) Button(Choice,trial.Received ? "Rivedi lo scambio   ·   E" : "Chiedi la pergamena   ·   E",pointer,true);
             Button(Close,"Chiudi   ·   Esc",pointer);
         }
-        void HelpPage()
+        void HelpPage(bool revised)
         {
             Fill(new Rect(0,0,1280,720),Dim);
             Plaque(new Rect(305,144,670,414),Ink);
@@ -157,7 +157,7 @@ namespace Kings.Factory.FreeWalk
                 "Quando compare il nome, premi E oppure clicca il suggerimento per interagire.\n\n"+
                 "Per uscire dalla sala raggiungi il rombo in basso al centro.",line);
             GUI.Label(new Rect(312,451,656,30),"H   Indicatori     ·     L   Luci     ·     Spazio   Pausa     ·     R   Ricomincia",caption);
-            GUI.Label(new Rect(317,502,646,27),"F1, Esc o clic per riprendere",small);
+            GUI.Label(new Rect(317,502,646,27),revised ? "Da fermo     1   Sguardo     2   Documento     3   Pipa     ·     F1   Riprendi" : "F1, Esc o clic per riprendere",small);
         }
 
         public void Paint(WalkTrial trial,Vector2 offset,float scale,Vector2 pointer,
@@ -199,7 +199,7 @@ namespace Kings.Factory.FreeWalk
             if (trial.Mode==Phase.Seated) PromptFor(Stand,"Alzati dal tavolo",pointer);
             if (trial.Mode==Phase.Panel) Dialogue(trial,pointer);
             if (trial.Fade>0) Fill(new Rect(0,0,1280,720),new Color(0,0,0,trial.Fade));
-            if (guide) HelpPage();
+            if (guide) HelpPage(trial.Profile!=null);
             else if (trial.Paused)
             {
                 Fill(new Rect(0,0,1280,720),Dim);

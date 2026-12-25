@@ -22,6 +22,7 @@ namespace Kings.Factory.FreeWalk
         public TextAsset trayMotion;
         LifeClip clip,service;
         FacadeLife life;
+        Performance scene;
 
         WalkTrial trial;
         A2View view;
@@ -75,11 +76,12 @@ namespace Kings.Factory.FreeWalk
             if(revised)
             {
                 street.Locals=false;street.Lighting=false;
+                scene=new Performance(inside,clock);
                 if(!inside)life=new FacadeLife(street,streetAtlas,clip);
             }
             if (inside) room.PoseCamera(eye);
             else eye.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
-            view=new A2View(room,inside,transform,directions,trial.Profile,actorShader,service,trayAtlas);
+            view=new A2View(room,inside,transform,directions,trial.Profile,actorShader,service,trayAtlas,scene);
             revision=trial.Revision;
         }
         void OnDisable()
@@ -88,7 +90,8 @@ namespace Kings.Factory.FreeWalk
             jamb=null;
             life?.Dispose();life=null;
             view?.Dispose();view=null;
-            if(revised && street){street.Locals=true;street.Lighting=true;}
+            scene=null;
+            if(revised && street){street.Locals=true;street.Lighting=true;street.Playback.Paused=false;}
             overlay?.Dispose();overlay=null;
         }
         void ResetTrial()
@@ -167,6 +170,12 @@ namespace Kings.Factory.FreeWalk
                 else if (!trial.Paused)
                 {
                     if (keyboard.hKey.wasPressedThisFrame) hud=!hud;
+                    if(revised && scene!=null && trial.Mode==Phase.Free && !trial.WalkingTo)
+                    {
+                        if(keyboard.digit1Key.wasPressedThisFrame)scene.Preview(Performance.Action.Look);
+                        if(keyboard.digit2Key.wasPressedThisFrame)scene.Preview(Performance.Action.Ledger);
+                        if(keyboard.digit3Key.wasPressedThisFrame)scene.Preview(Performance.Action.Pipe);
+                    }
                     if (keyboard.lKey.wasPressedThisFrame) lights=!lights;
                     if (keyboard.eKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame)
                     {
@@ -195,9 +204,17 @@ namespace Kings.Factory.FreeWalk
                 redraw=true;
             }
             street.Playback.Paused=trial.Paused;
+            if(revised && !trial.Indoors && !trial.Paused)
+            {
+                // In the linked test we own the horse and notice-board clock.
+                street.Playback.Tick(dt*(1.06f+.47f*LightRhythm.Gust(clock)+.18f*Mathf.Sin(clock*.94f)));
+                street.Playback.Paused=true;
+            }
             street.Lighting=!revised && lights;
             if (dt==0 && !redraw) return;
-            life?.Draw(clock,lights);
+            bool free=trial.Mode==Phase.Free && !trial.WalkingTo && !trial.Entering;
+            scene?.Step(dt,clock,trial.X,trial.Y,trial.Face,free,trial.Mode==Phase.Free);
+            life?.Draw(clock,lights,scene);
             bool seated=trial.Mode==Phase.Sit || trial.Mode==Phase.Seated || trial.Mode==Phase.Rise;
             float size=trial.Scale;
             if (seated) size=1;

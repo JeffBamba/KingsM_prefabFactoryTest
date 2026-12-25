@@ -130,6 +130,22 @@ async function split([name,cx,top,sole,hem,splitX,ankleL,ankleR,left,right],inde
  }
  const height=768;
  if(y+line>height)throw Error('Atlas overflow '+(y+line));
+ // New cutouts occupy the empty lower right corner. Do not shift the eight skins.
+ const source=path.join(root,'SourceArt/FreeWalk/Sguardi.png')
+ const extras=[
+  [56,40,312,348],[459,46,345,342],[892,39,302,351],
+  [48,446,334,352],[457,448,314,349],[870,441,339,357],
+  [70,870,296,354],[448,982,354,128],[964,841,161,371]
+ ]
+ for(let i=0;i<extras.length;i++){
+  const [left,top,w,h]=extras[i],a=i<6
+  const x=a?966+i*94:[966,1066,1204][i-6],y=a?520:624
+  const tw=a?88:[92,128,56][i-6],th=a?96:[110,46,128][i-6]
+  if(pieces.some(p=>p.x+p.w+2>x && p.y+p.h+2>y))throw Error('pose overlaps skin')
+  let patch=sharp(source).extract({left,top,width:w,height:h}).resize(tw,th,{fit:'fill'})
+  if(a)patch=patch.modulate({brightness:.81,saturation:.85})
+  images.push({input:await patch.png().toBuffer(),left:x,top:y})
+ }
  const png=await sharp({create:{width,height,channels:4,background:'#00000000'}})
   .composite(images).png({compressionLevel:9}).toFile(path.join(dst,'A2_Taverna.png'));
  const rect=p=>[p.x,p.y,p.w,p.h,135+(p.l-p.cx)*p.unit,343+(p.t-p.sole)*p.unit,135+(p.r-p.cx)*p.unit,343+(p.b-p.sole)*p.unit].map(n=>+n.toFixed(4)+'f').join(',');

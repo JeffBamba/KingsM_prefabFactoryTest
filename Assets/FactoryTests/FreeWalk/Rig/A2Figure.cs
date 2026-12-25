@@ -31,15 +31,15 @@ namespace Kings.B17
 
     // One dynamic mesh in painter's order. Each strip has a fixed number of
     // horizontal sections. Only a change of heading needs new texture coordinates.
-    internal sealed class A2Figure
+    internal sealed partial class A2Figure
     {
         const float Sole=343, Unit=480f/335;
-        const int Pairs=6+2*8+2*6+9;
+        const int Pairs=6+2*8+2*6+9+4;
         readonly Mesh mesh;
         readonly Vector3[] vertices=new Vector3[2*Pairs];
         readonly Vector2[] uv=new Vector2[2*Pairs];
         readonly Color32[] colors=new Color32[2*Pairs];
-        readonly int[] indices=new int[(Pairs-8)*6];
+        readonly int[] indices=new int[(Pairs-10)*6];
         readonly Cut shadow=new Cut(4,Height-44,192,40,-1,-1,1,1);
         int cursor,index;
         bool first=true,turn;
@@ -51,7 +51,9 @@ namespace Kings.B17
 
         public void Draw(A2Stride.Pose sample)
         {
-            turn=first || pose.Heading!=sample.Heading;
+            bool action=sample.Gesture.Visible>0 || pose.Gesture.Visible>0;
+            bool glance=Head(sample)!=Head(pose);
+            turn=first || pose.Heading!=sample.Heading || action || glance;
             pose=sample;
             skin=(revised ? Tavern : Skins)[(int)pose.Heading];
             depth=6.27f/pose.Scale;
@@ -67,11 +69,12 @@ namespace Kings.B17
             Arm(skin.FarSleeve,false);
             Body();
             Arm(skin.NearSleeve,true);
+            Props();
             mesh.vertices=vertices;
             if (turn) mesh.uv=uv;
+            if (first || action)mesh.colors32=colors;
             if (first)
             {
-                mesh.colors32=colors;
                 // The new pass draws all contact shadows below the depth-sorted actors.
                 if (revised)
                 {
@@ -90,7 +93,8 @@ namespace Kings.B17
             floor.Contact(pose.X,pose.Y-3*scale,79*scale,16*scale,.36f,depth);
             BootContact(floor,skin.FarBoot,pose.Far,false);
             BootContact(floor,skin.NearBoot,pose.Near,true);
-            floor.Cast(vertices,uv,12,vertices.Length-12,indices,18,-1,12);
+            // Skip the three floor contacts and the final translucent plume.
+            floor.Cast(vertices,uv,12,vertices.Length-16,indices,18,indices.Length-24,12);
         }
         void BootContact(ActorShadow floor,Cut cut,A2Stride.Step boot,bool near)
         {
@@ -108,7 +112,7 @@ namespace Kings.B17
             vertices[cursor]=new Vector3((px-1920)*depth/B17Stage.Focal,
                 B17Stage.EyeHeight+(1080-py)*depth/B17Stage.Focal,depth);
             if (turn) uv[cursor]=new Vector2(piece.U+u*piece.W,piece.V-v*piece.H);
-            if (first) colors[cursor]=new Color32(255,255,255,alpha);
+            if (first || cursor>=2*Pairs-8) colors[cursor]=new Color32(255,255,255,alpha);
             cursor++;
         }
         void Row(bool start)
@@ -140,18 +144,34 @@ namespace Kings.B17
             float dx=shift+(158-y)*lean+cloth*pose.Side*(pose.Swing*3-3*pose.Walk);
             float dy=pose.Bob/Unit-pose.Breath*chest*1.72f;
             dy+=(x-skin.Center)*(crown*(pose.Swing*.019f+pose.Breath*.014f)+cloth*pose.Swing*.027f);
+            if(revised)
+            {
+                var idle=pose.Gesture;
+                float look=1-Blend(51,99,y);
+                dx+=look*(6*idle.Scan+pose.Side*5*idle.Dip)+idle.Scan*chest*2.5f;
+                dy+=look*((x-skin.Center)*(.039f*idle.Scan+.14f*idle.Dip*pose.Side)+3*idle.Dip);
+                dy+=cloth*(pose.Bob*.14f+pose.Swing*1.1f);
+            }
             return new Vector2(dx,dy);
         }
+        static int Head(A2Stride.Pose p) =>
+            ((int)p.Heading+(p.Gesture.Scan>.53f?1:p.Gesture.Scan<-.53f?-1:0)+8)%8;
         void Body()
         {
             var c=skin.Coat;
             for(int j=0;j<9;j++)
             {
                 Row(j==0);
-                float y=j switch {0=>c.Top,1=>36,2=>59,3=>76,4=>110,5=>140,6=>172,7=>211,_=>c.Bottom};
+                // Two rows at the neck separate head UVs from the tunic. Pick an
+                // adjacent painted view at the peak of the turn, feet unchanged.
+                if(revised)c=j<4 ? Tavern[Head(pose)].Coat : skin.Coat;
+                float y=revised ?
+                    j switch {0=>c.Top,1=>36,2=>55,3=>71,4=>71,5=>115,6=>170,7=>211,_=>c.Bottom} :
+                    j switch {0=>c.Top,1=>36,2=>59,3=>76,4=>110,5=>140,6=>172,7=>211,_=>c.Bottom};
                 for(int k=0;k<2;k++)
                 {
                     float x=k==0 ? c.Left : c.Right;
+                    if(revised && j==3)x=k==0 ? skin.Coat.Left : skin.Coat.Right;
                     var d=BodyOffset(x,y);
                     Vertex(c,k,(y-c.Top)/(c.Bottom-c.Top),x-skin.Center+d.x,y-Sole+d.y);
                 }
@@ -183,6 +203,10 @@ namespace Kings.B17
             float stride=floor.x-(c.X-skin.Center);
             float rise=floor.y-(c.Y-Sole)-boot.Lift/Unit;
             float bend=pose.Side*(boot.Lift*.87f+pose.Walk*3);
+            // Separate upper leg, hinged knee and rigid boot. Depth motion is
+            // absorbed under the tunic so it cannot change the length of the boot.
+            float kneeX=shift*.51f+.49f*stride+pose.Side*(.57f*boot.Lift+pose.Walk*2);
+            float kneeY=.5f*(pose.Bob/Unit+rise)-Mathf.Abs(pose.Side)*boot.Lift*.09f;
             for(int j=0;j<8;j++)
             {
                 Row(j==0);
@@ -191,13 +215,24 @@ namespace Kings.B17
                 float dx=shift*(1-reach)+stride*reach+bend*knee;
                 float dy=pose.Bob/Unit*(1-reach)+rise*reach;
                 float shoe=Blend(285,316,y);
+                if(revised)
+                {
+                    float shin=Blend(245,302,y);
+                    float thigh=Mathf.Clamp01((y-193)/58);
+                    float midX=shift+(kneeX-shift)*thigh;
+                    float midY=pose.Bob/Unit+(kneeY-pose.Bob/Unit)*thigh;
+                    dx=midX+(stride-midX)*shin;
+                    dy=midY+(rise-midY)*shin;
+                    shoe=Blend(272,300,y);
+                }
                 for(int k=0;k<2;k++)
                 {
                     float x=k==0 ? c.Left : c.Right;
                     float a=x-c.X,b=y-c.Y+17;
+                    float flex=revised ? Mathf.Sin(pitch)*a*(1-shoe)*Blend(245,280,y) : 0;
                     Vertex(c,k,(y-c.Top)/(c.Bottom-c.Top),
                         x-skin.Center+dx+shoe*((cos-1)*a-sin*b),
-                        y-Sole+dy+shoe*(sin*a+(cos-1)*b));
+                        y-Sole+dy+flex+shoe*(sin*a+(cos-1)*b));
                 }
             }
         }
@@ -211,6 +246,11 @@ namespace Kings.B17
             float rest=revised ? c.Rest*(bag ? .71f : 1.46f-.12f*pose.Walk) : c.Rest;
             float angle=rest+pose.Side*swing*(revised ? .286f:.33f)+sign*(.024f*pose.Breath+(bag ? .023f:.065f)*pose.Depth*swing);
             float elbow=-pose.Side*((revised ? .034f : .065f)+.12f*pose.Walk-.065f*swing);
+            if(near && pose.Gesture.Reach>0)
+            {
+                Hold(c,angle,elbow);
+                return;
+            }
             float sin=Mathf.Sin(angle),cos=Mathf.Cos(angle);
             float bendX=sin-Mathf.Sin(angle+elbow);
             float bendY=Mathf.Cos(angle+elbow)-cos;

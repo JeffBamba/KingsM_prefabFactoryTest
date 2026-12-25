@@ -67,16 +67,19 @@ namespace Kings.B17
             float t=(seconds*tempo+delay)%10;
             return t+.086f*Mathf.Sin(t*.62831853f);
         }
-        static float ActorTime(int i,float clock,float loop,float counter)
+        float ActorTime(int i,float clock,float loop,float counter)
         {
             if(i>=59 && i<=69)return counter;
             if(i>=7 && i<=38)
             {
                 int seat=(i-7)/8;
-                return Beat(clock,.831f+seat*.041f,seat*.39f);
+                return performance!=null ? performance.Guests[seat].Seconds%10 : Beat(clock,1.22f+seat*.041f,seat*.39f);
             }
-            if(i>=70 && i<=75)return Beat(clock,.923f,.13f);
-            if(i>=76 && i<=81)return Beat(clock,.781f,.31f);
+            if(i>=70 && i<=75)return Beat(clock+.058f*Mathf.Sin(3.1f*clock),1.25f,.13f);
+            if(i>=76 && i<=81)return Beat(clock+.17f*Mathf.Sin(1.37f*clock),1.11f,.31f);
+            if(i==WaitressShadow && performance!=null)return performance.ServiceTime%10;
+            if(i>=41 && i<=49)return (clock*1.14f+.16f*Mathf.Sin(clock*2))%10;
+            if(i>=50 && i<=57)return (clock*1.23f+.29f*Mathf.Sin(clock*1.37f)+i*.17f)%10;
             return loop;
         }
         static void Illuminate(int i,float t,ref B17Motion.Pose p)
@@ -84,31 +87,52 @@ namespace Kings.B17
             bool fire=i==39 || i==85 || i==95, high=i==58 || i==86;
             var kind=fire?SourceKind.Hearth:high?SourceKind.Chandelier:SourceKind.Candle;
             float x=p.origin.x+.5f*p.across.x;
+            if(fire)x=361;
+            if(high)x=1722;
             float response=LightRhythm.Value(kind,x,t);
             float power=i==39 ? .20f:i==58 ? .13f:i==85 ? .205f:i==86 ? .108f:i==94 ? .191f:i==95 ? .095f:.153f;
-            p.alpha=power*response;
-            float dx=p.across.x*(response-1)*.19f,dy=p.down.y*(response-1)*.32f;
+            p.alpha=power*response*(fire?1.26f:high?1.1f:1.55f);
+            if(!high && !fire)p.origin.x+=14*LightRhythm.Draft(false,x,t);
+            float dx=p.across.x*(response-1)*.34f,dy=p.down.y*(response-1)*.49f;
             p.origin.x-=dx*.5f;p.across.x+=dx;
             p.origin.y-=dy*(fire ? .77f:.51f);p.down.y+=dy;
+        }
+        static void Air(int i,float t,ref B17Motion.Pose p)
+        {
+            // Alternating narrow hot plume and slower, wider spill. Preserve the
+            // original start behind the pot and the alpha at recycle.
+            float high=Mathf.Clamp01((1045-p.origin.y)/237);
+            float push=LightRhythm.Gust(t+.98f);
+            float draft=LightRhythm.Gust(t+3.42f);
+            float offset=high*((push-draft)*72+Mathf.Sin(t*3.1f+i*1.63f)*14);
+            float span=1+high*(.65f*push-.18f*draft);
+            p.origin.x+=offset-.5f*p.across.x*(span-1);
+            p.across.x*=span;
+            p.down.x-=.33f*offset;
+            p.alpha*=1.08f+.73f*push-.24f*draft;
         }
         internal void LivingRoom(float clock,float time,float counter,bool letter,B17Walk walk,bool fx,B17Cast cast)
         {
             bool same=lifeReady && previousCast==cast;
             DrawMerchant(walk,counter,(cast&B17Cast.Merchant)!=0,false);
-            float sway=3.1f*Mathf.Sin(clock*1.04f)+.73f*Mathf.Sin(clock*1.77f);
+            float sway=(6.1f+10*LightRhythm.Gust(clock))*Mathf.Sin(clock*1.43f)+1.4f*Mathf.Sin(clock*2.7f);
             for(int i=0;i<parts.Length;i++)
             {
                 if(i==Tables || (FixedProjection && (i==Furniture || i==Foreground)))continue;
-                if(i==Waitress && service!=null){Tray(time);continue;}
+                if(i==Waitress && service!=null){Tray(performance==null?time:performance.ServiceTime%10);continue;}
                 bool pool=i==39 || i==58 || (i>=85 && i<=95);
-                if(same && fx==lastEffects && !pool && i!=Lamp && !Player(i) && i!=Scroll && motion.Constant(i))continue;
+                bool reacting=performance!=null && i>=7 && i<=38;
+                if(!reacting && same && fx==lastEffects && !pool && i!=Lamp && !Player(i) && i!=Scroll && motion.Constant(i))continue;
                 var member=Actor(i);
                 if((cast&member)!=member || (i==Scroll && !letter) || (!fx && (motion.IsLight(i) || i>=50&&i<=57)))
                 {parts[i].Show(false);continue;}
                 if(walk.Active && Player(i))continue;
                 float sample=ActorTime(i,clock,time,counter);
                 var p=motion.At(i,sample);
+                if(reacting)Respond(i,ref p);
                 if(pool)Illuminate(i,clock,ref p);
+                if(i>=50 && i<=57)Air(i,clock,ref p);
+                if(i>=41 && i<=49)p.alpha*=.62f+.88f*LightRhythm.Gust(clock+1.6f);
                 if(i==Lamp){p.origin.x+=.07f*sway;p.down.x+=sway;}
                 if(i==58||i==86)p.origin.x+=.8f*sway;
                 Draw(parts[i],p);

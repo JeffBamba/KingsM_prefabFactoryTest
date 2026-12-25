@@ -108,11 +108,11 @@ namespace Kings.Factory.FreeWalk
             }
             catch {Dispose();throw;}
         }
-        public void Draw(float time,bool effects)
+        public void Draw(float time,bool effects,Performance scene)
         {
             for(int i=0;i<clip.Parts.Length;i++)
             {
-                var a=clip.At(i,time);var r=clip.Parts[i];
+                var a=clip.Street(i,time,scene);var r=clip.Parts[i];
                 art.Quad(i,a.X,a.Y,a.Sx*r.W,a.Sy*r.H,a.R,new Color(1,1,1,a.Alpha));
             }
             art.Flush();
@@ -120,8 +120,10 @@ namespace Kings.Factory.FreeWalk
             {
                 var p=pools[i];
                 float gain=LightRhythm.Value(p.Kind,p.X,time),v=p.Intensity*gain;
-                float w=p.W*(.8f+.2f*gain),h=p.H*(.85f+.15f*gain);
-                light.Quad(i,p.X-w,p.Y-h,2*w,2*h,0,new Color(v,.46f*v,.12f*v,1));
+                float w=p.W*(.63f+.37f*gain),h=p.H*(.57f+.43f*gain);
+                float offset=12*LightRhythm.Draft(true,p.X,time);
+                if(p.Kind!=SourceKind.Window)v*=1.51f;
+                light.Quad(i,p.X+offset-w,p.Y-h,2*w,2*h,0,new Color(v,.46f*v,.12f*v,1));
             }
             light.Flush(effects);
         }

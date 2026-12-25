@@ -55,8 +55,8 @@ namespace Kings.Factory.FreeWalk.Editor
                 Check(host.Ready && host.street.gameObject.activeSelf!=host.room.gameObject.activeSelf &&
                       host.room.gameObject.activeSelf==host.Inside,"Visibilità delle location.");
                 int actors=host.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled);
-                Check(actors==(host.Inside ? 0 : linked ? 2 : 1),"Disegno esterno di A2.");
-                if(host.Inside) Check(host.room.GetComponentsInChildren<MeshRenderer>().Length==(linked ? 12 : 10),
+                Check(host.Inside ? actors==0 : linked ? actors==2 || actors==3 : actors==1,"Disegno esterno di A2.");
+                if(host.Inside) Check(host.room.GetComponentsInChildren<MeshRenderer>().Length==(linked ? 13 : 10),
                                       "Gruppi della sala.");
             }
             Debug.Log("Movimento libero · due prefab, un controller, otto direzioni, otto punti raggiungibili.");

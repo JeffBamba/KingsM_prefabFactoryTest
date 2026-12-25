@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using UnityEngine;
 
 namespace Kings.Factory.Actors
 {
@@ -35,6 +36,44 @@ namespace Kings.Factory.Actors
             Parts=new Track[count]; data=raw;
             for(int i=0;i<count;i++) Parts[i]=new Track(b,width,height);
             if(b.BaseStream.Position!=raw.Length)throw new InvalidDataException("B05 · lunghezza dei movimenti");
+        }
+        static LifeClip.Key Blend(LifeClip.Key a,LifeClip.Key b,float w)
+        {
+            a.X+=(b.X-a.X)*w;a.Y+=(b.Y-a.Y)*w;a.R+=(b.R-a.R)*w;
+            a.Sx+=(b.Sx-a.Sx)*w;a.Sy+=(b.Sy-a.Sy)*w;a.Alpha+=(b.Alpha-a.Alpha)*w;
+            return a;
+        }
+        public LifeClip.Key Street(int i,float t,Performance scene)
+        {
+            var r=Parts[i];
+            if(r.Group==0 && i<10)
+            {
+                if(i==0)return At(0,0);
+                bool left=i<=4;
+                var guest=scene.Guests[left?0:1];
+                var m=At(i,guest.Seconds);
+                float w=guest.Weight;
+                if(w>0)
+                {
+                    m=Blend(m,At(i,left?4.1f:3.3f),w);
+                    if(i==2 || i==6)m.Alpha*=1-guest.Face;
+                    if(i==1 || i==5)
+                    {
+                        m.Y-=3*w;m.Sy+=.023f*w;
+                        m.X+=w*(guest.Follow*3+(left?-2:2));
+                    }
+                }
+                return m;
+            }
+            if(r.Group==0)return At(i,scene.TownTime);
+            if(r.Group==1)return At(i,scene.StreetTime);
+            if(r.Group==2)return At(i,scene.WalkerTime);
+            if(r.Group==3)return At(i,scene.WindTime);
+            // Fast water, with little bursts on the impact ripples. Keep each drop
+            // on its own trajectory rather than moving the whole painted stream.
+            var drop=At(i,t*1.19f);
+            drop.Alpha=Mathf.Clamp01(drop.Alpha*(1.12f+.31f*Mathf.Sin(3.7f*t+i*1.72f)));
+            return drop;
         }
         public Key At(int part,float time)
         {

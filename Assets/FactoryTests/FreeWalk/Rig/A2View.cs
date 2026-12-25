@@ -96,7 +96,8 @@ namespace Kings.B17
 
     public sealed class A2View : IDisposable
     {
-        readonly A2Stride gait=new A2Stride();
+        readonly A2Stride gait;
+        readonly Performance scene;
         readonly B17Stage stage=new B17Stage();
         readonly A2Figure figure;
         readonly MeshRenderer actor;
@@ -114,11 +115,13 @@ namespace Kings.B17
             this(null,false,parent,atlas,look ?? throw new ArgumentNullException(nameof(look)),shader) {}
 
         public A2View(B17Location donor,bool indoors,Transform streetRoot,Texture2D atlas,
-                      ActorProfile look=null,Shader shader=null,LifeClip service=null,Texture2D serverArt=null)
+                      ActorProfile look=null,Shader shader=null,LifeClip service=null,Texture2D serverArt=null,Performance scene=null)
         {
             if (!Valid(atlas,look!=null)) throw new ArgumentException("Atlante A2 assente o ridimensionato.");
             if (look!=null && !shader) throw new ArgumentException("Shader A2 assente.");
             interior=indoors;
+            this.scene=scene;
+            gait=new A2Stride(look!=null);
             profile=look;
             walking=atlas;
             authored=indoors ? donor.atlas : null;
@@ -127,6 +130,7 @@ namespace Kings.B17
             {
                 actor=stage.BuildPlayer(donor,root,indoors,atlas,out var mesh,profile,shader);
                 figure=new A2Figure(mesh,profile!=null);
+                if(scene!=null)stage.PrepareGaze(root,donor.layers,atlas,scene);
                 if(indoors && look!=null && service!=null)stage.Service(donor,service,serverArt);
                 if(profile!=null)projected=stage.BuildShadow(root,shader,profile,indoors);
             }
@@ -145,16 +149,22 @@ namespace Kings.B17
                 default;
             if (profile!=null)scale=profile.HeightAt(y)/480;
             if (special) gait.Reset();
-            else figure.Draw(gait.Sample(x,y,scale,face,dt,clock));
+            else
+            {
+                var move=gait.Sample(x,y,scale,scene!=null ? scene.Idle.Facing:face,dt,clock);
+                if(scene!=null)move.Gesture=scene.Idle;
+                figure.Draw(move);
+            }
+            if(scene!=null)stage.Gaze(clock);
             if (interior)
             {
                 var cast=special ? B17Cast.All : B17Cast.All & ~B17Cast.Merchant;
-                float counter=exchange ? letter : B17Playback.RestTime(loop);
+                float counter=exchange ? letter : B17Playback.RestTime(scene==null ? loop : clock*1.28f);
                 if(profile==null)stage.Present(loop,counter,exchange,pose,0,effects ? 1 : 0,effects,cast);
                 else stage.LivingRoom(clock,loop,counter,exchange,pose,effects,cast);
             }
             if (profile==null)return;
-            if(interior)stage.SortServer(profile,y,loop);
+            if(interior)stage.SortServer(profile,y,scene==null ? loop : scene.ServiceTime%10);
             var light=profile.Evaluate(x,y,clock,effects);
             projected.Begin(special ? authored : walking,light,y,480*scale);
             if(special)stage.CastAction(projected,pose);

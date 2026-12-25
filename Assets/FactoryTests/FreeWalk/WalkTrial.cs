@@ -26,6 +26,7 @@ namespace Kings.Factory.FreeWalk
         public bool Indoors => Map==WalkMap.Room;
         public int Revision { get; private set; }
         public const float ClimbTime=1.84f;
+        float Stairs => revised ? 1.53f : ClimbTime;
         public const float SeatTime=.7f;
         public const float LetterTime=10;
         public const float ExchangeAt=5.3f;
@@ -33,7 +34,7 @@ namespace Kings.Factory.FreeWalk
                                Mode==Phase.Sit ? Time/SeatTime : 0;
         float reveal;
         A2Facing? arrival;
-        public float Fade => Math.Max(reveal, Mode==Phase.Climb ? Unit((Time-ClimbTime+.34f)/.34f) :
+        public float Fade => Math.Max(reveal, Mode==Phase.Climb ? Unit((Time-Stairs+.34f)/.34f) :
                                              Mode==Phase.Leaving ? Unit(Time/.34f) : 0);
         static float Unit(float v) => WalkMap.Clamp(v,0,1);
         static float Smooth(float v) { v=Unit(v);return v*v*(3-2*v); }
@@ -142,7 +143,7 @@ namespace Kings.Factory.FreeWalk
 
         void Move(float dt,float horizontal,float vertical)
         {
-            float speed=460*Scale;
+            float speed=(revised ? 505 : 460)*Scale;
             bool manual=horizontal!=0 || vertical!=0;
             float dx=0,dy=0;
             if (manual && X>=Map.Min)
@@ -199,7 +200,7 @@ namespace Kings.Factory.FreeWalk
                     if (!WalkingTo) BeginAction();
                     break;
                 case Phase.Climb:
-                    if (Time>=ClimbTime)
+                    if (Time>=Stairs)
                     {
                         if(!revised)Spawn(WalkMap.Room,1800,1595,A2Facing.S);
                         else
@@ -211,7 +212,7 @@ namespace Kings.Factory.FreeWalk
                             Aim(1800,1550,A2Facing.N);
                         }
                     }
-                    else Stair(Time/ClimbTime);
+                    else Stair(Time/Stairs);
                     break;
                 case Phase.Leaving:
                     if (Time>=.34f)
@@ -221,8 +222,8 @@ namespace Kings.Factory.FreeWalk
                     }
                     break;
                 case Phase.Descend:
-                    Stair(1-Time/ClimbTime);
-                    if (Time>=ClimbTime) Switch(Phase.Free);
+                    Stair(1-Time/Stairs);
+                    if (Time>=Stairs) Switch(Phase.Free);
                     break;
                 case Phase.Sit:
                     if (Time>=SeatTime) Switch(Phase.Seated);
