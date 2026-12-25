@@ -27,7 +27,9 @@ namespace Kings.Factory.FreeWalk
         public int Revision { get; private set; }
         public const float ClimbTime=1.84f;
         public const float StairSeconds=1.53f;
-        float Stairs => revised ? StairSeconds : ClimbTime;
+        readonly bool tripo;
+        public float Stairs => tripo ? TripoMotion.CycleSeconds : revised ? StairSeconds : ClimbTime;
+        public float StartScale {get;private set;}
         public const float SeatTime=.7f;
         public const float LetterTime=10;
         public const float ExchangeAt=5.3f;
@@ -47,6 +49,7 @@ namespace Kings.Factory.FreeWalk
         public WalkTrial(bool newCostume=false,bool spatial=false)
         {
             revised=newCostume;
+            tripo=revised && spatial;
             DepthRatio=spatial ? TripoMotion.DepthRatio : 1.9f;
             Reset();
         }
@@ -61,7 +64,7 @@ namespace Kings.Factory.FreeWalk
         }
         void Spawn(WalkMap map,float x,float y,A2Facing face)
         {
-            Map=map;X=x;Y=y;Face=face;
+            Map=map;X=x;Y=y;Face=face;StartScale=Scale;
             Entering=WalkingTo=false;
             Selected=default;
             Switch(Phase.Free);
@@ -151,7 +154,7 @@ namespace Kings.Factory.FreeWalk
 
         void Move(float dt,float horizontal,float vertical)
         {
-            float speed=(revised ? 505 : 460)*Scale;
+            float speed=(tripo ? TripoMotion.ReferenceSpeed : revised ? 505 : 460)*StartScale;
             bool manual=horizontal!=0 || vertical!=0;
             float dx=0,dy=0;
             if (manual && X>=Map.Min)
@@ -197,6 +200,7 @@ namespace Kings.Factory.FreeWalk
         public void Tick(float dt,float horizontal=0,float vertical=0)
         {
             if (Paused || !(dt>0) || float.IsInfinity(dt)) return;
+            StartScale=Scale;
             reveal=Math.Max(0,reveal-dt/.32f);
             Time+=dt;
             switch (Mode)

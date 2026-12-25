@@ -74,7 +74,7 @@ namespace Kings.B17
             cursor=2*Pairs-8;
             first=false;
             turn=true;
-            Props();
+            Props(true);
             mesh.vertices=vertices;
             mesh.uv=uv;
             mesh.colors32=colors;
@@ -82,16 +82,21 @@ namespace Kings.B17
             mesh.RecalculateBounds();
             first=propsOnly=true;
         }
-        void Props()
+        void Props(bool rig=false)
         {
             var g=pose.Gesture;
             float sign=pose.Side;
-            if(g.Smoking)
+            bool smokeOnly=rig && g.Authored && g.Smoking;
+            if(smokeOnly)
+                Item(pipe,grip,0,0,0,0,0,0);
+            else if(g.Smoking)
                 Item(pipe,grip,sign*55*g.Visible,18*g.Visible,.76f,.79f,sign*(.11f+.39f*(1-g.Lift)),g.Visible);
             else
                 Item(letter,grip,sign*38*g.Visible,48*g.Visible,.18f,.82f,sign*(.39f+.18f*g.Dip),g.Visible);
             float rise=g.Drift;
-            Item(mist,grip+new Vector2(sign*(6+9*rise),-13-42*rise),sign*(12+13*rise),37+29*rise,
+            Vector2 start=smokeOnly ? new Vector2(sign*11*rise,-44*rise) :
+                                        new Vector2(sign*(6+9*rise),-13-42*rise);
+            Item(mist,grip+start,sign*(12+13*rise),37+29*rise,
                  .52f,1,sign*(rise-.43f)*.51f,g.Puff*.66f);
         }
     }

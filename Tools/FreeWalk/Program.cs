@@ -34,7 +34,7 @@ static class Program
         float dt=1f/fps;
         var trial=new WalkTrial(revised,spatial);
         Check(trial.X<0 && !trial.Interact(),"spawn");
-        for (int i=0;i<fps*7;i++) trial.Tick(dt);
+        for (int i=0;i<fps*(spatial?9:7);i++) trial.Tick(dt);
         Check(trial.Nearby.Id==ActionId.Door && trial.X==1750 && trial.Face==A2Facing.N && !trial.WalkingTo,"intro");
         Check(!trial.Interact(ActionId.Paper),"out-of-range key");
         trial.Point(2700,1340);
@@ -55,13 +55,13 @@ static class Program
         trial.Back();
         Walk(trial,ActionId.Door,dt);
         Check(trial.Mode==Phase.Climb,"stairs");
-        for(int i=0;i<fps*2;i++) trial.Tick(dt);
+        for(int i=0;i<fps*(spatial?2.45f:2);i++) trial.Tick(dt);
         if(revised)
         {
             Check(trial.Indoors && trial.Entering && trial.Face==A2Facing.N && trial.WalkingTo && trial.Y<1794,"walking in");
             float y=trial.Y;
             trial.Paused=true;trial.Tick(2);Check(trial.Y==y,"arrival pause");trial.Back();
-            for(int i=0;i<fps*2;i++)trial.Tick(dt);
+            for(int i=0;i<fps*(spatial?3:2);i++)trial.Tick(dt);
             Check(!trial.Entering && trial.Y==1550 && !trial.WalkingTo,"arrival finished");
         }
         Check(trial.Indoors && trial.Mode==Phase.Free && !trial.Interact(ActionId.Tessa),"indoor spawn");
@@ -84,13 +84,13 @@ static class Program
         Walk(trial,ActionId.Street,dt);
         trial.Tick(.36f);
         Check(!trial.Indoors && trial.Mode==Phase.Descend,"return");
-        trial.Tick(2);
+        trial.Tick(trial.Stairs+.1f);
         Check(trial.Face==A2Facing.S && trial.Nearby.Id==ActionId.Door && trial.Received,"door restore");
         if(revised) for(int cycle=0;cycle<4;cycle++)
         {
             int previous=trial.Revision;
             Check(trial.Interact(ActionId.Door),"re-enter");
-            for(int i=0;i<fps*4;i++)trial.Tick(dt);
+            for(int i=0;i<fps*(spatial?6:4);i++)trial.Tick(dt);
             Check(trial.Indoors && trial.Profile==WalkLighting.Hall && !trial.WalkingTo,"switch to room");
             Walk(trial,ActionId.Street,dt);
             for(int i=0;i<fps*3;i++)trial.Tick(dt);
@@ -100,9 +100,9 @@ static class Program
         }
         trial.Reset();
         Check(!trial.Received && trial.Entering,"reset");
-        for(int i=0;i<fps*18;i++) trial.Tick(dt,1,-1);
+        for(int i=0;i<fps*(spatial?24:18);i++) trial.Tick(dt,1,-1);
         Check(trial.X==trial.Map.Max && trial.Map.ClampY(trial.X,-1)==trial.Y,"top right bound");
-        for(int i=0;i<fps*16;i++) trial.Tick(dt,-1,1);
+        for(int i=0;i<fps*(spatial?22:16);i++) trial.Tick(dt,-1,1);
         Check(trial.X==trial.Map.Min && trial.Map.ClampY(trial.X,3000)==trial.Y,"bottom left bound");
         Console.WriteLine("OK "+fps+" Hz · B05 → B17 → B05, eight stops, keyboard, click, pause, bounds");
     }
@@ -571,7 +571,82 @@ static class Program
         }
         view.Draw(899,1466,1,A2Facing.E,1f/60,11,-1,1,true,true,false,skin);
         Check(!painted.renderer.enabled && skin.Frames==662,"seat fallback");
-        Console.WriteLine("OK · Tripo bridge, accessory-only indices, F2, B17 hand, visible scroll and seat");
+        var outside=new Performance(false,0,true);
+        using var outer=new A2View(room,false,room.transform,new Texture2D{width=1536,height=768},
+            WalkLighting.Street,new Shader(),null,null,outside);
+        var overlay=GameObject.list.Last(go=>go.name=="A2 · otto viste");
+        var sprite=overlay.filter.sharedMesh;
+        void Render(bool compare)
+        {
+            outer.Draw(1650,1714,1,A2Facing.W,0,9,-1,0,false,true,false,compare?null:skin);
+        }
+        outside.Step(.02f,0,1650,1714,A2Facing.W,true,true);
+        outside.Preview(Performance.Action.Pipe);
+        for(int i=1;i<=450;i++)outside.Step(.02f,i*.02f,1650,1714,A2Facing.W,true,true);
+        Render(false);
+        Check(overlay.renderer.enabled && sprite.ids.Length==12 &&
+              sprite.tint[86].rgba>>24==0 && sprite.tint[90].rgba>>24>0,"3D needs only mist");
+        Render(true);
+        Check(sprite.ids.Length>12 && sprite.tint[86].rgba>>24>0,"F2 needs painted pipe");
+        Render(false);
+        Check(sprite.ids.Length==12 && sprite.tint[86].rgba>>24==0,"F2 double pipe");
+        Console.WriteLine("OK · Tripo bridge, F2, B17 hand, visible scroll, seat and single pipe");
+    }
+
+    static void PairedIdles(int hz)
+    {
+        float dt=1f/hz,clock=0;
+        var trial=new WalkTrial(true,true);
+        var pose=new TripoMotion();
+        var scene=new Performance(false,0,true);
+        void Step(float x=0,float y=0)
+        {
+            float delta=trial.Paused?0:dt;
+            trial.Tick(delta,x,y);
+            clock+=delta;
+            scene.Step(delta,clock,trial.X,trial.Y,trial.Face,trial.Mode==Phase.Free &&
+                        !trial.WalkingTo && !trial.Entering,true);
+            pose.Step(trial,scene.RigIdle,delta);
+        }
+        for(int i=0;i<10*hz && trial.WalkingTo;i++)Step();
+        Check(!trial.WalkingTo && trial.Nearby.Id==ActionId.Door,"intro before idle");
+        int puffs=0;
+        bool smoking=false;
+        for(int i=0;i<hz*25;i++)
+        {
+            Step();
+            var g=scene.RigIdle;
+            Check(g.Authored && g.Reach==0 && g.Scan==0 && g.Dip==0 && g.Facing==trial.Face,
+                  "procedural pose over recorded idle");
+            if(i==hz*4)Check(Math.Abs(pose.RelaxTime-4)<2*dt && pose.WaitWeight==0,"relax phase");
+            if(i==hz*15)
+            {
+                Check(Math.Abs(pose.WaitTime-7)<2*dt && pose.WaitWeight==1,"wait phase");
+                float freeze=pose.WaitTime;
+                trial.Paused=true;
+                for(int j=0;j<hz;j++)Step(1,1);
+                Check(freeze==pose.WaitTime,"wait moved in pause");
+                trial.Paused=false;
+            }
+            if(g.Puff>0 && !smoking)puffs++;
+            smoking=g.Puff>0;
+        }
+        Check(puffs==2 && !scene.RigIdle.Smoking && pose.WaitWeight==0,"idle seam or smoke");
+        scene.Preview(Performance.Action.Pipe);
+        for(int i=0;i<9*hz;i++)Step();
+        Check(pose.WaitWeight==1 && scene.RigIdle.Puff>.8f,"manual pipe");
+        Step(1);
+        Check(!scene.RigIdle.Authored && scene.RigIdle.Visible==0 && pose.Weight>0,"interrupt pipe");
+        for(int i=0;i<hz/3;i++)Step(1);
+        Check(pose.Weight==1 && pose.WaitWeight==0,"idle left in gait");
+        for(int i=0;i<hz;i++)Step();
+        scene.Preview(Performance.Action.Ledger);
+        for(int i=0;i<2*hz;i++)Step();
+        Check(!scene.RigIdle.Authored && !scene.RigIdle.Smoking && scene.RigIdle.Visible>.9f,"document");
+        scene.Preview(Performance.Action.Look);
+        for(int i=0;i<hz;i++)Step();
+        Check(scene.RigIdle.Authored && !scene.RigIdle.Smoking && pose.RelaxTime>0,"manual relax");
+        Console.WriteLine($"OK · {hz} Hz, 8 s relax + 16 s wait, two puffs, pause, document, release");
     }
 
     static void TripoPath(int hz)
@@ -586,23 +661,34 @@ static class Program
             Check(pose.Cycle>=0 && pose.Cycle<1 && pose.Weight>=0 && pose.Weight<=1 &&
                   pose.Yaw>=0 && pose.Yaw<360,"invalid blend");
         }
-        for(int i=0;i<hz*6;i++)Frame();
+        void Cadence(float dx,float dy)
+        {
+            float initial=pose.Cycle;
+            for(int i=0;i<hz;i++)Frame(dx,dy);
+            float bpm=(pose.Cycle-initial+1)%1*240;
+            Check(Math.Abs(bpm-112.5f)<.05f,$"cadence {bpm} at {hz} Hz, input {dx}/{dy}");
+        }
+        Check(Math.Abs(trial.Stairs-64f/30)<.00001f,"stairs versus clip");
+        for(int i=0;i<hz*9;i++)Frame();
         Check(pose.Weight==0 && pose.Yaw==0,"door orientation");
         float before=pose.Cycle;
-        for(int j=0;j<hz;j++)Frame(1,0);
+        Cadence(1,0);
         float cycles=(pose.Cycle-before+1)%1;
-        Check(Math.Abs(cycles-505f/(480*TripoMotion.UnitScale*TripoMotion.Travel))<.003f && Math.Abs(pose.Yaw-90)<.05f,
+        Check(Math.Abs(cycles-112.5f/240)<.003f && Math.Abs(pose.Yaw-90)<.05f,
               "stride distance");
         for(int j=0;j<hz/3;j++)Frame(1,.34f);
         Check(pose.Yaw>105 && pose.Yaw<112,"heading snapped to atlas");
         for(int j=0;j<hz/3;j++)Frame();
         Check(pose.Weight==0,"no stop");
+        Cadence(0,1);Cadence(-1,1);
         trial.Reset();
-        for(int i=0;i<hz*6;i++)Frame();
+        for(int i=0;i<hz*9;i++)Frame();
         Check(trial.Interact(ActionId.Door),"missing door");
-        for(int i=0;i<hz*2 && !trial.Indoors;i++)Frame();
+        for(int i=0;i<hz*3 && !trial.Indoors;i++)Frame();
         Check(trial.Indoors && pose.Weight==1 && pose.Yaw==0,"no walking pose at B17 spawn");
-        for(int i=0;i<hz*2;i++)Frame();
+        for(int i=0;i<hz*4;i++)Frame();
+        Check(!trial.WalkingTo && pose.Weight==0,"arrival in hall");
+        Cadence(0,1);Cadence(-1,0);Cadence(1,-1);
         Walk(trial,ActionId.Street,dt);
         for(int i=0;i<hz*3;i++)Frame();
         Check(!trial.Indoors && pose.Weight==0 && pose.Yaw==180,"no B05 return");
@@ -618,6 +704,6 @@ static class Program
         foreach(int hz in new[]{24,30,60,120,165})DirectionTest(hz);
         Mix();
         TripoBridge();
-        foreach(int hz in new[]{24,30,60,120,165}){Scenario(hz,true,true);TripoPath(hz);}
+        foreach(int hz in new[]{24,30,60,120,165}){Scenario(hz,true,true);TripoPath(hz);PairedIdles(hz);}
     }
 }

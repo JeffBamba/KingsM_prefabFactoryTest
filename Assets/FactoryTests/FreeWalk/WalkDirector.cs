@@ -96,7 +96,7 @@ namespace Kings.Factory.FreeWalk
             if(revised)
             {
                 street.Locals=false;street.Lighting=false;
-                scene=new Performance(inside,clock);
+                scene=new Performance(inside,clock,tripo!=null);
                 if(!inside)life=new FacadeLife(street,streetAtlas,clip);
             }
             if (inside) room.PoseCamera(eye);
@@ -243,7 +243,7 @@ namespace Kings.Factory.FreeWalk
             bool seated=trial.Mode==Phase.Sit || trial.Mode==Phase.Seated || trial.Mode==Phase.Rise;
             float size=trial.Scale;
             if (seated) size=1;
-            tripo?.Draw(trial,view,scene.Idle,dt,clock,!compare);
+            tripo?.Draw(trial,view,scene.RigIdle,dt,!compare);
             view.Draw(trial.X,trial.Y,size,trial.Face,dt,clock,
                 trial.Mode==Phase.Letter ? trial.Time : -1,trial.Seat,seated,lights,
                 revised && trial.Mode==Phase.Panel && trial.Selected.Id==ActionId.Tessa,
@@ -266,7 +266,7 @@ namespace Kings.Factory.FreeWalk
         {
             if (Event.current.type!=EventType.Repaint || overlay==null || !Ready) return;
             string version=!revised ? null : tripo==null ? "Errore 3D · A2 2D" :
-                compare ? "A2 2D   ·   F2" : "Tripo 3D   ·   F2";
+                compare ? "A2 2D   ·   F2" : "Tripo 03   ·   F2";
             overlay.Paint(trial,topLeft,scale,pointer,guide,hud,clock<helpUntil,clock,version);
         }
     }

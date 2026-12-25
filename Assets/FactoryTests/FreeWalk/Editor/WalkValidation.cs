@@ -67,7 +67,7 @@ namespace Kings.Factory.FreeWalk.Editor
                 if(host.Inside) Check(host.room.GetComponentsInChildren<MeshRenderer>().Length==(linked ? 13 : 10),
                                       "Gruppi della sala.");
             }
-            Debug.Log(linked ? "B05 e B17 · riferimenti Tripo, rig, clip e otto punti raggiungibili." :
+            Debug.Log(linked ? "B05 e B17 · Tripo 03, relax + wait, 112,5 passi/min e otto punti raggiungibili." :
                                "Movimento libero · due prefab, un controller, otto direzioni, otto punti raggiungibili.");
         }
     }

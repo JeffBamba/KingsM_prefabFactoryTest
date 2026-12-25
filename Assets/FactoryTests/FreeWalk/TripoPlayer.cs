@@ -10,7 +10,7 @@ using Object=UnityEngine.Object;
 namespace Kings.Factory.FreeWalk
 {
     // One instance, one Generic skeleton, even across a door transition.
-    // The source FBX stays intact so both original takes can be inspected in Unity.
+    // The 03 walk shares its skeleton with both 02 idle takes.
     internal sealed partial class TripoPlayer : ISceneActor,IDisposable
     {
         const string Resource="KM_Factory_MercanteA2";
@@ -21,10 +21,10 @@ namespace Kings.Factory.FreeWalk
         readonly SkinnedMeshRenderer skin;
         readonly Material cloth;
         readonly TripoMotion motion=new TripoMotion();
-        readonly AnimationClip wait,walk;
+        readonly AnimationClip relax,wait,walk;
         PlayableGraph graph;
         AnimationMixerPlayable mix;
-        AnimationClipPlayable a,b;
+        AnimationClipPlayable rest,pipe,stride;
         Vector3 travel,origin;
         float size;
         public bool Visible => skin && skin.enabled;
@@ -37,18 +37,22 @@ namespace Kings.Factory.FreeWalk
             return obj.transform;
         }
 
-        static GameObject Source(out AnimationClip idle,out AnimationClip stride)
+        static GameObject Source(out AnimationClip calm,out AnimationClip idle,out AnimationClip stride)
         {
-            idle=stride=null;
+            calm=idle=stride=null;
             var model=Resources.Load<GameObject>(Resource);
             foreach(var clip in Resources.LoadAll<AnimationClip>(Resource))
             {
                 if(clip.name.StartsWith("__preview__",StringComparison.Ordinal))continue;
+                if(clip.name.IndexOf("relax",StringComparison.OrdinalIgnoreCase)>=0)calm=clip;
                 if(clip.name.IndexOf("wait",StringComparison.OrdinalIgnoreCase)>=0)idle=clip;
                 if(clip.name.IndexOf("walk",StringComparison.OrdinalIgnoreCase)>=0)stride=clip;
             }
-            if(!model || !idle || !stride || idle.legacy || stride.legacy || idle.length<=0 || stride.length<=0)
-                throw new InvalidOperationException("Mercante A2 · controlla il rig Generic e le clip wait / walk dell’FBX.");
+            bool Matches(AnimationClip clip,float duration) =>
+                clip && !clip.legacy && Mathf.Abs(clip.length-duration)<.01f;
+            if(!model || !Matches(calm,Performance.RelaxDuration) || !Matches(idle,Performance.WaitDuration) ||
+               !Matches(stride,TripoMotion.CycleSeconds))
+                throw new InvalidOperationException("Mercante A2 · controlla le clip Generic relax, wait e walk della prova 03.");
             return model;
         }
 
@@ -58,13 +62,22 @@ namespace Kings.Factory.FreeWalk
             if(!host.tripoShader || !host.tripoShader.isSupported || !host.tripoColor || !host.tripoNormal ||
                 mesh.Length!=1 || !mesh[0].sharedMesh || mesh[0].bones.Length==0)
                 throw new InvalidOperationException("Mercante A2 · mesh, ossa, shader o texture mancanti.");
+            bool pipeBone=false,pouchBone=false;
+            foreach(var bone in mesh[0].bones)
+            {
+                if(!bone)continue;
+                pipeBone|=bone.name=="Pipe";
+                pouchBone|=bone.name=="Pouch";
+            }
+            if(!pipeBone || !pouchBone)
+                throw new InvalidOperationException("Mercante A2 · mancano i controlli Pipe e Pouch degli idle 02.");
         }
 
-        public static void Validate(WalkDirector host) => Validate(host,Source(out _,out _));
+        public static void Validate(WalkDirector host) => Validate(host,Source(out _,out _,out _));
 
         public TripoPlayer(WalkDirector host)
         {
-            var asset=Source(out wait,out walk);
+            var asset=Source(out relax,out wait,out walk);
             Validate(host,asset);
             mount=Child("A2 · Tripo",host.eye.transform);
             try
@@ -95,42 +108,47 @@ namespace Kings.Factory.FreeWalk
                 animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
                 graph=PlayableGraph.Create("A2 · Tripo");
                 graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-                mix=AnimationMixerPlayable.Create(graph,2);
-                a=AnimationClipPlayable.Create(graph,wait);
-                b=AnimationClipPlayable.Create(graph,walk);
-                graph.Connect(a,0,mix,0);
-                graph.Connect(b,0,mix,1);
+                mix=AnimationMixerPlayable.Create(graph,3);
+                rest=AnimationClipPlayable.Create(graph,relax);
+                pipe=AnimationClipPlayable.Create(graph,wait);
+                stride=AnimationClipPlayable.Create(graph,walk);
+                graph.Connect(rest,0,mix,0);
+                graph.Connect(pipe,0,mix,1);
+                graph.Connect(stride,0,mix,2);
                 var output=AnimationPlayableOutput.Create(graph,"Mercante",animator);
                 output.SetSourcePlayable(mix);
                 graph.Play();
                 // Measure the actual imported root excursion, including axis and
                 // unit conversion. If Unity has already removed it the delta is zero.
-                Sample(0,0,1);
+                Sample(0,1);
                 var start=Local(hips);
                 var first=Local(right.ankle);
-                Sample(0,.125f,1);
+                Sample(.125f,1);
                 float swing=(Local(right.ankle)-Local(hips)-first+start).magnitude;
                 if(swing<.04f)throw new InvalidOperationException("A2 · l’FBX non muove le gambe. Controlla l’import delle clip.");
-                Sample(0,.99999f,1);
+                Sample(.99999f,1);
                 travel=Local(hips)-start;
                 travel.y=0;
                 if(travel.magnitude<.01f)travel=Vector3.zero;
-                Sample(0,0,0);
+                Sample(0,0);
                 origin=new Vector3(start.x,-.005f,start.z);
             }
             catch {Dispose();throw;}
         }
 
-        void Sample(float clock,float cycle,float amount)
+        void Sample(float cycle,float amount)
         {
-            a.SetTime(clock%wait.length);
-            b.SetTime(cycle*walk.length);
-            mix.SetInputWeight(0,1-amount);
-            mix.SetInputWeight(1,amount);
+            rest.SetTime(motion.RelaxTime);
+            pipe.SetTime(motion.WaitTime);
+            stride.SetTime(cycle*walk.length);
+            float idle=1-amount;
+            mix.SetInputWeight(0,idle*(1-motion.WaitWeight));
+            mix.SetInputWeight(1,idle*motion.WaitWeight);
+            mix.SetInputWeight(2,amount);
             graph.Evaluate(0);
         }
 
-        public void Draw(WalkTrial trial,A2View view,Performance.Gesture idle,float dt,float clock,bool visible)
+        public void Draw(WalkTrial trial,A2View view,Performance.Gesture idle,float dt,bool visible)
         {
             motion.Step(trial,idle,dt);
             skin.enabled=visible;
@@ -143,7 +161,7 @@ namespace Kings.Factory.FreeWalk
             mount.localScale=Vector3.one*(size*Depth/Focal);
             heading.localRotation=Quaternion.Euler(0,motion.Yaw,0);
             Restore();
-            Sample(clock,motion.Cycle,motion.Weight);
+            Sample(motion.Cycle,motion.Weight);
             offset.localPosition=-origin-travel*(motion.Cycle*motion.Weight);
             Pose(trial,view,idle);
         }

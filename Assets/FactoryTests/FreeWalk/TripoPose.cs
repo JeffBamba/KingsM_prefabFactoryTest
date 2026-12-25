@@ -11,7 +11,7 @@ namespace Kings.Factory.FreeWalk
         {
             public Transform arm,elbow,wrist,finger,thigh,knee,ankle,toe;
         }
-        Transform hips,chest,head;
+        Transform hips,chest,head,bowl,pouch;
         Side left,right;
         Transform[] edits;
         Quaternion[] rotations;
@@ -36,6 +36,7 @@ namespace Kings.Factory.FreeWalk
             };
             hips=Find("Hips");chest=Find("UpperChest");head=Find("Head");
             left=Limb("Left_");right=Limb("Right_");
+            bowl=Find("Pipe");pouch=Find("Pouch");
             var direction=Local(left.toe)-Local(left.ankle)+Local(right.toe)-Local(right.ankle);
             direction.y=0;
             float shin=(Local(left.ankle)-Local(left.knee)).magnitude;
@@ -136,6 +137,12 @@ namespace Kings.Factory.FreeWalk
                 var rotate=Quaternion.FromToRotation(palm,point);
                 right.wrist.rotation=Quaternion.Slerp(right.wrist.rotation,rotate*right.wrist.rotation,take);
             }
+            // Pipe and Pouch are part of the skin. During an interrupted take
+            // do not let the mixer drag the bowl from the mouth through the coat.
+            if(!g.Authored || !g.Smoking)
+                bowl.localScale=pouch.localScale=Vector3.one*.001f;
+            if(g.Authored && g.Smoking)
+                Grip=Pixel(head.position+heading.TransformVector(new Vector3(0,.001f,.069f)));
             if(g.Reach<=0)return;
             bool west=g.Facing==A2Facing.W;
             var side=west ? left : right;

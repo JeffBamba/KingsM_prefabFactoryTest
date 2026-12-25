@@ -5,17 +5,26 @@ using Kings.Factory.Actors;
 namespace Kings.Factory.FreeWalk
 {
     // One gait clock across both floors. Units are the height of Tripo's bind mesh.
-    // The exported walk covers FOUR steps (56 intervals), not one left/right pair.
+    // Prova 03 covers four contacts over 64 intervals at 30 Hz.
     public sealed class TripoMotion
     {
         public const float Travel=1.476f,Pitch=15;
+        public const int StepsPerCycle=4;
+        public const float StepsPerMinute=112.5f;
+        public const float CycleSeconds=60f*StepsPerCycle/StepsPerMinute;
+        public const float ReferenceHeight=480f;
         // Use the same foreshortening for the motor, legs and cast shadow.
         public static readonly float UnitScale=1/(.992f*(float)Math.Cos(Pitch*Math.PI/180));
         public static readonly float DepthRatio=1/(float)Math.Sin(Pitch*Math.PI/180);
+        public static readonly float ReferenceDistance=ReferenceHeight*UnitScale*Travel;
+        public static readonly float ReferenceSpeed=ReferenceDistance/CycleSeconds;
         public float Cycle { get; private set; }
         public float Weight => Performance.Ease(mix);
         public float Yaw { get; private set; }
-        float x,y,heading,mix;
+        public float RelaxTime { get; private set; }
+        public float WaitTime { get; private set; }
+        public float WaitWeight => Performance.Ease(waitMix);
+        float x,y,heading,mix,waitMix;
         int revision;
         Phase previous;
         static float Facing(A2Facing face) => (90+45*(int)face)%360;
@@ -30,7 +39,7 @@ namespace Kings.Factory.FreeWalk
                 x=trial.X;y=trial.Y;
                 heading=Yaw=Facing(trial.Face);
                 mix=trial.Entering || trial.Mode==Phase.Descend ? 1:0;
-                Cycle=0;
+                Cycle=RelaxTime=WaitTime=waitMix=0;
             }
             float dx=trial.X-x;
             float dy=trial.Y-trial.Map.YAt(trial.X,trial.Map.Fraction(x,y));
@@ -44,12 +53,13 @@ namespace Kings.Factory.FreeWalk
             {
                 // One transfer of weight per visible rise. Keep the two feet
                 // moving through the briefly level sections of the stair path.
-                Cycle=trial.Time/WalkTrial.StairSeconds;
+                Cycle=trial.Time/CycleSeconds;
                 heading=Facing(trial.Face);
             }
             else if(moving)
             {
-                Cycle+=distance/(480*trial.Scale*UnitScale*Travel);
+                // The motor chose this step using the scale *before* moving.
+                Cycle+=distance/(trial.StartScale*ReferenceDistance);
                 if(distance>.01f)heading=(float)(Math.Atan2(dx,dz)*180/Math.PI);
             }
             if((trial.Mode!=Phase.Free && trial.Mode!=Phase.Approach) || (previous==Phase.Descend && !steps))
@@ -59,6 +69,17 @@ namespace Kings.Factory.FreeWalk
             previous=trial.Mode;
             Cycle-=(float)Math.Floor(Cycle);
             mix=Math.Max(0,Math.Min(1,mix+(moving ? dt/.112f : -dt/.165f)));
+            // The authored idle takes join at a common pose. Freeze the outgoing
+            // sample while yielding to input, instead of continuing on a global clock.
+            if(dt>0)
+            {
+                bool waiting=idle.Authored && idle.Smoking && !moving;
+                if(waiting)WaitTime=idle.TakeTime;
+                if(!waiting && idle.Authored && !moving)RelaxTime=idle.TakeTime;
+                else if(!waiting && (!moving || mix>=1))RelaxTime=0;
+                waitMix=Math.Max(0,Math.Min(1,waitMix+(waiting?dt:-dt)/.165f));
+                if(waitMix==0)WaitTime=0;
+            }
             float target=idle.Reach>0 || idle.Facing!=trial.Face ? Facing(idle.Facing) : heading;
             if(trial.Selected.Id==ActionId.Tessa && (trial.Mode==Phase.Letter || trial.Mode==Phase.Panel))
                 target=56;

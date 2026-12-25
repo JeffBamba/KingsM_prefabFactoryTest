@@ -11,7 +11,8 @@ namespace Kings.Factory.Actors
         public struct Gesture
         {
             public float Scan, Reach, Lift, Visible, Puff, Drift, Dip;
-            public bool Smoking;
+            public bool Smoking, Authored;
+            public float TakeTime;
             public A2Facing Facing;
         }
         public sealed class Guest
@@ -89,15 +90,37 @@ namespace Kings.Factory.Actors
         public float WindTime {get;private set;}
         public Action Current {get;private set;}
         public Gesture Idle {get;private set;}
+        public const float RelaxDuration=8f,WaitDuration=16f;
+        readonly bool takes;
+        A2Facing direction;
+
+        // The 2D comparison still uses its own arm and prop quads. On the FBX
+        // the search, pouch, pipe and head are already part of the take.
+        public Gesture RigIdle
+        {
+            get
+            {
+                if(!Idle.Authored)return Idle;
+                var g=new Gesture {Authored=true,TakeTime=elapsed,Smoking=Current==Action.Pipe,Facing=direction};
+                if(g.Smoking)
+                {
+                    float t=elapsed;
+                    g.Drift=Mathf.Clamp01((t<10.5f?t-8.50f:t-11.13f)/1.3f);
+                    g.Puff=Pulse(t,8.50f,8.82f,9.12f,9.80f)+Pulse(t,11.13f,11.45f,11.78f,12.43f);
+                    g.Visible=g.Puff;
+                }
+                return g;
+            }
+        }
         float delay=2.2f,elapsed,oldX,oldY;
         int choice,attending;
         bool started;
         Action request;
         Gesture leaving;
         float release;
-        public Performance(bool hall,float worldTime=0)
+        public Performance(bool hall,float worldTime=0,bool pairedIdles=false)
         {
-            Interior=hall;
+            Interior=hall;takes=pairedIdles;
             StreetTime=worldTime*1.23f;
             WalkerTime=worldTime*1.13f;
             TownTime=worldTime*1.38f;
@@ -119,10 +142,11 @@ namespace Kings.Factory.Actors
         }
         void Stand(float delta,bool free,A2Facing face)
         {
+            direction=face;
             var g=new Gesture { Facing=face };
             if(Current!=Action.Rest && (!free || request!=Action.Rest))
             {
-                leaving=Idle;
+                leaving=Idle.Authored ? default : Idle;
                 release=leaving.Reach>0 || Mathf.Abs(leaving.Scan)>.01f ? .165f : 0;
                 Current=Action.Rest;elapsed=0;
             }
@@ -147,7 +171,25 @@ namespace Kings.Factory.Actors
                 elapsed=0;Current=Action.Rest;delay=2.2f+.9f*LightRhythm.Hash(choice+8);
                 request=Action.Rest;Idle=g;return;
             }
-            if(request!=Action.Rest || (Current==Action.Rest && (delay-=delta)<=0))
+            if(takes && Current!=Action.Ledger && request!=Action.Ledger)
+            {
+                // A new stop starts at the shared pose, with both props hidden.
+                if(request!=Action.Rest || Current==Action.Rest)
+                {
+                    Current=request==Action.Pipe ? Action.Pipe : Action.Look;
+                    elapsed=0;
+                }
+                request=Action.Rest;
+                elapsed+=delta;
+                float length=Current==Action.Pipe ? WaitDuration : RelaxDuration;
+                if(elapsed>=length)
+                {
+                    elapsed-=length;
+                    Current=Current==Action.Pipe ? Action.Look : Action.Pipe;
+                }
+                g.Authored=true;
+            }
+            else if(request!=Action.Rest || (Current==Action.Rest && (delay-=delta)<=0))
             {
                 if(request!=Action.Rest)Current=request;
                 else
@@ -158,10 +200,11 @@ namespace Kings.Factory.Actors
                 request=Action.Rest;elapsed=0;
             }
             if(Current==Action.Rest){Idle=g;return;}
-            elapsed+=delta;
-            float t=elapsed;
+            if(!g.Authored)elapsed+=delta;
             float duration=Current==Action.Look?2.45f:Current==Action.Ledger?4.8f:5.35f;
-            if(t>=duration)
+            // Keep the 2D comparison on the same broad beats (F2).
+            float t=g.Authored ? elapsed*duration/(Current==Action.Pipe ? WaitDuration : RelaxDuration) : elapsed;
+            if(!g.Authored && t>=duration)
             {
                 delay=1.6f+1.55f*LightRhythm.Hash(choice+4);
                 Current=Action.Rest;Idle=g;return;

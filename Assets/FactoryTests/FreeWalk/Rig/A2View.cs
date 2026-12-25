@@ -158,7 +158,8 @@ namespace Kings.B17
         {
             bool exchange=letter>=0;
             bool special=model==null && interior && (exchange || seated || atCounter);
-            actor.enabled=model==null ? !special : scene.Idle.Visible>0;
+            var items=model==null ? default : scene.RigIdle;
+            actor.enabled=model==null ? !special : items.Visible>0;
             float loop=clock%B17Playback.LoopSeconds;
             B17Walk pose=seated && model==null ?
                 B17Walk.Sample((B17Walk.WalkSeconds+B17Walk.SitSeconds*seat)/B17Walk.Duration,0) :
@@ -167,7 +168,7 @@ namespace Kings.B17
             if(model!=null)
             {
                 gait.Reset();
-                if(actor.enabled)figure.DrawItems(model.Grip,scale,scene.Idle);
+                if(actor.enabled)figure.DrawItems(model.Grip,scale,items);
             }
             else if (special) gait.Reset();
             else
