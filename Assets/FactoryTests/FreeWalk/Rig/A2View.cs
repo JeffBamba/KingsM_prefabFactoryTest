@@ -4,29 +4,41 @@ using UnityEngine.Rendering;
 
 namespace Kings.B17
 {
-    // Factory-only extension compiled via the asmref. The two distributable packages
-    // and both existing test scenes keep their own source, imports and controllers.
+    // This extension only exists in Factory. The room still owns its authored
+    // animation, foreground, props, lamps, customers, waitress and camera.
     internal sealed partial class B17Stage
     {
-        internal void BuildPlayer(B17Location donor,Transform root,int order)
+        internal MeshRenderer BuildPlayer(B17Location donor,Transform root,bool inside,
+                                         Texture2D texture,out Mesh mesh)
         {
-            Packed=true;
-            motion=new B17Motion(donor.animationData,donor.atlas,donor.foreground,donor.room.width==1920);
-            var cards=Own(new Material(donor.layers){mainTexture=donor.atlas,name="A2 · cammino"});
-            cards.SetInt("_Destination",(int)BlendMode.OneMinusSrcAlpha);
-            parts=new Part[motion.Count];
-            for (int i=0;i<parts.Length;i++)
-                if (Player(i)) parts[i]=Card("A2",root,cards,2*i+2);
-            BuildMerchant(root,cards);
-            // The one player batch follows all street figures and precedes door jambs and lights.
-            farShade.order=order;
-            Pack(root);
-        }
-
-        internal void PlayerFrame(B17Walk pose,float clock)
-        {
-            DrawMerchant(pose,B17Playback.RestTime(clock),true,false);
-            for (int i=0;i<batches.Count;i++) batches[i].Flush();
+            if (inside)
+            {
+                Build(donor,true);
+                // The native alpha batch ends with the foreground table. Lift its
+                // exact strip out once, so it occludes the new material as well.
+                Part table=parts[Tables];
+                int count=0;
+                foreach(int i in table.indices) count=Math.Max(count,i+1);
+                var positions=new Vector3[count];
+                var coords=new Vector2[count];
+                var colors=new Color32[count];
+                Array.Copy(table.batch.vertices,table.firstVertex,positions,0,count);
+                Array.Copy(table.batch.uv,table.firstVertex,coords,0,count);
+                Array.Copy(table.batch.colors,table.firstVertex,colors,0,count);
+                var front=BuildMesh("Tavolo e sedie",root,table.material,TableOrder).mesh;
+                front.vertices=positions;
+                front.uv=coords;
+                front.colors32=colors;
+                front.triangles=table.indices;
+                front.RecalculateBounds();
+                table.Show(false);
+            }
+            var material=Own(new Material(donor.layers){mainTexture=texture,name="A2 · otto viste"});
+            material.SetInt("_Destination",(int)BlendMode.OneMinusSrcAlpha);
+            var actor=BuildMesh("A2 · otto viste",root,material,inside ? TableOrder-1 : 45);
+            mesh=actor.mesh;
+            mesh.MarkDynamic();
+            return actor.renderer;
         }
     }
 
@@ -34,54 +46,42 @@ namespace Kings.B17
     {
         readonly A2Stride gait=new A2Stride();
         readonly B17Stage stage=new B17Stage();
+        readonly A2Figure figure;
+        readonly MeshRenderer actor;
         readonly bool interior;
-        public A2View(B17Location donor,bool indoors,Transform streetRoot)
+
+        public static bool Valid(Texture2D atlas) =>
+            atlas && atlas.width==A2Atlas.Width && atlas.height==A2Atlas.Height;
+
+        public A2View(B17Location donor,bool indoors,Transform streetRoot,Texture2D atlas)
         {
+            if (!Valid(atlas)) throw new ArgumentException("Atlante A2 assente o ridimensionato.");
             interior=indoors;
             try
             {
-                if (interior)
-                {
-                    // Submit the same pose into the native table/actors/foreground draw order.
-                    stage.Build(donor,true);
-                }
-                else
-                {
-                    stage.BuildPlayer(donor,streetRoot,45);
-                }
+                actor=stage.BuildPlayer(donor,indoors ? donor.transform : streetRoot,indoors,atlas,out var mesh);
+                figure=new A2Figure(mesh);
             }
             catch {Dispose();throw;}
         }
 
-        public void Draw(float x,float y,float scale,float face,float dt,float clock,
-                         float letter,float seat,bool seated, bool effects)
+        public void Draw(float x,float y,float scale,A2Facing face,float dt,float clock,
+                         float letter,float seat,bool seated,bool effects)
         {
-            float loop=clock%B17Playback.LoopSeconds;
-            if (!interior)
-            {
-                stage.PlayerFrame(gait.Sample(x,y,scale,face,dt,clock),loop);
-                return;
-            }
             bool exchange=letter>=0;
-            B17Walk pose;
-            if (exchange)
-            {
-                gait.Reset();
-                pose=default; // original hand, wrist and parchment tracks at the bar
-            }
-            else if (seated)
-            {
-                gait.Reset();
-                pose=B17Walk.Sample((B17Walk.WalkSeconds+B17Walk.SitSeconds*seat)/B17Walk.Duration,0);
-            }
-            else pose=gait.Sample(x,y,scale,face,dt,clock);
-            stage.Present(loop,exchange ? letter : B17Playback.RestTime(loop),exchange,pose,
-                          0,effects ? 1 : 0,effects,B17Cast.All);
-        }
+            bool special=interior && (exchange || seated);
+            actor.enabled=!special;
+            if (special) gait.Reset();
+            else figure.Draw(gait.Sample(x,y,scale,face,dt,clock));
+            if (!interior) return;
 
-        public void Dispose()
-        {
-            stage.Dispose();
+            float loop=clock%B17Playback.LoopSeconds;
+            B17Walk pose=seated ?
+                B17Walk.Sample((B17Walk.WalkSeconds+B17Walk.SitSeconds*seat)/B17Walk.Duration,0) :
+                default;
+            stage.Present(loop,exchange ? letter : B17Playback.RestTime(loop),exchange,pose,
+                          0,effects ? 1 : 0,effects,special ? B17Cast.All : B17Cast.All & ~B17Cast.Merchant);
         }
+        public void Dispose() => stage.Dispose();
     }
 }

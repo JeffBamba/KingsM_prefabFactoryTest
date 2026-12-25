@@ -1,3 +1,4 @@
+using Kings.B17;
 using System;
 
 namespace Kings.Factory.FreeWalk
@@ -8,10 +9,11 @@ namespace Kings.Factory.FreeWalk
     {
         public readonly ActionId Id;
         public readonly string Name;
-        public readonly float X,Y,Radius,Look;
+        public readonly float X,Y,Radius;
+        public readonly A2Facing Look;
         public readonly float MarkX,MarkY;
         readonly float width,height;
-        public Place(ActionId id,string name,float x,float y,float radius,float look,
+        public Place(ActionId id,string name,float x,float y,float radius,A2Facing look,
                      float mx,float my,float w,float h)
         {
             Id=id;Name=name;X=x;Y=y;Radius=radius;Look=look;
@@ -110,9 +112,9 @@ namespace Kings.Factory.FreeWalk
                 new Section(3100,1748,2020),new Section(3675,1728,2000)
             },
             new[]{
-                new Place(ActionId.Rear,"Retro della Taverna",576,1714,278,-1,548,1390,380,505),
-                new Place(ActionId.Door,"Entra in Taverna",1750,1660,288,1,1820,1310,396,612),
-                new Place(ActionId.Paper,"Leggi il Gazzettino",2592,1700,285,1,2700,1340,500,504)
+                new Place(ActionId.Rear,"Retro della Taverna",576,1714,278,A2Facing.N,548,1390,380,505),
+                new Place(ActionId.Door,"Entra in Taverna",1750,1660,288,A2Facing.N,1820,1310,396,612),
+                new Place(ActionId.Paper,"Leggi il Gazzettino",2592,1700,285,A2Facing.NE,2700,1340,500,504)
             });
 
         // The tall table at the left is a foreground occluder. Stop behind it.
@@ -126,11 +128,11 @@ namespace Kings.Factory.FreeWalk
                 new Section(3640,1440,1550)
             },
             new[]{
-                new Place(ActionId.Musician,"Ascolta il menestrello",775,1450,110,-1,660,1210,280,300),
-                new Place(ActionId.Table,"Siediti al tavolo",899,1466,142,1,957,1414,700,245),
-                new Place(ActionId.Tessa,"Parla con Tessa",2590,1499,268,1,2890,1115,365,376),
-                new Place(ActionId.BackRoom,"Retrobottega",3520,1492,216,1,3605,1130,350,600),
-                new Place(ActionId.Street,"Torna alla facciata",1800,1770,215,-1,1800,1880,430,185)
+                new Place(ActionId.Musician,"Ascolta il menestrello",775,1450,110,A2Facing.NW,660,1210,280,300),
+                new Place(ActionId.Table,"Siediti al tavolo",899,1466,142,A2Facing.E,957,1414,700,245),
+                new Place(ActionId.Tessa,"Parla con Tessa",2590,1499,268,A2Facing.NE,2890,1115,365,376),
+                new Place(ActionId.BackRoom,"Retrobottega",3520,1492,216,A2Facing.NE,3605,1130,350,600),
+                new Place(ActionId.Street,"Torna alla facciata",1800,1770,215,A2Facing.S,1800,1880,430,185)
             });
     }
 }

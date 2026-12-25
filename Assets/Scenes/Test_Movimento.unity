@@ -363,6 +363,7 @@ MonoBehaviour:
   eye: {fileID: 330585545}
   street: {fileID: 1741223001}
   room: {fileID: 1755223001}
+  directions: {fileID: 2800000, guid: c71b39d63c6190955d72c355974a1723, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

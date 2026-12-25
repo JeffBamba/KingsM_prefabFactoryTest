@@ -12,6 +12,7 @@ namespace Kings.Factory.FreeWalk
         public Camera eye;
         public B05Location street;
         public B17Location room;
+        public Texture2D directions;
 
         WalkTrial trial;
         A2View view;
@@ -26,9 +27,9 @@ namespace Kings.Factory.FreeWalk
 
         void OnEnable()
         {
-            if (!eye || !room || !street || !street.Ready)
+            if (!eye || !room || !street || !street.Ready || !A2View.Valid(directions))
             {
-                Debug.LogError("Test_Movimento · Controlla la camera e i due prefab.",this);
+                Debug.LogError("Test_Movimento · Controlla la camera, i due prefab e l’atlante di A2.",this);
                 enabled=false;return;
             }
             trial=new WalkTrial();
@@ -59,7 +60,7 @@ namespace Kings.Factory.FreeWalk
             street.Playback.RestorePose(false);
             if (inside) room.PoseCamera(eye);
             else eye.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
-            view=new A2View(room,inside,transform);
+            view=new A2View(room,inside,transform,directions);
             revision=trial.Revision;
         }
         void OnDisable()

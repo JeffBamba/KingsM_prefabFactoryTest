@@ -1,3 +1,4 @@
+using Kings.B17;
 using System;
 
 namespace Kings.Factory.FreeWalk
@@ -13,7 +14,7 @@ namespace Kings.Factory.FreeWalk
         public Place Nearby => Mode==Phase.Free && !Entering && !Paused ? Map.Nearest(X,Y) : default;
         public float X { get; private set; }
         public float Y { get; private set; }
-        public float Face { get; private set; }
+        public A2Facing Face { get; private set; }
         public float Time { get; private set; }
         public float DestinationX { get; private set; }
         public float DestinationY { get; private set; }
@@ -30,6 +31,7 @@ namespace Kings.Factory.FreeWalk
         public float Seat => Mode==Phase.Seated ? 1 : Mode==Phase.Rise ? 1-Time/SeatTime :
                                Mode==Phase.Sit ? Time/SeatTime : 0;
         float reveal;
+        A2Facing? arrival;
         public float Fade => Math.Max(reveal, Mode==Phase.Climb ? Unit((Time-ClimbTime+.34f)/.34f) :
                                              Mode==Phase.Leaving ? Unit(Time/.34f) : 0);
         static float Unit(float v) => WalkMap.Clamp(v,0,1);
@@ -38,13 +40,13 @@ namespace Kings.Factory.FreeWalk
         public void Reset()
         {
             Paused=Received=false;
-            Spawn(WalkMap.Facade,-155,1714,1);
+            Spawn(WalkMap.Facade,-155,1714,A2Facing.E);
             Entering=true;
             var door=Map.Find(ActionId.Door);
-            Aim(door.X,door.Y);
+            Aim(door.X,door.Y,door.Look);
             reveal=0;
         }
-        void Spawn(WalkMap map,float x,float y,float face)
+        void Spawn(WalkMap map,float x,float y,A2Facing face)
         {
             Map=map;X=x;Y=y;Face=face;
             Entering=WalkingTo=false;
@@ -59,8 +61,9 @@ namespace Kings.Factory.FreeWalk
             Time=0;
             if (next==Phase.Free) Selected=default;
         }
-        void Aim(float x,float y)
+        void Aim(float x,float y,A2Facing? look=null)
         {
+            arrival=look;
             DestinationX=WalkMap.Clamp(x,Map.Min,Map.Max);
             DestinationY=Map.ClampY(DestinationX,y);
             WalkingTo=true;
@@ -72,7 +75,9 @@ namespace Kings.Factory.FreeWalk
             if (spot.Id!=ActionId.None)
             {
                 if (Interact(spot.Id)) return;
-                x=spot.X;y=spot.Y;
+                Entering=X<Map.Min;
+                Aim(spot.X,spot.Y,spot.Look);
+                return;
             }
             // Distant clicks only walk. Arrival never consumes a pending interaction.
             if (y<1150 && spot.Id==ActionId.None) return;
@@ -121,6 +126,16 @@ namespace Kings.Factory.FreeWalk
             }
         }
 
+        void Orient(float dx,float dy)
+        {
+            // Recover distance in the floor plane before binning the pointer vector.
+            // Ignore small corrections around a 22.5-degree boundary.
+            if (Math.Abs(dx)+Math.Abs(dy)<.01f) return;
+            double sector=Math.Atan2(dy*1.9,dx)*4/Math.PI;
+            double gap=Math.Abs(sector-(int)Face);
+            if (Math.Min(gap,8-gap)>.57) Face=(A2Facing)(((int)Math.Round(sector)+8)%8);
+        }
+
         void Move(float dt,float horizontal,float vertical)
         {
             float speed=460*Map.ScaleAt(Y);
@@ -143,7 +158,8 @@ namespace Kings.Factory.FreeWalk
                 float distance=(float)Math.Sqrt(remaining*remaining+depth*depth*3.61f);
                 if (distance<=speed*dt+.01f)
                 {
-                    if (Math.Abs(remaining)>.1f) Face=Math.Sign(remaining);
+                    if (arrival.HasValue) Face=arrival.Value;
+                    else Orient(remaining,depth);
                     X=DestinationX;Y=DestinationY;Entering=WalkingTo=false;
                     return;
                 }
@@ -154,8 +170,10 @@ namespace Kings.Factory.FreeWalk
             float previous=X;
             float lane=Map.Fraction(X,Y);
             X=WalkMap.Clamp(X+dx,Entering ? -155 : Map.Min,Map.Max);
-            Y=Map.ClampY(X,Map.YAt(X,lane)+dy);
-            if (Math.Abs(previous-X)>.01f) Face=Math.Sign(X-previous);
+            float floor=Map.YAt(X,lane);
+            Y=Map.ClampY(X,floor+dy);
+            // A sloping edge should not turn an eastward walk into a diagonal.
+            Orient(X-previous,Y-floor);
             if (X>=Map.Min) Entering=false;
         }
         public void Tick(float dt,float horizontal=0,float vertical=0)
@@ -172,19 +190,19 @@ namespace Kings.Factory.FreeWalk
                     if (!WalkingTo) BeginAction();
                     break;
                 case Phase.Climb:
-                    if (Time>=ClimbTime) Spawn(WalkMap.Room,1800,1595,1);
+                    if (Time>=ClimbTime) Spawn(WalkMap.Room,1800,1595,A2Facing.S);
                     else Stair(Time/ClimbTime);
                     break;
                 case Phase.Leaving:
                     if (Time>=.34f)
                     {
-                        Spawn(WalkMap.Facade,1826,1497,-1);
+                        Spawn(WalkMap.Facade,1826,1497,A2Facing.S);
                         Switch(Phase.Descend);
                     }
                     break;
                 case Phase.Descend:
                     Stair(1-Time/ClimbTime);
-                    if (Time>=ClimbTime) {Face=1;Switch(Phase.Free);}
+                    if (Time>=ClimbTime) Switch(Phase.Free);
                     break;
                 case Phase.Sit:
                     if (Time>=SeatTime) Switch(Phase.Seated);

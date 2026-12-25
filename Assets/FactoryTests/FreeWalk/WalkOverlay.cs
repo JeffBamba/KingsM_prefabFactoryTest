@@ -152,7 +152,7 @@ namespace Kings.Factory.FreeWalk
             Plaque(new Rect(305,144,670,414),Ink);
             GUI.Label(new Rect(323,174,634,43),"Muoversi nella Cittadella",title);
             GUI.Label(new Rect(345,225,590,225),
-                "Usa WASD, le frecce o scegli un punto sul terreno.\n"+
+                "WASD o frecce per le otto direzioni. Clic per camminare.\n"+
                 "Clicca un rombo lontano per avvicinarti.\n\n"+
                 "Quando compare il nome, premi E oppure clicca il suggerimento per interagire.\n\n"+
                 "Per uscire dalla sala raggiungi il rombo in basso al centro.",line);
