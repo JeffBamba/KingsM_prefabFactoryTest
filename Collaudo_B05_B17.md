@@ -25,9 +25,11 @@ Il documento e la pergamena restano legati alle rispettive interazioni. La pipa 
 
 **F1** apre i comandi, **Spazio** mette in pausa, **R** riparte dalla strada. Ripeti in 16:9 e ultrawide. In Modifica e in Play usa **Kings → Factory → Verifica movimento libero**. Per confrontare la versione precedente apri [Test_Movimento.unity](Assets/Scenes/Test_Movimento.unity).
 
-## Regia di prova · da valutare in Play
+## Regia di prova e riferimento per le nuove location
 
-Questi valori sono un punto di partenza per la revisione artistica di **Test_B05_B17**. La guida di produzione resta in attesa dell'esito. Ripeti il giro dopo **R** per confrontare gli stessi eventi. Con **H** nascondi gli indicatori, con **Spazio** controlla un appoggio. I tre tasti numerici della fila superiore richiamano i gesti a comando quando A2 è libero e fermo.
+Il 25 dicembre 2026 il designer ha scelto di mantenere per ora la camminata 03 e gli idle 02 della [prova 1daa8c7](https://github.com/JeffBamba/KingsM_prefabFactoryTest/commit/1daa8c760293789dccd1eca86247d8e1c168548a). La [guida Codex, § 6.1](Docs/HUD3-Prefab.md#61-personaggi-e-ambiente) descrive cosa riusare e cosa ricalibrare per ogni nuova location.
+
+Ripeti il giro dopo **R** per confrontare gli stessi eventi. Con **H** nascondi gli indicatori, con **Spazio** controlla un appoggio. I tre tasti numerici della fila superiore richiamano i gesti a comando quando A2 è libero e fermo.
 
 | Prova | Cosa osservare | Segnale da correggere |
 |---|---|---|
@@ -47,7 +49,7 @@ Questi valori sono un punto di partenza per la revisione artistica di **Test_B05
 5. **Attenzione locale.** Dopo 180 ms di presenza, primo sguardo con 30–110 ms di ritardo, secondo con 250–510 ms. Entrata morbida di 330 ms, attenzione di 1,3–2,9 s, uscita di 470 ms. Il tempo del gesto rallenta fino a fermarsi e riprende dalla fase sospesa. Per ripetere servono uscita, rientro e almeno 4,8 s dall'inizio della risposta precedente. La fascia d'uscita più ampia evita continui cambi sul confine.
 6. **Luci ed effetti locali.** In ogni intervallo di 3,65 s una sorgente viene scelta con ritardo variabile fra 0,21 e 1,58 s. Al calo e alla ripresa segue una seconda variazione in uno dei due versi. Finestra quasi stabile, camino più ampio, lampadario con inerzia. Il fumo si stringe o si allarga cambiando direzione. La sequenza è riproducibile e indipendente dai fotogrammi. Il gioco conserva la lettura delle sagome anche nel minimo di luce.
 
-Per una revisione registra ambiente, posizione, direzione e istante da **R**. Valuta prima la leggibilità a inquadratura intera, poi mani, appoggi e bordi a 1:1. L'approvazione estetica e le misure in Unity restano aperte.
+Per una revisione registra ambiente, posizione, direzione e istante da **R**. Valuta prima la leggibilità a inquadratura intera, poi mani, appoggi e bordi a 1:1. Riporta a parte l’esito di ciascuna interazione e le misure in Unity.
 
 ## Scheda della prova
 
@@ -58,7 +60,7 @@ Per una revisione registra ambiente, posizione, direzione e istante da **R**. Va
 | Ricostruzione | Inquadratura fissa 3840 × 2160. In B05 la statura passa da 321 px sulla soglia a 383 alla base degli scalini. In B17, 483 al banco e 565 accanto alla cameriera di circa 539, cappello incluso. Valori di prova, da valutare in Play |
 | Comportamento | Un solo A2 visibile. Rotazione continua, miscelazione di relax, wait e walk con fase del passo calcolata dalla distanza, ingresso e seduta. La mano segue la traccia 69 allo scambio. La traccia 63 conserva la pergamena. F2 abilita il rig dipinto |
 | Factory | Base `e389f7b6f705214c135151d0b9df14103602b294` su `codex/movimento-libero`. Istanze di `Assets/B05/Prefabs/B05_Facciata.prefab` e `Assets/B17/Prefabs/B17_Taverna.prefab`. Codice in `Kings.Factory.FreeWalk` con estensione di `Kings.B17` via asmref. Pacchetti invariati |
-| Gioco | Nessuna integrazione. Restano invariati il gioco, gli export e la guida. Attesa la valutazione del designer |
+| Gioco | Nessuna integrazione. Gioco, pacchetti ed export invariati |
 | Quinte | B05, passanti 31, ombra 43, A2 45, stipiti 60 e primo piano 61. B17, ombra di A2 114, A2 libero 169, cameriera con vassoio 168 o 170 secondo i piedi con tolleranza 5 px, tavolo e sedie 171 prima dei bagliori. Controllare l'incrocio nelle due direzioni e la seduta |
 | Sagomatura | Maschere originali. Modello Tripo con 11.805 vertici sorgente, 12.354 facce e 23.016 triangoli in Blender. 69 ossa, 62 gruppi, massimo quattro influenze per vertice. Il conteggio dei vertici importati in Unity può variare in corrispondenza delle UV e delle normali |
 | Riuso delle pose | Un solo FBX istanziato all’avvio, un grafo manuale e tre clip. La pausa congela posa e movimento. La selezione F2 richiede un aggiornamento della vista anche in pausa. Durante il confronto 2D si conserva la fase del passo del 3D |
@@ -68,7 +70,7 @@ Per una revisione registra ambiente, posizione, direzione e istante da **R**. Va
 | Verifica Tripo | FBX controllato in Blender 4.3.2 su 241 campioni di relax, 481 di wait e 65 di walk. Spostamento di walk 1,476. Controllati il raccordo degli idle, i quattro appoggi e i controlli Pipe e Pouch. I due idle coincidono con la geometria della prova 02. Il motore compensa lo spostamento importato, conservando le oscillazioni. Simulati rotazione, distanza, accessori, cambio di modello, ingresso, seduta e visibilità della pergamena al contatto. Da verificare in Unity il risultato sul rig, gli appoggi e le prese |
 | Collaudo | Simulati cinque giri per frequenza a 24, 30, 60, 120 e 165 Hz, mantenendo la pergamena nei rientri. Verificati 112,5 passi/min a pieno input orizzontale, in profondità e in diagonale nei due ambienti, le due espirazioni, l’arresto e il passaggio F2 con una sola pipa. Testati input logici, prossimità, reset, otto direzioni, ordine della cameriera, sorgenti e ombre. Controllate le mesh per 1200 fotogrammi in ciascun ambiente e un profilo sintetico senza istanza di B17. Altri 30 s per ambiente con gesti, sguardi ai tre tavoli e interruzioni, più 90 s di eventi luminosi |
 | Prestazioni | Un renderer con skinning e un passaggio per le ombre, più gli accessori quando visibili. Il renderer degli sguardi resta disattivato a riposo. Due gruppi sostituiscono le comparse e le luci esterne, 140 e 18 triangoli. In sala sono predisposti tredici renderer, incluso quello degli sguardi. I due atlanti aggiuntivi 2048 × 928 e 512 × 352 richiedono circa 7,94 MiB in RGBA32. Tempi CPU/GPU, memoria effettiva, import, compilazione URP, Play e build da verificare in Unity |
-| Decisioni | Guida comune e passaggio nel gioco subordinati a una successiva decisione. Per il confronto sono disponibili anche Test_B05 e Test_field. Nessun merge |
+| Decisioni | Passo 03 e idle 02 adottati come riferimento di lavoro nella guida della Factory. Restano da valutare le singole interazioni e l’eventuale passaggio al gioco. Per il confronto sono disponibili anche Test_B05 e Test_field |
 
 ## Riproducibilità
 
