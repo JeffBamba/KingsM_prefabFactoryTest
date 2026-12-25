@@ -1,0 +1,189 @@
+using Kings.B05;
+using Kings.B17;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Kings.Factory.FreeWalk
+{
+    // One host, two linked prefab instances. No other input scripts run in this scene.
+    [DefaultExecutionOrder(-100),DisallowMultipleComponent]
+    public sealed class WalkDirector : MonoBehaviour
+    {
+        public Camera eye;
+        public B05Location street;
+        public B17Location room;
+
+        WalkTrial trial;
+        A2View view;
+        WalkOverlay overlay;
+        int revision;
+        bool guide,hud=true,lights=true;
+        float clock,scale,helpUntil;
+        Vector2 topLeft,pointer;
+        bool InsideGate => pointer.x>=0 && pointer.x<1280 && pointer.y>=0 && pointer.y<720;
+        public bool Ready => view!=null;
+        public bool Inside => trial!=null && trial.Indoors;
+
+        void OnEnable()
+        {
+            if (!eye || !room || !street || !street.Ready)
+            {
+                Debug.LogError("Test_Movimento · Controlla la camera e i due prefab.",this);
+                enabled=false;return;
+            }
+            trial=new WalkTrial();
+            overlay=new WalkOverlay();
+            revision=0;clock=0;helpUntil=8;
+            // Keep the original camera and gate. The outdoor rig uses B17 eye coordinates.
+            transform.localPosition=Vector3.down*(1050f/870);
+            room.enabled=false;
+            street.Hero=false;
+            street.Playback.RestorePose(false);
+            eye.fieldOfView=B17Location.VerticalFov;
+            Resize();
+        }
+        void Resize()
+        {
+            eye.rect=B17Location.Viewport(Screen.width,Screen.height);
+            eye.aspect=16f/9;
+            scale=Mathf.Max(.001f,Mathf.Min(Screen.width/1280f,Screen.height/720f));
+            topLeft=new Vector2((Screen.width-1280*scale)*.5f,(Screen.height-720*scale)*.5f);
+        }
+        void Bind()
+        {
+            view?.Dispose();view=null;
+            bool inside=trial.Indoors;
+            street.gameObject.SetActive(!inside);
+            room.gameObject.SetActive(inside);
+            street.Hero=false;
+            street.Playback.RestorePose(false);
+            if (inside) room.PoseCamera(eye);
+            else eye.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
+            view=new A2View(room,inside,transform);
+            revision=trial.Revision;
+        }
+        void OnDisable()
+        {
+            view?.Dispose();view=null;
+            overlay?.Dispose();overlay=null;
+        }
+        void ResetTrial()
+        {
+            guide=false;hud=lights=true;clock=0;helpUntil=8;
+            trial.Reset();
+        }
+        void ToggleGuide()
+        {
+            guide=!guide;trial.Paused=guide;
+        }
+
+        void Click()
+        {
+            if (!InsideGate) return;
+            if (guide || trial.Paused) { guide=trial.Paused=false;return; }
+            if (hud && WalkOverlay.Help.Contains(pointer)) {ToggleGuide();return;}
+            if (trial.Mode==Phase.Panel)
+            {
+                if (trial.Selected.Id==ActionId.Tessa && WalkOverlay.Choice.Contains(pointer))
+                    trial.TakeLetter();
+                else if (WalkOverlay.Close.Contains(pointer) || !WalkOverlay.Panel.Contains(pointer))
+                    trial.Back();
+                return;
+            }
+            if (trial.Mode==Phase.Seated)
+            {
+                if (WalkOverlay.Stand.Contains(pointer)) trial.Interact();
+                return;
+            }
+            if (trial.Mode!=Phase.Free) return;
+            Place nearest=trial.Nearby;
+            if (hud && nearest.Id!=ActionId.None && WalkOverlay.Prompt(nearest).Contains(pointer))
+            {
+                trial.Interact(nearest.Id);return;
+            }
+            if (hud)
+            {
+                foreach (var p in trial.Map.Places)
+                {
+                    if (!WalkOverlay.Badge(p).Contains(pointer)) continue;
+                    trial.Point(p.MarkX,p.MarkY);
+                    return;
+                }
+            }
+            trial.Point(pointer.x*3,pointer.y*3);
+        }
+
+        void Update()
+        {
+            if (trial==null) return;
+            Resize();
+            var mouse=Mouse.current;
+            bool click=mouse!=null && mouse.leftButton.wasPressedThisFrame;
+            Vector2 point=mouse==null ? new Vector2(-1,-1) : mouse.position.ReadValue();
+            var touch=Touchscreen.current;
+            if (touch!=null && touch.primaryTouch.press.isPressed)
+            {
+                point=touch.primaryTouch.position.ReadValue();
+                click=touch.primaryTouch.press.wasPressedThisFrame;
+            }
+            pointer=(new Vector2(point.x,Screen.height-point.y)-topLeft)/scale;
+            var keyboard=Keyboard.current;
+            float dx=0,dy=0;
+            if (keyboard!=null)
+            {
+                if (keyboard.rKey.wasPressedThisFrame) {ResetTrial();click=false;}
+                else if (keyboard.f1Key.wasPressedThisFrame) {ToggleGuide();click=false;}
+                else if (keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    if (guide) ToggleGuide(); else trial.Back();
+                    click=false;
+                }
+                else if (keyboard.spaceKey.wasPressedThisFrame && !guide)
+                { trial.Paused=!trial.Paused;click=false; }
+                else if (!trial.Paused)
+                {
+                    if (keyboard.hKey.wasPressedThisFrame) hud=!hud;
+                    if (keyboard.lKey.wasPressedThisFrame) lights=!lights;
+                    if (keyboard.eKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame)
+                    {
+                        if (trial.Mode==Phase.Panel)
+                        {
+                            if (!trial.TakeLetter()) trial.Back();
+                        }
+                        else trial.Interact();
+                        click=false;
+                    }
+                    if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) dx--;
+                    if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) dx++;
+                    if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) dy--;
+                    if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) dy++;
+                }
+            }
+            if (click) {Click();dx=dy=0;}
+            bool redraw=revision!=trial.Revision || view==null;
+            float dt=trial.Paused ? 0 : Mathf.Min(.08f,Time.unscaledDeltaTime);
+            clock+=dt;
+            trial.Tick(dt,dx,dy);
+            if (redraw || revision!=trial.Revision)
+            {
+                try { Bind(); }
+                catch (System.Exception ex) {Debug.LogException(ex,this);enabled=false;return;}
+                redraw=true;
+            }
+            street.Playback.Paused=trial.Paused;
+            street.Lighting=lights;
+            if (dt==0 && !redraw) return;
+            bool seated=trial.Mode==Phase.Sit || trial.Mode==Phase.Seated || trial.Mode==Phase.Rise;
+            float size=trial.Map.ScaleAt(trial.Y);
+            if (seated) size=1;
+            view.Draw(trial.X,trial.Y,size,trial.Face,dt,clock,
+                trial.Mode==Phase.Letter ? trial.Time : -1,trial.Seat,seated,lights);
+        }
+
+        void OnGUI()
+        {
+            if (Event.current.type!=EventType.Repaint || overlay==null || !Ready) return;
+            overlay.Paint(trial,topLeft,scale,pointer,guide,hud,clock<helpUntil,clock);
+        }
+    }
+}

@@ -1,0 +1,5 @@
+{
+    "name": "Kings.Factory.FreeWalk.Editor",
+    "references": ["Kings.Factory.FreeWalk","Kings.B05","Kings.B17"],
+    "includePlatforms": ["Editor"]
+}

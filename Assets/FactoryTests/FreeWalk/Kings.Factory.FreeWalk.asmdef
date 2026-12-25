@@ -1,0 +1,5 @@
+{
+    "name": "Kings.Factory.FreeWalk",
+    "rootNamespace": "Kings.Factory.FreeWalk",
+    "references": ["Kings.B05", "Kings.B17", "Unity.InputSystem"]
+}

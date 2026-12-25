@@ -1,0 +1,209 @@
+using System;
+
+namespace Kings.Factory.FreeWalk
+{
+    // One motor, one interaction gate. No input polling, renderer or gameplay state here.
+    public enum Phase { Free, Approach, Climb, Descend, Leaving, Panel, Letter, Sit, Seated, Rise }
+
+    public sealed class WalkTrial
+    {
+        public WalkMap Map { get; private set; }
+        public Phase Mode { get; private set; }
+        public Place Selected { get; private set; }
+        public Place Nearby => Mode==Phase.Free && !Entering && !Paused ? Map.Nearest(X,Y) : default;
+        public float X { get; private set; }
+        public float Y { get; private set; }
+        public float Face { get; private set; }
+        public float Time { get; private set; }
+        public float DestinationX { get; private set; }
+        public float DestinationY { get; private set; }
+        public bool WalkingTo { get; private set; }
+        public bool Entering { get; private set; }
+        public bool Paused { get; set; }
+        public bool Received { get; private set; }
+        public bool Indoors => Map==WalkMap.Room;
+        public int Revision { get; private set; }
+        public const float ClimbTime=1.84f;
+        public const float SeatTime=.7f;
+        public const float LetterTime=10;
+        public const float ExchangeAt=5.3f;
+        public float Seat => Mode==Phase.Seated ? 1 : Mode==Phase.Rise ? 1-Time/SeatTime :
+                               Mode==Phase.Sit ? Time/SeatTime : 0;
+        float reveal;
+        public float Fade => Math.Max(reveal, Mode==Phase.Climb ? Unit((Time-ClimbTime+.34f)/.34f) :
+                                             Mode==Phase.Leaving ? Unit(Time/.34f) : 0);
+        static float Unit(float v) => WalkMap.Clamp(v,0,1);
+        static float Smooth(float v) { v=Unit(v);return v*v*(3-2*v); }
+        public WalkTrial() { Reset(); }
+        public void Reset()
+        {
+            Paused=Received=false;
+            Spawn(WalkMap.Facade,-155,1714,1);
+            Entering=true;
+            var door=Map.Find(ActionId.Door);
+            Aim(door.X,door.Y);
+            reveal=0;
+        }
+        void Spawn(WalkMap map,float x,float y,float face)
+        {
+            Map=map;X=x;Y=y;Face=face;
+            Entering=WalkingTo=false;
+            Selected=default;
+            Switch(Phase.Free);
+            reveal=1;
+            Revision++;
+        }
+        void Switch(Phase next)
+        {
+            Mode=next;
+            Time=0;
+            if (next==Phase.Free) Selected=default;
+        }
+        void Aim(float x,float y)
+        {
+            DestinationX=WalkMap.Clamp(x,Map.Min,Map.Max);
+            DestinationY=Map.ClampY(DestinationX,y);
+            WalkingTo=true;
+        }
+        public void Point(float x,float y)
+        {
+            if (Mode!=Phase.Free || Paused || x<0 || x>3840 || y<0 || y>2160) return;
+            var spot=Map.Hit(x,y);
+            if (spot.Id!=ActionId.None)
+            {
+                if (Interact(spot.Id)) return;
+                x=spot.X;y=spot.Y;
+            }
+            // Distant clicks only walk. Arrival never consumes a pending interaction.
+            if (y<1150 && spot.Id==ActionId.None) return;
+            Entering=X<Map.Min;
+            Aim(x,y);
+        }
+        public bool Interact(ActionId requested=ActionId.None)
+        {
+            if (Paused) return false;
+            if (Mode==Phase.Seated) { Switch(Phase.Rise);return true; }
+            if (Mode!=Phase.Free) return false;
+            var nearby=Nearby;
+            if (nearby.Id==ActionId.None || (requested!=ActionId.None && nearby.Id!=requested)) return false;
+            Selected=nearby;
+            Aim(nearby.X,nearby.Y);
+            Switch(Phase.Approach);
+            return true;
+        }
+
+        public bool TakeLetter()
+        {
+            if (Paused || Mode!=Phase.Panel || Selected.Id!=ActionId.Tessa) return false;
+            Switch(Phase.Letter);return true;
+        }
+
+        public void Back()
+        {
+            if (Paused) {Paused=false;return;}
+            if (Mode==Phase.Seated) {Switch(Phase.Rise);return;}
+            if (Mode==Phase.Panel || Mode==Phase.Approach || Mode==Phase.Letter)
+            {
+                WalkingTo=false;Switch(Phase.Free);return;
+            }
+            if (Mode==Phase.Free && !Entering) WalkingTo=false;
+        }
+
+        void BeginAction()
+        {
+            Face=Selected.Look;
+            switch (Selected.Id)
+            {
+                case ActionId.Door: Switch(Phase.Climb);break;
+                case ActionId.Street: Switch(Phase.Leaving);break;
+                case ActionId.Table: Switch(Phase.Sit);break;
+                default: Switch(Phase.Panel);break;
+            }
+        }
+
+        void Move(float dt,float horizontal,float vertical)
+        {
+            float speed=460*Map.ScaleAt(Y);
+            bool manual=horizontal!=0 || vertical!=0;
+            float dx=0,dy=0;
+            if (manual && X>=Map.Min)
+            {
+                if (Mode==Phase.Approach) Switch(Phase.Free);
+                Entering=WalkingTo=false;
+                float length=Math.Max(1,(float)Math.Sqrt(horizontal*horizontal+vertical*vertical));
+                dx=horizontal*speed*dt/length;
+                dy=vertical*speed*dt/(1.9f*length);
+            }
+            else if (WalkingTo)
+            {
+                float remaining=DestinationX-X;
+                // Steer in the available lane instead of cutting through the table or casks.
+                float newFloor=Map.YAt(X,Map.Fraction(DestinationX,DestinationY));
+                float depth=newFloor-Y;
+                float distance=(float)Math.Sqrt(remaining*remaining+depth*depth*3.61f);
+                if (distance<=speed*dt+.01f)
+                {
+                    if (Math.Abs(remaining)>.1f) Face=Math.Sign(remaining);
+                    X=DestinationX;Y=DestinationY;Entering=WalkingTo=false;
+                    return;
+                }
+                dx=remaining*speed*dt/distance;
+                dy=depth*speed*dt/distance;
+            }
+            else return;
+            float previous=X;
+            float lane=Map.Fraction(X,Y);
+            X=WalkMap.Clamp(X+dx,Entering ? -155 : Map.Min,Map.Max);
+            Y=Map.ClampY(X,Map.YAt(X,lane)+dy);
+            if (Math.Abs(previous-X)>.01f) Face=Math.Sign(X-previous);
+            if (X>=Map.Min) Entering=false;
+        }
+        public void Tick(float dt,float horizontal=0,float vertical=0)
+        {
+            if (Paused || !(dt>0) || float.IsInfinity(dt)) return;
+            reveal=Math.Max(0,reveal-dt/.32f);
+            Time+=dt;
+            switch (Mode)
+            {
+                case Phase.Free: Move(dt,horizontal,vertical);break;
+                case Phase.Approach:
+                    // Keep the accepted action until the final short alignment completes.
+                    Move(dt,0,0);
+                    if (!WalkingTo) BeginAction();
+                    break;
+                case Phase.Climb:
+                    if (Time>=ClimbTime) Spawn(WalkMap.Room,1800,1595,1);
+                    else Stair(Time/ClimbTime);
+                    break;
+                case Phase.Leaving:
+                    if (Time>=.34f)
+                    {
+                        Spawn(WalkMap.Facade,1826,1497,-1);
+                        Switch(Phase.Descend);
+                    }
+                    break;
+                case Phase.Descend:
+                    Stair(1-Time/ClimbTime);
+                    if (Time>=ClimbTime) {Face=1;Switch(Phase.Free);}
+                    break;
+                case Phase.Sit:
+                    if (Time>=SeatTime) Switch(Phase.Seated);
+                    break;
+                case Phase.Rise:
+                    if (Time>=SeatTime) Switch(Phase.Free);
+                    break;
+                case Phase.Letter:
+                    if (Time>=ExchangeAt) Received=true;
+                    if (Time>=LetterTime) Switch(Phase.Panel);
+                    break;
+            }
+        }
+
+        void Stair(float t)
+        {
+            t=Unit(t);
+            X=1750+76*Smooth(t);
+            Y=1660-41*Smooth(4*t)-40*Smooth(4*t-1)-42*Smooth(4*t-2)-40*Smooth(4*t-3);
+        }
+    }
+}

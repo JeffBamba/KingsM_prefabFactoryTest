@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../B17/RenderChecks/RenderSink.cs"/>
+    <Compile Include="../../Assets/B17/Runtime/B17*.cs" Exclude="../../Assets/B17/Runtime/B17Location.cs"/>
+    <Compile Include="../../Assets/FactoryTests/FreeWalk/Rig/*.cs"/>
+    <Compile Include="../../Assets/FactoryTests/FreeWalk/WalkMap.cs"/>
+    <Compile Include="../../Assets/FactoryTests/FreeWalk/WalkTrial.cs"/>
+    <None Include="../../Assets/B17/Data/*.bytes" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

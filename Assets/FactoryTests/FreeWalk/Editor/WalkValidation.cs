@@ -1,0 +1,52 @@
+using System;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Kings.B05;
+using Kings.B17;
+
+namespace Kings.Factory.FreeWalk.Editor
+{
+    public static class WalkValidation
+    {
+        static void Check(bool valid,string message)
+        {
+            if (!valid) throw new InvalidOperationException("Movimento · "+message);
+        }
+
+        [MenuItem("Kings/Factory/Verifica movimento libero")]
+        public static void Verify()
+        {
+            var scene=SceneManager.GetActiveScene();
+            Check(scene.path=="Assets/Scenes/Test_Movimento.unity","Apri Test_Movimento.");
+            var roots=scene.GetRootGameObjects();
+            T Only<T>() where T:Component =>
+                roots.SelectMany(g=>g.GetComponentsInChildren<T>(true)).Single();
+            var host=Only<WalkDirector>();
+            Check(Only<Camera>()==host.eye && Only<B05Location>()==host.street &&
+                  Only<B17Location>()==host.room,"Riferimenti della prova.");
+            Check(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(host.street)=="Assets/B05/Prefabs/B05_Facciata.prefab" &&
+                  PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(host.room)=="Assets/B17/Prefabs/B17_Taverna.prefab",
+                  "Collegamenti ai prefab.");
+            Check(!host.room.enabled && !host.street.Hero && host.street.Ready,
+                  "La prova deve controllare un solo A2.");
+            foreach(var map in new[]{WalkMap.Facade,WalkMap.Room})
+                foreach(var p in map.Places)
+                {
+                    Check(map.Nearest(p.X,p.Y).Id==p.Id,"Distanza per "+p.Name);
+                    Check(map.Hit(p.MarkX,p.MarkY).Id==p.Id,"Clic per "+p.Name);
+                }
+            if (Application.isPlaying)
+            {
+                Check(host.Ready && host.street.gameObject.activeSelf!=host.room.gameObject.activeSelf &&
+                      host.room.gameObject.activeSelf==host.Inside,"Visibilità delle location.");
+                int actors=host.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled);
+                Check(actors==(host.Inside ? 0 : 1),"Disegno esterno di A2.");
+                if(host.Inside) Check(host.room.GetComponentsInChildren<MeshRenderer>().Length==8,
+                                      "Gruppi della sala.");
+            }
+            Debug.Log("Movimento libero · due prefab, un controller, otto punti raggiungibili.");
+        }
+    }
+}
