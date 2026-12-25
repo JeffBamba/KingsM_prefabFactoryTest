@@ -1,6 +1,17 @@
-# Prova di A2 tra la facciata e la sala
+# Mercante A2 di Tripo tra la facciata e la sala
 
 Apri [Test_B05_B17.unity](Assets/Scenes/Test_B05_B17.unity) nella Factory con Unity 6000.6.3f1. Premi **Play** e dai il focus alla Game view. La scena usa due istanze dei prefab, una sola camera e un solo controller. Le azioni e la pergamena restano in memoria fino al reset.
+
+## Prova del modello 3D
+
+Al primo avvio controlla che in alto compaia **Tripo 3D**. **F2** alterna il modello e A2 dipinto nella stessa posizione, anche a gioco in pausa. La simulazione mantiene il percorso e il tempo dello scambio. **R** ripristina il 3D e riparte da B05. In caso di errore di importazione il test mostra **Errore 3D** e conserva il confronto 2D. In quel caso controlla la Console e usa **Kings → Factory → Verifica movimento libero** prima di valutare il movimento.
+
+L’FBX animato contiene due clip. A2 mantiene lo stesso scheletro durante i passaggi tra strada e sala. I gesti aggiuntivi usano rotazioni e cinematica inversa sopra le clip. Gli oggetti in mano provengono dagli atlanti. Controlla in particolare i seguenti passaggi in Play.
+
+- Cammina di profilo e in diagonale, poi cambia direzione con un clic ravvicinato. Cerca scivolamenti dello stivale in appoggio, soprattutto in salita e all’arresto.
+- Entra, esci e rientra. Durante la dissolvenza osserva l’attacco del primo passo e le spalle. Non deve apparire la posa a T.
+- Metti in pausa durante la consegna di Tessa e alterna **F2**. Verifica la presa sul bordo della pergamena e il rientro della mano verso la borsa. Riprova il passaggio seduto e in piedi, controllando ginocchia e veste.
+- Usa **2** e **3** in entrambi i profili. Verifica polso, foglio e bocchino. Le animazioni di lettura, pipa, seduta e presa sono adattamenti di prova. Restano da rifinire in funzione del riscontro visivo.
 
 ## Giro di prova
 
@@ -28,8 +39,8 @@ Questi valori sono un punto di partenza per la revisione artistica di **Test_B05
 ### Come si mescolano i movimenti
 
 1. **Precedenza al gioco.** Il cambio di ambiente, la seduta e lo scambio con Tessa comandano la posa. La consegna resta a 5,3 s. Il movimento prende subito il controllo. Braccio, oggetto e sguardo si rilasciano entro 165 ms. Una pausa ferma anche i tempi secondari.
-2. **Piedi a distanza percorsa.** Alla statura di riferimento di 480 px la velocità orizzontale passa da 460 a 505 px/s. Il passo passa da 154 a 201 px, circa 2,51 appoggi al secondo. In profondità il fattore prospettico è 1,9. L'ampiezza sale in circa 111 ms e cala in 167 ms. La salita dura 1,53 s. Verifica prima l'appoggio e solo dopo le oscillazioni di busto e braccia.
-3. **Gesti sopra il respiro.** Dopo 2,2–3,1 s di quiete parte una variazione. Sguardo 2,45 s, consultazione 4,8 s, pipa 5,35 s con due sbuffi. Tra due gesti intercorrono 1,6–3,15 s. La rotazione usa le viste dipinte adiacenti. Foglio e pipa sono gesti cosmetici e non modificano l'inventario.
+2. **Piedi a distanza percorsa.** Alla statura di riferimento di 480 px la velocità orizzontale passa da 460 a 505 px/s. Il ciclo di Tripo copre 1,476 altezze della mesh di riferimento in quattro passi. Il rig è inclinato di 15° rispetto al piano della camera. Il motore ricava la profondità da 1/sin(15°) e corregge la statura per la proiezione. In piano si hanno circa 2,73 appoggi al secondo alla massima velocità. La miscelazione sale in 112 ms e cala in 165 ms. Il percorso di confronto con F2 rimane comune ai due modelli. La salita dura 1,53 s. Verifica prima l'appoggio e solo dopo le oscillazioni di busto e braccia.
+3. **Gesti sopra il respiro.** Dopo 2,2–3,1 s di quiete parte una variazione. Sguardo 2,45 s, consultazione 4,8 s, pipa 5,35 s con due sbuffi. Tra due gesti intercorrono 1,6–3,15 s. La rotazione del modello è continua. Le otto viste dipinte sono disponibili con F2. Foglio e pipa sono gesti cosmetici e non modificano l'inventario.
 4. **Un tempo per azione condivisa.** Mantieni mano, oggetto e volto sullo stesso tempo locale. Per la cameriera deriva il passo dalla traslazione del contatto a terra. Le velocità di base rispetto alle tracce sono 1,42× fuori, 1,34× e 1,26× per i tavoli in sala, 1,16× per il servizio. Il secondo commensale usa il 95% della cadenza, con variazioni individuali. Alterna gesto deciso, tenuta e rilascio.
 5. **Attenzione locale.** Dopo 180 ms di presenza, primo sguardo con 30–110 ms di ritardo, secondo con 250–510 ms. Entrata morbida di 330 ms, attenzione di 1,3–2,9 s, uscita di 470 ms. Il tempo del gesto rallenta fino a fermarsi e riprende dalla fase sospesa. Per ripetere servono uscita, rientro e almeno 4,8 s dall'inizio della risposta precedente. La fascia d'uscita più ampia evita continui cambi sul confine.
 6. **Luci ed effetti locali.** In ogni intervallo di 3,65 s una sorgente viene scelta con ritardo variabile fra 0,21 e 1,58 s. Al calo e alla ripresa segue una seconda variazione in uno dei due versi. Finestra quasi stabile, camino più ampio, lampadario con inerzia. Il fumo si stringe o si allarga cambiando direzione. La sequenza è riproducibile e indipendente dai fotogrammi. Il gioco conserva la lettura delle sagome anche nel minimo di luce.
@@ -41,22 +52,27 @@ Per una revisione registra ambiente, posizione, direzione e istante da **R**. Va
 | Campo | Valore |
 |---|---|
 | ID e ambito | B05 Facciata e B17 Sala, ingresso e uscita dalla Taverna. Otto punti di interazione nel simulatore. Nessun salvataggio |
-| Sito HUD 3.0 | Riferimento del sito v49. Le variazioni di regia si provano nella Factory. Scene di lavoro 4K a livelli, atlanti e tracce condivisi con il sito. Riferimento B17 della prova `80953f3fc0ebce54d972e08e3c80c23832fbbc7c03354f5ea57ca430274a8082`. Originali appiattiti e pareri conservati. Il rig richiede controllo manuale |
+| Sito HUD 3.0 | Livelli della prova v49 e Mercante A2 fornito dal designer con Tripo. Le variazioni di regia si provano nella Factory. Scene di lavoro 4K a livelli, atlanti e tracce condivisi con il sito. Riferimento B17 della prova `80953f3fc0ebce54d972e08e3c80c23832fbbc7c03354f5ea57ca430274a8082`. Originali appiattiti e pareri conservati. Il rig richiede controllo manuale |
 | Ricostruzione | Inquadratura fissa 3840 × 2160. In B05 la statura passa da 321 px sulla soglia a 383 alla base degli scalini. In B17, 483 al banco e 565 accanto alla cameriera di circa 539, cappello incluso. Valori di prova, da valutare in Play |
-| Comportamento | Un solo A2 visibile. Otto direzioni in cammino e a riposo. Dialogo con Tessa, pergamena e seduta usano il rig originale, con luce già dipinta. Il cambio di disegno di borsa e maniche può restare percepibile. La proiezione dell'ombra segue il rig attivo |
-| Factory | Base `af9e6b7f0978d3af941eb473c7743e678e88b2d0` su `codex/movimento-libero`. Istanze di `Assets/B05/Prefabs/B05_Facciata.prefab` e `Assets/B17/Prefabs/B17_Taverna.prefab`. Codice in `Kings.Factory.FreeWalk` con estensione di `Kings.B17` via asmref. Pacchetti invariati |
+| Comportamento | Un solo A2 visibile. Rotazione continua, miscelazione di wait e walk per distanza, ingresso e seduta. La mano segue la traccia 69 allo scambio. La traccia 63 conserva la pergamena. F2 abilita il rig dipinto |
+| Factory | Base `e913dbd9950690df838524481d7345be616a70c8` su `codex/movimento-libero`. Istanze di `Assets/B05/Prefabs/B05_Facciata.prefab` e `Assets/B17/Prefabs/B17_Taverna.prefab`. Codice in `Kings.Factory.FreeWalk` con estensione di `Kings.B17` via asmref. Pacchetti invariati |
 | Gioco | Nessuna integrazione. Restano invariati il gioco, gli export e la guida. Attesa la valutazione del designer |
 | Quinte | B05, passanti 31, ombra 43, A2 45, stipiti 60 e primo piano 61. B17, ombra di A2 114, A2 libero 169, cameriera con vassoio 168 o 170 secondo i piedi con tolleranza 5 px, tavolo e sedie 171 prima dei bagliori. Controllare l'incrocio nelle due direzioni e la seduta |
-| Sagomatura | Sagome e maschere dei prefab invariate. Cinque parti per direzione, stivali e maniche separati. Arti nascosti nelle viste di profilo ricostruiti dall'arto visibile. Mesh di A2 da 68 triangoli, inclusi due rettangoli per accessorio e fumo. Controllare bordi e articolazioni in Play |
-| Riuso delle pose | UV aggiornate al cambio di direzione, durante la rotazione della testa e con gli accessori visibili. Indici dell'ombra aggiornati al cambio di geometria. Durante la pausa il controller interrompe gli aggiornamenti di posa |
+| Sagomatura | Maschere originali. Modello Tripo con 10.905 vertici sorgente, 11.514 facce e 21.336 triangoli in Blender. 67 ossa, 60 gruppi, massimo quattro influenze per vertice. Il conteggio dei vertici importati in Unity può variare in corrispondenza delle UV e delle normali |
+| Riuso delle pose | Un solo FBX istanziato all’avvio, un grafo manuale e due clip. La pausa congela posa e movimento. La selezione F2 richiede un aggiornamento della vista anche in pausa. Durante il confronto 2D si conserva la fase del passo del 3D |
 | Compressione | Animazione per articolazioni, senza sequenze di immagini. KML1 a 12 byte per campione con interpolazione. 70 tracce esterne (211.536 byte) e 7 per la cameriera (4.356 byte). Importazione sRGB senza mipmap né lettura CPU degli atlanti |
-| Proiezione | Shader URP `Kings/Factory/Actor`. Profili 2,5D con sorgenti calibrate sulle luci dipinte, contrasto, luce di bordo, contatti e sagoma proiettata sul pavimento. Le fonti non vengono rilevate automaticamente dalle Light di Unity. Parallasse disattivato |
+| Proiezione | Shader URP Kings/Factory/Mercante Tripo. Colore e normali 2048 × 2048, mipmap, luci locali da WalkLighting. Omettiamo metallicità e rugosità per la resa dipinta. Ombra morbida approssimata da appoggi e articolazioni. Profondità della figura 1,65, accessori 1,0 e distanza minima della geometria opaca B17 2,56. Parallasse disattivato |
 | Consegna Full HD | Nessun export in questa fase. Atlante del test 1536 × 768, circa 4,5 MiB in RGBA32. Palette comune alla scena esterna al crepuscolo e alla luce calda interna, con risposta distinta per profilo |
+| Verifica Tripo | FBX controllato in Blender 4.3.2 su 145 campioni di wait e 57 di walk. Spostamento di walk 1,47606. Il motore compensa lo spostamento importato, conservando le oscillazioni. Simulati rotazione, distanza, accessori, cambio di modello, ingresso, seduta e visibilità della pergamena al contatto. Da verificare in Unity il risultato sul rig, gli appoggi e le prese |
 | Collaudo | Simulati cinque giri per frequenza a 24, 30, 60, 120 e 165 Hz, mantenendo la pergamena nei rientri. Testati input logici, prossimità, reset, otto direzioni, ordine della cameriera, sorgenti e ombre. Controllate le mesh per 1200 fotogrammi in ciascun ambiente e un profilo sintetico senza istanza di B17. Altri 30 s per ambiente con gesti, sguardi ai tre tavoli e interruzioni, più 90 s di eventi luminosi |
-| Prestazioni | Due renderer per A2 in strada e uno per gli sguardi, disattivato a riposo. Due gruppi sostituiscono le comparse e le luci esterne, 140 e 18 triangoli. In sala sono predisposti tredici renderer, incluso quello degli sguardi. I due atlanti aggiuntivi 2048 × 928 e 512 × 352 richiedono circa 7,94 MiB in RGBA32. Tempi CPU/GPU, memoria effettiva, import, compilazione URP, Play e build da verificare in Unity |
+| Prestazioni | Un renderer con skinning e un passaggio per le ombre, più gli accessori quando visibili. Il renderer degli sguardi resta disattivato a riposo. Due gruppi sostituiscono le comparse e le luci esterne, 140 e 18 triangoli. In sala sono predisposti tredici renderer, incluso quello degli sguardi. I due atlanti aggiuntivi 2048 × 928 e 512 × 352 richiedono circa 7,94 MiB in RGBA32. Tempi CPU/GPU, memoria effettiva, import, compilazione URP, Play e build da verificare in Unity |
 | Decisioni | Guida comune e passaggio nel gioco subordinati a una successiva decisione. Per il confronto sono disponibili anche Test_B05 e Test_field. Nessun merge |
 
 ## Riproducibilità
+
+L’FBX sotto `Assets/FactoryTests/FreeWalk/Resources` proviene dallo ZIP animato. È importato come Generic, con curve originali e senza materiali automatici. Il test seleziona le due clip per nome. La versione senza animazioni è stata usata per il confronto dei dati. La cartella Resources è esclusiva della Factory e il suo contenuto resta nelle build della Factory. Non trasferirla nel pacchetto del gioco.
+
+Per verificare mesh, pesi, cicli e distanza dalla geometria opaca esegui `blender --background --factory-startup --python-exit-code 1 --python Tools/FreeWalk/check-tripo.py` dalla radice. Il controllo riguarda l’FBX sorgente. In Unity il comando del menu verifica i riferimenti e la presenza delle clip. All’avvio il controller controlla che l’animazione muova la caviglia rispetto al bacino.
 
 Per i nuovi livelli esegui `node Tools/FreeWalk/bake-life.cjs` dalla radice con Node e sharp 0.35.6. I tagli della facciata e le aree di riferimento vengono da B05. In `SourceArt/FreeWalk`, Arco contiene il fondo ricostruito, Bacheca le due viste della lettrice e Servizio la posa di partenza della cameriera di B17. I dati sono già inclusi nella scena. Le tracce sono state campionate in simulazione per 30 secondi a 120 Hz, compresa l'uscita della lettrice. Controllata la posizione delle maniche in vista frontale e posteriore durante il passo e a riposo. Verificate in proiezione software le otto viste e due fasi del passo per vista. Controllare ancora in Play le giunzioni dei ritagli, il passaggio di profilo e il peso percepito dei passi.
 
@@ -68,6 +84,9 @@ L'atlante e i pivot sono già inclusi. Per rigenerarli usa Node con sharp 0.35.6
 
 | File | SHA-256 |
 |---|---|
+| `Assets/FactoryTests/FreeWalk/Resources/KM_Factory_MercanteA2.fbx` | `774bab54b2df700a8d605a64881f03eab85e5c4991ddee74ac742e3816ea2151` |
+| `Assets/FactoryTests/FreeWalk/MercanteA2.jpg` | `6c3b23764c2320d77df475f63fd23f00d334a30d519347aaa880e3e8dfb77443` |
+| `Assets/FactoryTests/FreeWalk/MercanteA2_N.jpg` | `9b7a08e45a2e1c7f2b00a2fb370b9d3c453eb2d6eebf5bf5cfa92107e32c8245` |
 | `SourceArt/FreeWalk/MercanteB17.png` | `318ab47e84537e1fe9692dd4c095279ba568aac8b129e54447dae13e8798323c` |
 | `SourceArt/FreeWalk/Sguardi.png` | `fc1237ce40b3d3cc0ee456b854e00435ddf510be69f8c1351c7486bb79e91935` |
 | `Assets/FactoryTests/FreeWalk/A2_Taverna.png` | `5103e68211fc8793cb301c034540fc01cebfb17cfbc6ef3879515f06ef05be1b` |

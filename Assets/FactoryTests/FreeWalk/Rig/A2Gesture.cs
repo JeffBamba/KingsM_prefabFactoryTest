@@ -60,6 +60,28 @@ namespace Kings.B17
                 }
             }
         }
+        // Reuse only the two accessory quads. A2's painted limbs and costume
+        // are never submitted in this mode. Restore the full topology on F2.
+        static readonly int[] items={86,87,89,86,89,88,90,91,93,90,93,92};
+        bool propsOnly;
+        public void DrawItems(Vector2 anchor,float size,Performance.Gesture gesture)
+        {
+            pose=new A2Stride.Pose { X=anchor.x,Y=anchor.y,Gesture=gesture,
+                Side=gesture.Facing==A2Facing.W ? -1 : 1 };
+            depth=1;
+            scale=Unit*size;
+            grip=default;
+            cursor=2*Pairs-8;
+            first=false;
+            turn=true;
+            Props();
+            mesh.vertices=vertices;
+            mesh.uv=uv;
+            mesh.colors32=colors;
+            if(!propsOnly)mesh.triangles=items;
+            mesh.RecalculateBounds();
+            first=propsOnly=true;
+        }
         void Props()
         {
             var g=pose.Gesture;

@@ -72,6 +72,12 @@ namespace Kings.B17
                                                    server.sortingOrder);
         }
 
+        internal Vector2 Receiver(float seconds)
+        {
+            var palm=motion.At(LastArm,seconds);
+            return palm.origin+(palm.across+palm.down)*.5f;
+        }
+
         internal void CastAction(ActorShadow floor,B17Walk pose)
         {
             void CastPart(Part p,int count=4) =>
@@ -92,6 +98,14 @@ namespace Kings.B17
             CastPart(parts[ActorHead]);
             for(int i=FirstArm;i<=LastArm;i++)CastPart(parts[i]);
         }
+    }
+
+    // The test can supply a skinned character. The room still owns its animation
+    // tracks and ink pass, and never needs to know which FBX is playing.
+    public interface ISceneActor
+    {
+        Vector2 Grip { get; }
+        void Project(ActorShadow shadow,ActorProfile.Sample light);
     }
 
     public sealed class A2View : IDisposable
@@ -137,18 +151,25 @@ namespace Kings.B17
             catch {Dispose();throw;}
         }
 
+        public Vector2 Receiver(float seconds) => stage.Receiver(seconds);
+
         public void Draw(float x,float y,float scale,A2Facing face,float dt,float clock,
-                         float letter,float seat,bool seated,bool effects,bool atCounter=false)
+                         float letter,float seat,bool seated,bool effects,bool atCounter=false,ISceneActor model=null)
         {
             bool exchange=letter>=0;
-            bool special=interior && (exchange || seated || atCounter);
-            actor.enabled=!special;
+            bool special=model==null && interior && (exchange || seated || atCounter);
+            actor.enabled=model==null ? !special : scene.Idle.Visible>0;
             float loop=clock%B17Playback.LoopSeconds;
-            B17Walk pose=seated ?
+            B17Walk pose=seated && model==null ?
                 B17Walk.Sample((B17Walk.WalkSeconds+B17Walk.SitSeconds*seat)/B17Walk.Duration,0) :
                 default;
             if (profile!=null)scale=profile.HeightAt(y)/480;
-            if (special) gait.Reset();
+            if(model!=null)
+            {
+                gait.Reset();
+                if(actor.enabled)figure.DrawItems(model.Grip,scale,scene.Idle);
+            }
+            else if (special) gait.Reset();
             else
             {
                 var move=gait.Sample(x,y,scale,scene!=null ? scene.Idle.Facing:face,dt,clock);
@@ -167,7 +188,12 @@ namespace Kings.B17
             if(interior)stage.SortServer(profile,y,scene==null ? loop : scene.ServiceTime%10);
             var light=profile.Evaluate(x,y,clock,effects);
             projected.Begin(special ? authored : walking,light,y,480*scale);
-            if(special)stage.CastAction(projected,pose);
+            if(model!=null)
+            {
+                if(actor.enabled)ActorProfile.Apply(actor.sharedMaterial,light,x,y,480*scale);
+                model.Project(projected,light);
+            }
+            else if(special)stage.CastAction(projected,pose);
             else
             {
                 ActorProfile.Apply(actor.sharedMaterial,light,x,y,480*scale);

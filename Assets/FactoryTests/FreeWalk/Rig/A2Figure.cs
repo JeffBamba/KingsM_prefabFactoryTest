@@ -51,6 +51,7 @@ namespace Kings.B17
 
         public void Draw(A2Stride.Pose sample)
         {
+            propsOnly=false;
             bool action=sample.Gesture.Visible>0 || pose.Gesture.Visible>0;
             bool glance=Head(sample)!=Head(pose);
             turn=first || pose.Heading!=sample.Heading || action || glance;

@@ -26,7 +26,8 @@ namespace Kings.Factory.FreeWalk
         public bool Indoors => Map==WalkMap.Room;
         public int Revision { get; private set; }
         public const float ClimbTime=1.84f;
-        float Stairs => revised ? 1.53f : ClimbTime;
+        public const float StairSeconds=1.53f;
+        float Stairs => revised ? StairSeconds : ClimbTime;
         public const float SeatTime=.7f;
         public const float LetterTime=10;
         public const float ExchangeAt=5.3f;
@@ -34,6 +35,7 @@ namespace Kings.Factory.FreeWalk
                                Mode==Phase.Sit ? Time/SeatTime : 0;
         float reveal;
         A2Facing? arrival;
+        public bool AtMarker => arrival.HasValue && X==DestinationX && Y==DestinationY;
         public float Fade => Math.Max(reveal, Mode==Phase.Climb ? Unit((Time-Stairs+.34f)/.34f) :
                                              Mode==Phase.Leaving ? Unit(Time/.34f) : 0);
         static float Unit(float v) => WalkMap.Clamp(v,0,1);
@@ -41,7 +43,13 @@ namespace Kings.Factory.FreeWalk
         readonly bool revised;
         public ActorProfile Profile => !revised ? null : Indoors ? WalkLighting.Hall : WalkLighting.Street;
         public float Scale => Profile==null ? Map.ScaleAt(Y) : Profile.HeightAt(Y)/480;
-        public WalkTrial(bool newCostume=false) { revised=newCostume; Reset(); }
+        public readonly float DepthRatio;
+        public WalkTrial(bool newCostume=false,bool spatial=false)
+        {
+            revised=newCostume;
+            DepthRatio=spatial ? TripoMotion.DepthRatio : 1.9f;
+            Reset();
+        }
         public void Reset()
         {
             Paused=Received=false;
@@ -136,7 +144,7 @@ namespace Kings.Factory.FreeWalk
             // Recover distance in the floor plane before binning the pointer vector.
             // Ignore small corrections around a 22.5-degree boundary.
             if (Math.Abs(dx)+Math.Abs(dy)<.01f) return;
-            double sector=Math.Atan2(dy*1.9,dx)*4/Math.PI;
+            double sector=Math.Atan2(dy*DepthRatio,dx)*4/Math.PI;
             double gap=Math.Abs(sector-(int)Face)%8;
             if (Math.Min(gap,8-gap)>.57) Face=(A2Facing)(((int)Math.Round(sector)+8)%8);
         }
@@ -152,7 +160,7 @@ namespace Kings.Factory.FreeWalk
                 Entering=WalkingTo=false;
                 float length=Math.Max(1,(float)Math.Sqrt(horizontal*horizontal+vertical*vertical));
                 dx=horizontal*speed*dt/length;
-                dy=vertical*speed*dt/(1.9f*length);
+                dy=vertical*speed*dt/(DepthRatio*length);
             }
             else if (WalkingTo)
             {
@@ -160,7 +168,7 @@ namespace Kings.Factory.FreeWalk
                 // Steer in the available lane instead of cutting through the table or casks.
                 float newFloor=Map.YAt(X,Map.Fraction(DestinationX,DestinationY));
                 float depth=newFloor-Y;
-                float distance=(float)Math.Sqrt(remaining*remaining+depth*depth*3.61f);
+                float distance=(float)Math.Sqrt(remaining*remaining+depth*depth*DepthRatio*DepthRatio);
                 if (distance<=speed*dt+.01f)
                 {
                     if (arrival.HasValue) Face=arrival.Value;

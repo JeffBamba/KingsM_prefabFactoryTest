@@ -29,6 +29,7 @@ namespace Kings.Factory.FreeWalk.Editor
             Check(host.revised==linked && (!linked || host.actorShader && host.actorShader.isSupported),"Shader del personaggio.");
             if(linked)
             {
+                WalkDirector.CheckTripo(host);
                 Check(host.streetAtlas && host.streetMotion,"Dati di animazione B05.");
                 var data=new LifeClip(host.streetMotion.bytes,host.streetAtlas.width,host.streetAtlas.height);
                 Check(data.Parts.Length==70,"Livelli della strada.");
@@ -55,11 +56,19 @@ namespace Kings.Factory.FreeWalk.Editor
                 Check(host.Ready && host.street.gameObject.activeSelf!=host.room.gameObject.activeSelf &&
                       host.room.gameObject.activeSelf==host.Inside,"Visibilità delle location.");
                 int actors=host.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled);
-                Check(host.Inside ? actors==0 : linked ? actors==2 || actors==3 : actors==1,"Disegno esterno di A2.");
+                if(linked)
+                {
+                    Check(host.TripoReady,"Avvio del rig Generic. Vedi la Console.");
+                    int skins=host.eye.GetComponentsInChildren<SkinnedMeshRenderer>().Count(r=>r.enabled);
+                    Check(skins==(host.UsingTripo?1:0),"Numero di Mercanti in 3D.");
+                }
+                Check(host.Inside ? actors==0 : host.UsingTripo ? actors==1 || actors==2 :
+                      linked ? actors==2 || actors==3 : actors==1,"Disegno esterno di A2.");
                 if(host.Inside) Check(host.room.GetComponentsInChildren<MeshRenderer>().Length==(linked ? 13 : 10),
                                       "Gruppi della sala.");
             }
-            Debug.Log("Movimento libero · due prefab, un controller, otto direzioni, otto punti raggiungibili.");
+            Debug.Log(linked ? "B05 e B17 · riferimenti Tripo, rig, clip e otto punti raggiungibili." :
+                               "Movimento libero · due prefab, un controller, otto direzioni, otto punti raggiungibili.");
         }
     }
 }

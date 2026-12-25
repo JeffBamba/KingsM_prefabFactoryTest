@@ -29,10 +29,10 @@ static class Program
         Check(!trial.Interact(id),"repeat accepted during alignment");
         trial.Tick(dt);
     }
-    static void Scenario(int fps,bool revised=false)
+    static void Scenario(int fps,bool revised=false,bool spatial=false)
     {
         float dt=1f/fps;
-        var trial=new WalkTrial(revised);
+        var trial=new WalkTrial(revised,spatial);
         Check(trial.X<0 && !trial.Interact(),"spawn");
         for (int i=0;i<fps*7;i++) trial.Tick(dt);
         Check(trial.Nearby.Id==ActionId.Door && trial.X==1750 && trial.Face==A2Facing.N && !trial.WalkingTo,"intro");
@@ -502,6 +502,112 @@ static class Program
         }
         Console.WriteLine("OK · 30 s each with mixed layers, gaze, UV, occlusion order and 90 s isolated light events");
     }
+    sealed class Skin : ISceneActor
+    {
+        public Vector2 Grip => new Vector2(2530,1177);
+        public int Frames;
+        public void Project(ActorShadow shadow,ActorProfile.Sample light)
+        {
+            Frames++;
+            shadow.Contact(2590,1499,50,12,.5f,6);
+        }
+    }
+
+    static void TripoBridge()
+    {
+        GameObject.list.Clear();
+        var room=new B17Location();
+        var scene=new Performance(true);
+        var skin=new Skin();
+        var motion=new B17Motion(room.animationData,room.atlas,null,false);
+        using var view=new A2View(room,true,room.transform,new Texture2D{width=1536,height=768},
+            WalkLighting.Hall,new Shader(),Clip("Vassoio",512,352),new Texture2D{width=512,height=352},scene);
+        var painted=GameObject.list.Single(go=>go.name=="A2 · otto viste");
+        var mesh=painted.filter.sharedMesh;
+        int cards=0;
+        scene.Step(1f/60,0,2590,1499,A2Facing.NE,true,true);
+        scene.Preview(Performance.Action.Pipe);
+        for(int i=0;i<360;i++)
+        {
+            float t=i/60f;
+            scene.Step(1f/60,t,2590,1499,A2Facing.NE,true,true);
+            view.Draw(2590,1499,1,A2Facing.NE,1f/60,t,-1,0,false,true,false,skin);
+            Check(painted.renderer.enabled==(scene.Idle.Visible>0),"duplicate painted skin");
+            if(painted.renderer.enabled)
+            {
+                Check(mesh.ids.Length==12 && mesh.ids.All(v=>v>=86 && v<=93),"painted body submitted");
+                cards++;
+            }
+        }
+        Check(cards>60 && skin.Frames==360,"3D actor or pipe missing");
+        view.Draw(2590,1499,1,A2Facing.NE,0,6,-1,0,false,true);
+        Check(painted.renderer.enabled && mesh.ids.Length>12 && mesh.ids.Any(v=>v<86),"F2 restore");
+        var hand=view.Receiver(WalkTrial.ExchangeAt);
+        Check(Math.Abs(hand.x-2738)<2 && Math.Abs(hand.y-1142)<2,"B17 palm at transfer");
+        for(int i=0;i<=300;i++)
+        {
+            float t=i/30f;
+            view.Draw(2590,1499,1,A2Facing.NE,1f/30,t,t,0,false,true,false,skin);
+            Check(!painted.renderer.enabled,"old costume at counter");
+            if(i!=159)continue;
+            var scroll=motion.At(63,t);
+            var expected=motion.Regions[scroll.tile];
+            bool visible=false;
+            foreach(var go in GameObject.list)
+            {
+                if(go.renderer==null || !go.renderer.enabled)continue;
+                var m=go.filter.sharedMesh;
+                if(m.tex==null || m.vv==null)continue;
+                foreach(int v in m.ids)
+                {
+                    if(m.vv[v].z<=0)continue;
+                    float x=1920+B17Stage.Focal*m.vv[v].x/m.vv[v].z;
+                    if(Math.Abs(m.tex[v].x-expected.xMin)<1e-6f &&
+                       Math.Abs(m.tex[v].y-expected.yMax)<1e-6f && Math.Abs(x-scroll.origin.x)<.1f)
+                        visible=true;
+                }
+            }
+            Check(visible,"B17 scroll hidden with 3D actor");
+        }
+        view.Draw(899,1466,1,A2Facing.E,1f/60,11,-1,1,true,true,false,skin);
+        Check(!painted.renderer.enabled && skin.Frames==662,"seat fallback");
+        Console.WriteLine("OK · Tripo bridge, accessory-only indices, F2, B17 hand, visible scroll and seat");
+    }
+
+    static void TripoPath(int hz)
+    {
+        var trial=new WalkTrial(true,true);
+        var pose=new TripoMotion();
+        float dt=1f/hz;
+        void Frame(float dx=0,float dy=0)
+        {
+            trial.Tick(dt,dx,dy);
+            pose.Step(trial,new Performance.Gesture{Facing=trial.Face},dt);
+            Check(pose.Cycle>=0 && pose.Cycle<1 && pose.Weight>=0 && pose.Weight<=1 &&
+                  pose.Yaw>=0 && pose.Yaw<360,"invalid blend");
+        }
+        for(int i=0;i<hz*6;i++)Frame();
+        Check(pose.Weight==0 && pose.Yaw==0,"door orientation");
+        float before=pose.Cycle;
+        for(int j=0;j<hz;j++)Frame(1,0);
+        float cycles=(pose.Cycle-before+1)%1;
+        Check(Math.Abs(cycles-505f/(480*TripoMotion.UnitScale*TripoMotion.Travel))<.003f && Math.Abs(pose.Yaw-90)<.05f,
+              "stride distance");
+        for(int j=0;j<hz/3;j++)Frame(1,.34f);
+        Check(pose.Yaw>105 && pose.Yaw<112,"heading snapped to atlas");
+        for(int j=0;j<hz/3;j++)Frame();
+        Check(pose.Weight==0,"no stop");
+        trial.Reset();
+        for(int i=0;i<hz*6;i++)Frame();
+        Check(trial.Interact(ActionId.Door),"missing door");
+        for(int i=0;i<hz*2 && !trial.Indoors;i++)Frame();
+        Check(trial.Indoors && pose.Weight==1 && pose.Yaw==0,"no walking pose at B17 spawn");
+        for(int i=0;i<hz*2;i++)Frame();
+        Walk(trial,ActionId.Street,dt);
+        for(int i=0;i<hz*3;i++)Frame();
+        Check(!trial.Indoors && pose.Weight==0 && pose.Yaw==180,"no B05 return");
+        Console.WriteLine($"OK · Tripo {hz} Hz, distance, continuous yaw, arrival, reset and return");
+    }
     static void Main()
     {
         foreach(int fps in new[]{24,30,60,120,165}) Scenario(fps);
@@ -511,5 +617,7 @@ static class Program
         Presentation();Life();Shoulders();Gait(true);
         foreach(int hz in new[]{24,30,60,120,165})DirectionTest(hz);
         Mix();
+        TripoBridge();
+        foreach(int hz in new[]{24,30,60,120,165}){Scenario(hz,true,true);TripoPath(hz);}
     }
 }

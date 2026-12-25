@@ -16,6 +16,13 @@ namespace Kings.Factory.FreeWalk
         public Texture2D directions;
         public bool revised;
         public Shader actorShader;
+        public Shader tripoShader;
+        public Texture2D tripoColor,tripoNormal;
+        TripoPlayer tripo;
+        bool compare;
+        public bool TripoReady => tripo!=null;
+        public bool UsingTripo => tripo!=null && tripo.Visible;
+        public static void CheckTripo(WalkDirector host) => TripoPlayer.Validate(host);
         public Texture2D streetAtlas;
         public TextAsset streetMotion;
         public Texture2D trayAtlas;
@@ -45,7 +52,20 @@ namespace Kings.Factory.FreeWalk
             }
             if(revised)clip=new LifeClip(streetMotion.bytes,streetAtlas.width,streetAtlas.height);
             if(revised)service=new LifeClip(trayMotion.bytes,trayAtlas.width,trayAtlas.height);
-            trial=new WalkTrial(revised);
+            if(revised)
+            {
+                try
+                {
+                    tripo=new TripoPlayer(this);
+                }
+                catch(System.Exception ex)
+                {
+                    // A broken FBX import must be visible to the tester, never a frozen T pose.
+                    Debug.LogError("A2 Tripo non disponibile. Confronto 2D attivo. "+ex,this);
+                }
+            }
+            compare=false;
+            trial=new WalkTrial(revised,tripo!=null);
             overlay=new WalkOverlay();
             revision=0;clock=0;helpUntil=8;
             // Keep the original camera and gate. The outdoor rig uses B17 eye coordinates.
@@ -90,12 +110,14 @@ namespace Kings.Factory.FreeWalk
             jamb=null;
             life?.Dispose();life=null;
             view?.Dispose();view=null;
+            tripo?.Dispose();tripo=null;
             scene=null;
             if(revised && street){street.Locals=true;street.Lighting=true;street.Playback.Paused=false;}
             overlay?.Dispose();overlay=null;
         }
         void ResetTrial()
         {
+            compare=false;
             guide=false;hud=lights=true;clock=0;helpUntil=8;
             trial.Reset();
         }
@@ -160,6 +182,8 @@ namespace Kings.Factory.FreeWalk
             {
                 if (keyboard.rKey.wasPressedThisFrame) {ResetTrial();click=false;}
                 else if (keyboard.f1Key.wasPressedThisFrame) {ToggleGuide();click=false;}
+                else if (keyboard.f2Key.wasPressedThisFrame && tripo!=null)
+                { compare=!compare;click=false; }
                 else if (keyboard.escapeKey.wasPressedThisFrame)
                 {
                     if (guide) ToggleGuide(); else trial.Back();
@@ -211,16 +235,19 @@ namespace Kings.Factory.FreeWalk
                 street.Playback.Paused=true;
             }
             street.Lighting=!revised && lights;
-            if (dt==0 && !redraw) return;
+            bool changedModel=tripo!=null && tripo.Visible==compare;
+            if (dt==0 && !redraw && !changedModel) return;
             bool free=trial.Mode==Phase.Free && !trial.WalkingTo && !trial.Entering;
             scene?.Step(dt,clock,trial.X,trial.Y,trial.Face,free,trial.Mode==Phase.Free);
             life?.Draw(clock,lights,scene);
             bool seated=trial.Mode==Phase.Sit || trial.Mode==Phase.Seated || trial.Mode==Phase.Rise;
             float size=trial.Scale;
             if (seated) size=1;
+            tripo?.Draw(trial,view,scene.Idle,dt,clock,!compare);
             view.Draw(trial.X,trial.Y,size,trial.Face,dt,clock,
                 trial.Mode==Phase.Letter ? trial.Time : -1,trial.Seat,seated,lights,
-                revised && trial.Mode==Phase.Panel && trial.Selected.Id==ActionId.Tessa);
+                revised && trial.Mode==Phase.Panel && trial.Selected.Id==ActionId.Tessa,
+                compare ? null : tripo);
         }
 
         void LateUpdate()
@@ -238,7 +265,9 @@ namespace Kings.Factory.FreeWalk
         void OnGUI()
         {
             if (Event.current.type!=EventType.Repaint || overlay==null || !Ready) return;
-            overlay.Paint(trial,topLeft,scale,pointer,guide,hud,clock<helpUntil,clock);
+            string version=!revised ? null : tripo==null ? "Errore 3D · A2 2D" :
+                compare ? "A2 2D   ·   F2" : "Tripo 3D   ·   F2";
+            overlay.Paint(trial,topLeft,scale,pointer,guide,hud,clock<helpUntil,clock,version);
         }
     }
 }

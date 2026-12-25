@@ -123,7 +123,8 @@ namespace Kings.B17
                 bool pool=i==39 || i==58 || (i>=85 && i<=95);
                 bool reacting=performance!=null && i>=7 && i<=38;
                 if(!reacting && same && fx==lastEffects && !pool && i!=Lamp && !Player(i) && i!=Scroll && motion.Constant(i))continue;
-                var member=Actor(i);
+                // The exchange belongs to Tessa even when the recipient is the 3D player.
+                var member=i==Scroll && letter ? B17Cast.Tessa : Actor(i);
                 if((cast&member)!=member || (i==Scroll && !letter) || (!fx && (motion.IsLight(i) || i>=50&&i<=57)))
                 {parts[i].Show(false);continue;}
                 if(walk.Active && Player(i))continue;

@@ -157,11 +157,12 @@ namespace Kings.Factory.FreeWalk
                 "Quando compare il nome, premi E oppure clicca il suggerimento per interagire.\n\n"+
                 "Per uscire dalla sala raggiungi il rombo in basso al centro.",line);
             GUI.Label(new Rect(312,451,656,30),"H   Indicatori     ·     L   Luci     ·     Spazio   Pausa     ·     R   Ricomincia",caption);
+            if(revised)GUI.Label(new Rect(317,478,646,25),"F2   Confronta il Mercante 3D e la versione dipinta",small);
             GUI.Label(new Rect(317,502,646,27),revised ? "Da fermo     1   Sguardo     2   Documento     3   Pipa     ·     F1   Riprendi" : "F1, Esc o clic per riprendere",small);
         }
 
         public void Paint(WalkTrial trial,Vector2 offset,float scale,Vector2 pointer,
-                          bool guide,bool hud,bool hint,float time)
+                          bool guide,bool hud,bool hint,float time,string version=null)
         {
             Styles();
             var old=GUI.matrix;
@@ -180,6 +181,11 @@ namespace Kings.Factory.FreeWalk
             {
                 Rect location=new Rect(22,19,251,36);
                 Plaque(location,Ink);GUI.Label(location,trial.Map.Name,small);
+                if(version!=null)
+                {
+                    var badge=new Rect(282,19,164,36);
+                    Plaque(badge,Ink);GUI.Label(badge,version,small);
+                }
                 Button(Help,"Comandi   ·   F1",pointer);
                 if (trial.Mode==Phase.Free)
                 {
