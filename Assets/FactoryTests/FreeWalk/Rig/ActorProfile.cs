@@ -14,9 +14,10 @@ namespace Kings.Factory.Actors
         }
         public readonly struct Lamp
         {
-            public readonly float X,Y,Radius,Power,Pulse;
-            public Lamp(float x,float y,float radius,float power,float pulse=0)
-            { X=x; Y=y; Radius=radius; Power=power; Pulse=pulse; }
+            public readonly float X,Y,Radius,Power;
+            public readonly SourceKind Kind;
+            public Lamp(float x,float y,float radius,float power,SourceKind kind=SourceKind.Still)
+            { X=x; Y=y; Radius=radius; Power=power; Kind=kind; }
         }
         public readonly struct Sample
         {
@@ -79,11 +80,7 @@ namespace Kings.Factory.Actors
                 float r=Mathf.Clamp01(1-dx*dx-dy*dy);
                 if (r==0) continue;
                 float power=r*r*lamp.Power;
-                if(lamp.Pulse>0)
-                {
-                    float t=time*lamp.Pulse+lamp.X;
-                    power*=1+.04f*Mathf.Sin(t)+.024f*Mathf.Sin(t*2.37f);
-                }
+                power*=LightRhythm.Value(lamp.Kind,lamp.X,time);
                 amount+=power;
                 axis+=power*dx*2.7f;
             }

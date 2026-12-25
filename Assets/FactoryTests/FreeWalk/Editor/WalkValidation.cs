@@ -1,3 +1,4 @@
+using Kings.Factory.Actors;
 using System;
 using System.Linq;
 using UnityEditor;
@@ -26,6 +27,15 @@ namespace Kings.Factory.FreeWalk.Editor
                 roots.SelectMany(g=>g.GetComponentsInChildren<T>(true)).Single();
             var host=Only<WalkDirector>();
             Check(host.revised==linked && (!linked || host.actorShader && host.actorShader.isSupported),"Shader del personaggio.");
+            if(linked)
+            {
+                Check(host.streetAtlas && host.streetMotion,"Dati di animazione B05.");
+                var data=new LifeClip(host.streetMotion.bytes,host.streetAtlas.width,host.streetAtlas.height);
+                Check(data.Parts.Length==70,"Livelli della strada.");
+                Check(host.trayAtlas && host.trayMotion,"Dati di animazione B17.");
+                var tray=new LifeClip(host.trayMotion.bytes,host.trayAtlas.width,host.trayAtlas.height);
+                Check(tray.Parts.Length==7,"Livelli della cameriera.");
+            }
             Check(A2View.Valid(host.directions,linked),"Atlante del Mercante A2.");
             Check(Only<Camera>()==host.eye && Only<B05Location>()==host.street &&
                   Only<B17Location>()==host.room,"Riferimenti della prova.");

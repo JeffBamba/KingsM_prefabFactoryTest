@@ -1,3 +1,4 @@
+using Kings.Factory.Actors;
 using Kings.B05;
 using Kings.B17;
 using UnityEngine;
@@ -15,6 +16,12 @@ namespace Kings.Factory.FreeWalk
         public Texture2D directions;
         public bool revised;
         public Shader actorShader;
+        public Texture2D streetAtlas;
+        public TextAsset streetMotion;
+        public Texture2D trayAtlas;
+        public TextAsset trayMotion;
+        LifeClip clip,service;
+        FacadeLife life;
 
         WalkTrial trial;
         A2View view;
@@ -30,11 +37,13 @@ namespace Kings.Factory.FreeWalk
 
         void OnEnable()
         {
-            if (!eye || !room || !street || !street.Ready || !A2View.Valid(directions,revised) || (revised && !actorShader))
+            if (!eye || !room || !street || !street.Ready || !A2View.Valid(directions,revised) || (revised && (!actorShader || !streetAtlas || !streetMotion || !trayAtlas || !trayMotion)))
             {
                 Debug.LogError("Controlla la camera, i prefab, lo shader e l’atlante di A2.",this);
                 enabled=false;return;
             }
+            if(revised)clip=new LifeClip(streetMotion.bytes,streetAtlas.width,streetAtlas.height);
+            if(revised)service=new LifeClip(trayMotion.bytes,trayAtlas.width,trayAtlas.height);
             trial=new WalkTrial(revised);
             overlay=new WalkOverlay();
             revision=0;clock=0;helpUntil=8;
@@ -55,6 +64,7 @@ namespace Kings.Factory.FreeWalk
         }
         void Bind()
         {
+            life?.Dispose();life=null;
             view?.Dispose();view=null;
             jamb=null;
             bool inside=trial.Indoors;
@@ -62,16 +72,23 @@ namespace Kings.Factory.FreeWalk
             room.gameObject.SetActive(inside);
             street.Hero=false;
             street.Playback.RestorePose(false);
+            if(revised)
+            {
+                street.Locals=false;street.Lighting=false;
+                if(!inside)life=new FacadeLife(street,streetAtlas,clip);
+            }
             if (inside) room.PoseCamera(eye);
             else eye.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
-            view=new A2View(room,inside,transform,directions,trial.Profile,actorShader);
+            view=new A2View(room,inside,transform,directions,trial.Profile,actorShader,service,trayAtlas);
             revision=trial.Revision;
         }
         void OnDisable()
         {
             if (jamb) jamb.enabled=false;
             jamb=null;
+            life?.Dispose();life=null;
             view?.Dispose();view=null;
+            if(revised && street){street.Locals=true;street.Lighting=true;}
             overlay?.Dispose();overlay=null;
         }
         void ResetTrial()
@@ -178,8 +195,9 @@ namespace Kings.Factory.FreeWalk
                 redraw=true;
             }
             street.Playback.Paused=trial.Paused;
-            street.Lighting=lights;
+            street.Lighting=!revised && lights;
             if (dt==0 && !redraw) return;
+            life?.Draw(clock,lights);
             bool seated=trial.Mode==Phase.Sit || trial.Mode==Phase.Seated || trial.Mode==Phase.Rise;
             float size=trial.Scale;
             if (seated) size=1;

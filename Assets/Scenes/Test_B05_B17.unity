@@ -365,6 +365,10 @@ MonoBehaviour:
   room: {fileID: 1755223001}
   directions: {fileID: 2800000, guid: a4c6a95fa182df3dc263705f5fa61a11, type: 3}
   revised: 1
+  streetAtlas: {fileID: 2800000, guid: b97395944ddaaa70414c945e09aa7bcb, type: 3}
+  streetMotion: {fileID: 4900000, guid: 53a3d4702cff2e3df9c43501bcaa67dc, type: 3}
+  trayAtlas: {fileID: 2800000, guid: 9b800f3c6419a235ec6d3a5563277a4d, type: 3}
+  trayMotion: {fileID: 4900000, guid: 8d8e7a9a745764535dac03e379598a2b, type: 3}
   actorShader: {fileID: 4800000, guid: 3b7ddf44e18315d82ed56058fd81eadc, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

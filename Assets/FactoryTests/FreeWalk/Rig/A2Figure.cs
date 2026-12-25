@@ -205,8 +205,12 @@ namespace Kings.B17
         {
             float sign=near ? 1 : -1;
             float swing=pose.Swing*sign;
-            float angle=c.Rest+pose.Side*swing*.33f+sign*(.024f*pose.Breath+.065f*pose.Depth*swing);
-            float elbow=-pose.Side*(.065f+.12f*pose.Walk-.065f*swing);
+            // The eight source views are painted with clearance for the bag.
+            // Close the arm at the shoulder before adding the step and elbow arc.
+            bool bag=revised && !near && (pose.Heading==A2Facing.N || pose.Heading==A2Facing.S);
+            float rest=revised ? c.Rest*(bag ? .71f : 1.46f-.12f*pose.Walk) : c.Rest;
+            float angle=rest+pose.Side*swing*(revised ? .286f:.33f)+sign*(.024f*pose.Breath+(bag ? .023f:.065f)*pose.Depth*swing);
+            float elbow=-pose.Side*((revised ? .034f : .065f)+.12f*pose.Walk-.065f*swing);
             float sin=Mathf.Sin(angle),cos=Mathf.Cos(angle);
             float bendX=sin-Mathf.Sin(angle+elbow);
             float bendY=Mathf.Cos(angle+elbow)-cos;

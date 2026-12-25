@@ -12,5 +12,6 @@
     <Compile Include="../../Assets/FactoryTests/FreeWalk/WalkTrial.cs"/>
     <Compile Include="../../Assets/FactoryTests/FreeWalk/WalkLighting.cs"/>
     <None Include="../../Assets/B17/Data/*.bytes" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../../Assets/FactoryTests/FreeWalk/*.bytes" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

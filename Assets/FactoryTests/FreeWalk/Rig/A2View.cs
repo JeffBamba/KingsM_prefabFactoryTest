@@ -114,7 +114,7 @@ namespace Kings.B17
             this(null,false,parent,atlas,look ?? throw new ArgumentNullException(nameof(look)),shader) {}
 
         public A2View(B17Location donor,bool indoors,Transform streetRoot,Texture2D atlas,
-                      ActorProfile look=null,Shader shader=null)
+                      ActorProfile look=null,Shader shader=null,LifeClip service=null,Texture2D serverArt=null)
         {
             if (!Valid(atlas,look!=null)) throw new ArgumentException("Atlante A2 assente o ridimensionato.");
             if (look!=null && !shader) throw new ArgumentException("Shader A2 assente.");
@@ -127,6 +127,7 @@ namespace Kings.B17
             {
                 actor=stage.BuildPlayer(donor,root,indoors,atlas,out var mesh,profile,shader);
                 figure=new A2Figure(mesh,profile!=null);
+                if(indoors && look!=null && service!=null)stage.Service(donor,service,serverArt);
                 if(profile!=null)projected=stage.BuildShadow(root,shader,profile,indoors);
             }
             catch {Dispose();throw;}
@@ -146,8 +147,12 @@ namespace Kings.B17
             if (special) gait.Reset();
             else figure.Draw(gait.Sample(x,y,scale,face,dt,clock));
             if (interior)
-                stage.Present(loop,exchange ? letter : B17Playback.RestTime(loop),exchange,pose,
-                              0,effects ? 1 : 0,effects,special ? B17Cast.All : B17Cast.All & ~B17Cast.Merchant);
+            {
+                var cast=special ? B17Cast.All : B17Cast.All & ~B17Cast.Merchant;
+                float counter=exchange ? letter : B17Playback.RestTime(loop);
+                if(profile==null)stage.Present(loop,counter,exchange,pose,0,effects ? 1 : 0,effects,cast);
+                else stage.LivingRoom(clock,loop,counter,exchange,pose,effects,cast);
+            }
             if (profile==null)return;
             if(interior)stage.SortServer(profile,y,loop);
             var light=profile.Evaluate(x,y,clock,effects);

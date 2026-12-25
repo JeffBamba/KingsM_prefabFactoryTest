@@ -1,0 +1,120 @@
+using Kings.Factory.Actors;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Kings.B17
+{
+    // Test-only adaptation of the B17 motion tracks. The production package stays untouched.
+    internal sealed partial class B17Stage
+    {
+        LifeClip service;
+        Vector3[] serverPoints;
+        Vector2[] serverUV;
+        Color32[] serverColors;
+        int[] serverIndices;
+        bool serviceReady,lifeReady,lastEffects;
+        B17Cast previousCast;
+        internal void Service(B17Location room,LifeClip clip,Texture2D texture)
+        {
+            service=clip;
+            var mat=Own(new Material(room.layers){mainTexture=texture});
+            mat.SetInt("_Destination",(int)BlendMode.OneMinusSrcAlpha);
+            parts[Waitress].renderer.sharedMaterial=mat;
+            int n=service.Parts.Length;
+            serverPoints=new Vector3[4*n];serverUV=new Vector2[4*n];
+            serverColors=new Color32[4*n];serverIndices=new int[6*n];
+            for(int j=0;j<n;j++)
+            {
+                var a=service.Parts[j];
+                for(int k=0;k<4;k++)
+                {
+                    serverUV[4*j+k]=new Vector2((a.U+(k==1||k==2?a.W:0))/(float)texture.width,
+                                        1-(a.V+(k>=2?a.H:0))/(float)texture.height);
+                    serverColors[4*j+k]=new Color32(255,255,255,255);
+                }
+                for(int k=0;k<6;k++)serverIndices[6*j+k]=4*j+Triangles[k];
+            }
+        }
+        void Tray(float time)
+        {
+            // Derive the step phase from the actual travel of the shadow.
+            var p=motion.At(WaitressShadow,time);
+            float x=p.origin.x+p.across.x*.5f,y=p.origin.y+p.down.y*.5f;
+            float size=1.287f+(y-1618)*.00067f;
+            float phase=(4113-x)/(1.287f*315.4f);
+            for(int i=0;i<service.Parts.Length;i++)
+            {
+                var m=service.At(i,Mathf.Max(0,phase));var rect=service.Parts[i];
+                float c=Mathf.Cos(m.R),s=Mathf.Sin(m.R);
+                for(int k=0;k<4;k++)
+                {
+                    float u=k==1 || k==2 ? rect.W*m.Sx : 0,v=k>=2 ? rect.H*m.Sy : 0;
+                    serverPoints[4*i+k]=Point(new Vector2(x+size*(m.X-191+u*c-v*s),y+size*(m.Y-425+u*s+v*c)),5.38f);
+                }
+            }
+            var mesh=parts[Waitress].mesh;
+            mesh.vertices=serverPoints;
+            if(!serviceReady)
+            {
+                mesh.uv=serverUV;mesh.colors32=serverColors;mesh.triangles=serverIndices;
+                serviceReady=true;
+            }
+            mesh.RecalculateBounds();
+        }
+        static float Beat(float seconds,float tempo,float delay)
+        {
+            // Shift whole actors, never shift an arm away from its mug or split the eye tracks.
+            float t=(seconds*tempo+delay)%10;
+            return t+.086f*Mathf.Sin(t*.62831853f);
+        }
+        static float ActorTime(int i,float clock,float loop,float counter)
+        {
+            if(i>=59 && i<=69)return counter;
+            if(i>=7 && i<=38)
+            {
+                int seat=(i-7)/8;
+                return Beat(clock,.831f+seat*.041f,seat*.39f);
+            }
+            if(i>=70 && i<=75)return Beat(clock,.923f,.13f);
+            if(i>=76 && i<=81)return Beat(clock,.781f,.31f);
+            return loop;
+        }
+        static void Illuminate(int i,float t,ref B17Motion.Pose p)
+        {
+            bool fire=i==39 || i==85 || i==95, high=i==58 || i==86;
+            var kind=fire?SourceKind.Hearth:high?SourceKind.Chandelier:SourceKind.Candle;
+            float x=p.origin.x+.5f*p.across.x;
+            float response=LightRhythm.Value(kind,x,t);
+            float power=i==39 ? .20f:i==58 ? .13f:i==85 ? .205f:i==86 ? .108f:i==94 ? .191f:i==95 ? .095f:.153f;
+            p.alpha=power*response;
+            float dx=p.across.x*(response-1)*.19f,dy=p.down.y*(response-1)*.32f;
+            p.origin.x-=dx*.5f;p.across.x+=dx;
+            p.origin.y-=dy*(fire ? .77f:.51f);p.down.y+=dy;
+        }
+        internal void LivingRoom(float clock,float time,float counter,bool letter,B17Walk walk,bool fx,B17Cast cast)
+        {
+            bool same=lifeReady && previousCast==cast;
+            DrawMerchant(walk,counter,(cast&B17Cast.Merchant)!=0,false);
+            float sway=3.1f*Mathf.Sin(clock*1.04f)+.73f*Mathf.Sin(clock*1.77f);
+            for(int i=0;i<parts.Length;i++)
+            {
+                if(i==Tables || (FixedProjection && (i==Furniture || i==Foreground)))continue;
+                if(i==Waitress && service!=null){Tray(time);continue;}
+                bool pool=i==39 || i==58 || (i>=85 && i<=95);
+                if(same && fx==lastEffects && !pool && i!=Lamp && !Player(i) && i!=Scroll && motion.Constant(i))continue;
+                var member=Actor(i);
+                if((cast&member)!=member || (i==Scroll && !letter) || (!fx && (motion.IsLight(i) || i>=50&&i<=57)))
+                {parts[i].Show(false);continue;}
+                if(walk.Active && Player(i))continue;
+                float sample=ActorTime(i,clock,time,counter);
+                var p=motion.At(i,sample);
+                if(pool)Illuminate(i,clock,ref p);
+                if(i==Lamp){p.origin.x+=.07f*sway;p.down.x+=sway;}
+                if(i==58||i==86)p.origin.x+=.8f*sway;
+                Draw(parts[i],p);
+            }
+            for(int i=0;i<batches.Count;i++)batches[i].Flush();
+            lifeReady=true;lastEffects=fx;previousCast=cast;
+        }
+    }
+}

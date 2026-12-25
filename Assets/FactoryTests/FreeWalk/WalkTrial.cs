@@ -136,7 +136,7 @@ namespace Kings.Factory.FreeWalk
             // Ignore small corrections around a 22.5-degree boundary.
             if (Math.Abs(dx)+Math.Abs(dy)<.01f) return;
             double sector=Math.Atan2(dy*1.9,dx)*4/Math.PI;
-            double gap=Math.Abs(sector-(int)Face);
+            double gap=Math.Abs(sector-(int)Face)%8;
             if (Math.Min(gap,8-gap)>.57) Face=(A2Facing)(((int)Math.Round(sector)+8)%8);
         }
 
@@ -167,6 +167,11 @@ namespace Kings.Factory.FreeWalk
                     X=DestinationX;Y=DestinationY;Entering=WalkingTo=false;
                     return;
                 }
+                if(revised && distance<92*Scale)
+                {
+                    // Ease into a planted foot without changing the speed of the step cycle.
+                    speed*=.22f+.78f*(float)Math.Sqrt(distance/(92*Scale));
+                }
                 dx=remaining*speed*dt/distance;
                 dy=depth*speed*dt/distance;
             }
@@ -178,7 +183,7 @@ namespace Kings.Factory.FreeWalk
             Y=Map.ClampY(X,floor+dy);
             // A sloping edge should not turn an eastward walk into a diagonal.
             Orient(X-previous,Y-floor);
-            if (X>=Map.Min) Entering=false;
+            if (!Indoors && X>=Map.Min) Entering=false;
         }
         public void Tick(float dt,float horizontal=0,float vertical=0)
         {
@@ -194,7 +199,18 @@ namespace Kings.Factory.FreeWalk
                     if (!WalkingTo) BeginAction();
                     break;
                 case Phase.Climb:
-                    if (Time>=ClimbTime) Spawn(WalkMap.Room,1800,1595,A2Facing.S);
+                    if (Time>=ClimbTime)
+                    {
+                        if(!revised)Spawn(WalkMap.Room,1800,1595,A2Facing.S);
+                        else
+                        {
+                            // Walk away from the viewer, in line with the street stairs.
+                            // The first stance settles under the fade. Input can steer immediately.
+                            Spawn(WalkMap.Room,1800,1794,A2Facing.N);
+                            Entering=true;
+                            Aim(1800,1550,A2Facing.N);
+                        }
+                    }
                     else Stair(Time/ClimbTime);
                     break;
                 case Phase.Leaving:

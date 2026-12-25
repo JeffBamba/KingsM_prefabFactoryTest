@@ -1,4 +1,6 @@
 using System;
+using Kings.Factory.Actors;
+using System.IO;
 using System.Linq;
 using Kings.Factory.FreeWalk;
 using Kings.B17;
@@ -54,6 +56,14 @@ static class Program
         Walk(trial,ActionId.Door,dt);
         Check(trial.Mode==Phase.Climb,"stairs");
         for(int i=0;i<fps*2;i++) trial.Tick(dt);
+        if(revised)
+        {
+            Check(trial.Indoors && trial.Entering && trial.Face==A2Facing.N && trial.WalkingTo && trial.Y<1794,"walking in");
+            float y=trial.Y;
+            trial.Paused=true;trial.Tick(2);Check(trial.Y==y,"arrival pause");trial.Back();
+            for(int i=0;i<fps*2;i++)trial.Tick(dt);
+            Check(!trial.Entering && trial.Y==1550 && !trial.WalkingTo,"arrival finished");
+        }
         Check(trial.Indoors && trial.Mode==Phase.Free && !trial.Interact(ActionId.Tessa),"indoor spawn");
         Walk(trial,ActionId.Tessa,dt);
         Check(trial.Mode==Phase.Panel && trial.TakeLetter() && !trial.TakeLetter(),"Tessa");
@@ -80,7 +90,7 @@ static class Program
         {
             int previous=trial.Revision;
             Check(trial.Interact(ActionId.Door),"re-enter");
-            for(int i=0;i<fps*2;i++)trial.Tick(dt);
+            for(int i=0;i<fps*4;i++)trial.Tick(dt);
             Check(trial.Indoors && trial.Profile==WalkLighting.Hall && !trial.WalkingTo,"switch to room");
             Walk(trial,ActionId.Street,dt);
             for(int i=0;i<fps*3;i++)trial.Tick(dt);
@@ -110,7 +120,7 @@ static class Program
                 if (indoors)
                 {
                     sim.Interact();
-                    for(int j=0;j<180;j++)sim.Tick(dt);
+                    for(int j=0;j<240;j++)sim.Tick(dt);
                 }
                 Check(sim.Indoors==indoors,"spawn");
                 if (!indoors) for(int j=0;j<51;j++)sim.Tick(dt,0,1);
@@ -256,7 +266,8 @@ static class Program
             GameObject.list.Clear();
             var room=new B17Location();
             var profile=hall?a:b;
-            using var view=new A2View(room,hall,room.transform,atlas,profile,shader);
+            var service=Clip("Vassoio",512,352);
+            using var view=new A2View(room,hall,room.transform,atlas,profile,shader,service,new Texture2D{width=512,height=352});
             var objects=GameObject.list.Where(g=>g.renderer!=null).ToArray();
             var actor=objects.Single(g=>g.name=="A2 · otto viste");
             var floor=objects.Single(g=>g.name=="A2 · ombra");
@@ -288,7 +299,7 @@ static class Program
                 {
                     Check(server.renderer.enabled && server.renderer.sortingOrder<171,"foreground lost");
                     Check((server.renderer.sortingOrder>169)==(y<1600),"waitress depth");
-                    Check(server.filter.sharedMesh.vv.Length==4,"waitress geometry");
+                    Check(server.filter.sharedMesh.vv.Length==28,"waitress geometry");
                 }
                 foreach(var obj in objects)
                 {
@@ -314,12 +325,71 @@ static class Program
         }
     }
 
+    static LifeClip Clip(string name,int w,int h)=>
+        new LifeClip(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,name+".bytes")),w,h);
+    static void Life()
+    {
+        var life=Clip("Vita",2048,928);var tray=Clip("Vassoio",512,352);
+        Check(life.Parts.Length==70 && tray.Parts.Length==7,"cast counts");
+        foreach(var c in new[]{life,tray})
+        for(int i=0;i<c.Parts.Length;i++)
+        {
+            var a=c.Parts[i];
+            for(int j=0;j<=120*30;j++)
+            {
+                var key=c.At(i,j/120f);
+                Check(float.IsFinite(key.X+key.Y+key.R) && key.Alpha>=0 && key.Alpha<=1 &&
+                      Math.Abs(key.Sx)>.004f && key.Sy>.004f,"invalid joint");
+            }
+            if(a.Group==1)Check(a.Once && (c.At(i,30).X>3840 || c.At(i,30).Alpha==0),"reader remains");
+            if(a.Once || a.Frames==0)continue;
+            var first=c.At(i,0);var last=c.At(i,(float)a.Frames/a.Hz-.00001f);
+            if(first.Alpha>.001f || last.Alpha>.001f)
+                Check(Math.Abs(first.X-last.X)<.2f && Math.Abs(first.Y-last.Y)<.2f,"loop pop");
+        }
+        var invalid=File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,"Vita.bytes"));
+        invalid[0]=0;
+        try{new LifeClip(invalid,2048,928);throw new Exception("bad header accepted");}catch(InvalidDataException){}
+        foreach(SourceKind k in Enum.GetValues<SourceKind>())
+        {
+            float lo=2,hi=0;
+            for(int j=0;j<6000;j++)
+            {
+                float v=LightRhythm.Value(k,1095,j/120f);
+                lo=Math.Min(lo,v);hi=Math.Max(hi,v);
+            }
+            Check(lo>.55f && hi<1.46f && (k!=SourceKind.Window || hi-lo<.04f),"light range");
+            Console.WriteLine($"OK · {k} {lo:0.000} to {hi:0.000}");
+        }
+        Console.WriteLine("OK · street 70 + tray 7, 30 seconds at 120 Hz, exit and clip continuity");
+    }
+    static void Shoulders()
+    {
+        foreach(var face in new[]{A2Facing.N,A2Facing.S})
+        {
+            var mesh=new Mesh();
+            var figure=new A2Figure(mesh,true);
+            var stride=new A2Stride();
+            for(int i=0;i<241;i++)
+            {
+                float dy=(face==A2Facing.N?-1:1)*Math.Min(i,192)*460/(120*1.9f);
+                var p=stride.Sample(1920,1650+dy,1,face,1/120f,i/120f);
+                figure.Draw(p);
+                // Sleeve strip midpoints in camera pixels. Leave space on the satchel side.
+                float End(int n)=>(mesh.vv[n].x+mesh.vv[n+1].x)*.5f*B17Stage.Focal/mesh.vv[n].z;
+                float sign=face==A2Facing.N ? 1 : -1;
+                float bag=-sign*End(54),other=sign*End(84);
+                Check(bag>43 && bag<86 && other>12 && other<67,"arm clearance "+face+" "+bag+" "+other);
+            }
+        }
+        Console.WriteLine("OK · sleeve clearance for entry, walk and stop in both depth views");
+    }
     static void Main()
     {
         foreach(int fps in new[]{24,30,60,120,165}) Scenario(fps);
         Directions(false);Directions(true);Gait();Render(false);Render(true);
         foreach(int fps in new[]{24,30,60,120,165}) Scenario(fps,true);
         Directions(false,true);Directions(true,true);
-        Presentation();
+        Presentation();Life();Shoulders();
     }
 }
