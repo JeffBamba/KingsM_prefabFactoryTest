@@ -1,5 +1,7 @@
 # HUD 3.0 → prefab Unity → King's Merchant
 
+**Riferimento di lavoro · B05 ↔ B17, 25 dicembre 2026.** Per le nuove location segui il [§ 6.1 · Personaggi e ambiente](#61-personaggi-e-ambiente). Il designer ha scelto di mantenere per ora la camminata 03 e gli idle 02 del Mercante A2 nella Factory. Il passaggio al gioco resta separato.
+
 **Riferimento approvato · B17, 24 dicembre 2026.** Il designer ha provato in Unity la [versione 1.465][trial] e confermato le quattro ottimizzazioni. Per le prossime location applica le quinte a tutti i personaggi e adatta i parametri al nuovo ambiente. Il merge del gioco su `main` resta una decisione separata.
 
 **Durante la lavorazione** consulta [quinte e occlusioni](#quinte-per-tutti-i-personaggi), [aggiornamento di un dettaglio del Master](#aggiornare-un-dettaglio-del-master), [export Full HD](#71-ottimizzazione-del-prefab-e-consegna-full-hd), [quattro ottimizzazioni](#72-le-quattro-ottimizzazioni-della-1465) e [confronto in Unity](#96-misura-le-prestazioni-prima-di-estendere-il-modello). Registra le scelte nella [scheda di consegna](#10-scheda-da-allegare-a-ogni-location).
@@ -224,7 +226,7 @@ Nella B17 il tempo ambientale si ripete ogni dieci secondi. Anima gli avventori,
 
 ### Movimento di A2 nella Factory
 
-La camminata è una lavorazione della Factory a partire dai ritagli del Master. Il sito v43 resta il riferimento per lo scambio al bancone. La conversione degli asset conserva le 97 tracce. Il prefab costruisce il movimento tra i due posti in fase di esecuzione.
+**B17 dipinta, percorso banco–tavolo.** I tempi seguenti riguardano il prefab originale ricavato dai ritagli del Master. Il sito v43 resta il riferimento per lo scambio al bancone. La conversione conserva le 97 tracce. Per il movimento libero in 3D usa il [§ 6.1](#61-personaggi-e-ambiente).
 
 | Comando da fermo | Fase | Tempo dal comando | Risultato |
 | --- | --- | --- | --- |
@@ -240,6 +242,46 @@ La camminata è una lavorazione della Factory a partire dai ritagli del Master. 
 - Per ispezionare un passo nell’Editor usa le anteprime **To Table** e **To Counter**. Scorri da 0 a 6 s. L’anteprima non modifica lo stato della partita.
 
 **Posti disponibili.** Ci sono quattro avventori dipinti e un posto per A2. Selezionare un altro interlocutore nella HUD cambia il colloquio. Per aggiungere altri posti definisci con il designer un punto di arrivo, un percorso, una posa e le occlusioni per ciascuno.
+
+### 6.1 Personaggi e ambiente
+
+**Scena di riferimento.** Apri `Assets/Scenes/Test_B05_B17.unity` sul ramo `codex/movimento-libero`. Segui il [collaudo B05 ↔ B17][a2-test]. Per riprodurre esattamente il movimento del Mercante usa i [sorgenti FreeWalk della revisione 1daa8c7][a2-code]. In Play verifica la dicitura **Tripo 03**. Con **F2** confronta il rig dipinto nella stessa posizione. **Errore 3D** indica un problema di importazione o di configurazione. Risolvilo prima di valutare il passo.
+
+#### Cosa riusare per A2
+
+Mantieni una sola istanza visibile di A2 e un solo controllo del movimento tra gli ambienti. La location fornisce pavimento, accessi, destinazioni, luci e quinte. Un cambio di interlocutore, pannello o situazione nello stesso ambiente mantiene il prefab e la posa. Per una scena senza movimento libero applica i controlli visivi pertinenti e conserva la regia prevista.
+
+| Componente | Impostazione di riferimento | Controllo in scena |
+| --- | --- | --- |
+| Rig e importazione | `KM_Factory_MercanteA2.fbx`, Generic, un solo scheletro per `walk`, `relax` e `wait`. Conserva `Pipe` e `Pouch`. Usa il materiale assegnato dalla Factory | Valuta la prima posa prima di mostrare A2. Anche entrando dalla porta deve apparire già in passo, senza posa a T o doppioni |
+| Camminata 03 | 4 appoggi in 64 intervalli a 30 fps, 65 campioni compresi gli estremi. Un ciclo dura 2,133 s, un passo 0,533 s. A piena andatura sono **112,5 passi/min** | Prova le otto direzioni, le curve e l’inversione. Il piede in carico resta sullo stesso punto. Bacino e spalle accompagnano il cambio di peso |
+| Idle 02 | Da fermo alterna `relax` di 8 s e `wait` di 16 s sulla posa comune. Mantieni respiro, sguardo, ricerca nella borsa e pipa. La lettura del documento dura 4,8 s ed è un gesto separato | Osserva un ciclo completo. Interrompi durante una boccata e riparti. Sul 3D aggiungi solo il fumo delle due espirazioni, perché pipa e borsa sono già animate nel rig |
+| Transizioni | Ingresso nel passo in 112 ms, uscita in 165 ms. Inizia il movimento all’input e sfuma la posa precedente. Usa la rotazione continua del modello e conserva l’orientamento all’arresto | Verifica partenza da fermo, clic vicino, cambio di direzione, arresto e ripresa. Escludi scatti di testa, accessori sospesi e passi sul posto |
+
+**Sincronizza appoggi e spostamento.** In `WalkTrial` e `TripoMotion` usa lo stesso fattore di scala all’inizio di ogni aggiornamento. Misura il percorso sul pavimento, correggendo la pendenza del corridoio e lo scorcio della profondità. Normalizza le diagonali. A ogni aggiornamento aggiungi alla fase la distanza percorsa divisa per la lunghezza del ciclo alla scala corrente. A fine ciclo conserva la frazione residua. La fase rallenta con l’arrivo e si ferma a distanza nulla.
+
+In questa prova il ciclo percorre 1,476 unità del rig. Con inclinazione di 15° e statura di riferimento di 480 px corrisponde a circa 346,6 px/s sul piano di riferimento. Usa la statura locale per ricavare la velocità. Sui quattro scalini di B05 sincronizza un appoggio per gradino in entrambi i versi. Per altre scale misura il numero e la posizione delle alzate.
+
+**Mescola le pose una sola volta.** In `TripoPlayer` il motore governa lo spostamento con `applyRootMotion = false`. Misura e compensa la traslazione orizzontale residua del ciclo importato, preservando il movimento verticale e laterale del bacino. Campiona le tre clip con un solo `PlayableGraph` manuale. Assegna a `walk` il peso del movimento e ripartisci il peso residuo fra i due idle. Applica poi le correzioni di seduta e presa in `TripoPose`. In pausa congela anche accessori, fumo e tempi secondari.
+
+**Interazioni.** Un clic lontano porta A2 al punto scelto. A distanza utile mostra **Premi E per interagire** e accetta E o il clic vicino. All’arrivo attendi la conferma. Ingresso, seduta e scambio hanno priorità sugli idle. Per un contatto sincronizza mani e oggetto sul tempo dell’azione. In B17 la mano raggiunge la pergamena a 5,3 s dall’inizio dello scambio. Un’interruzione rilascia la posa senza ripetere l’azione al rientro.
+
+#### Cosa calibrare in ogni prefab
+
+1. **Scala e prospettiva.** In `WalkLighting` definisci un `ActorProfile` per pavimento con almeno due coppie ordinate di quota dei piedi e statura nel quadro del Master. Interpola fra i riferimenti. Confronta A2 con un NPC alla stessa profondità e con un elemento fisso. Nel Master 4K di B17 A2 misura 483 px al banco e 565 accanto alla cameriera di circa 539 px. In B05 passa da 321 px sulla soglia a 383 alla base degli scalini. Rileva le misure di ogni nuova location.
+2. **Luce e contrasto.** Prendi come riferimento il Mercante durante lo scambio della pergamena in B17. Confronta volto, bordo del cappello, veste e stivali prima, durante e dopo il gesto. Mantieni lo stesso profilo per tutte le direzioni, per il passo e per gli idle. Imposta ambiente, temperatura, contrasto e sorgenti con posizione, raggio e intensità locali. In `Tripo.shader` il colore e le normali rispondono alla luce calcolata in base alla posizione. Verifica sia la luce calda interna sia la luce esterna.
+3. **Ombra e profondità.** Proietta il contatto sotto ciascuna suola e attenualo al distacco. Usa le articolazioni e la direzione luminosa per l’ombra morbida del corpo. In B05/B17 la genera `ActorShadow`. Ordina gli incroci sulle posizioni a terra, mantenendo l’ordine precedente entro una fascia di tolleranza di 5 px nel test 4K. Controlla in entrambi i versi [quinte, oggetti e ombre](#quinte-per-tutti-i-personaggi), incluso il vassoio. Verifica che la geometria opaca lasci spazio alla figura e agli accessori.
+4. **NPC.** In `Rig/Performance.cs` assegna tempi individuali. Alterna preparazione, gesto deciso, breve tenuta e rilascio. Sincronizza mano, boccale e volto e lega il passo di chi serve alla distanza percorsa. Al tavolo vicino ad A2 sospendi gradualmente il gesto, sfalsa gli sguardi e riprendi dalla fase sospesa. Nel test la presenza minima è 180 ms, i ritardi sono 30–110 e 250–510 ms e l’attenzione dura 1,3–2,9 s. Per ripetere la reazione servono uscita, rientro e almeno 4,8 s dal primo avvio. Lascia attivi gli altri tavoli.
+5. **Luci ed effetti.** In `Rig/LightRhythm.cs` varia una sorgente alla volta con una sequenza ripetibile e indipendente dai fotogrammi. Il test seleziona una fiamma ogni 3,65 s con ritardo variabile. Distingui la risposta di finestra, lanterna, camino e lampadario. Alterna ampiezza e direzione del fumo. All’esterno verifica lo scorrimento dell’acqua, la risposta delle fronde al vento e l’entrata e uscita dei passanti dietro le quinte. Controlla a inquadratura intera che il singolo evento si legga senza far pulsare la stanza.
+
+#### Verifica di una nuova location
+
+- **Fuori da Unity.** Sul ramo della prova esegui `dotnet run -c Release --project Tools/FreeWalk/FreeWalkChecks.csproj` e `blender --background --factory-startup --python-exit-code 1 --python Tools/FreeWalk/check-tripo.py`. I controlli coprono il riferimento B05/B17. Per il nuovo ambiente aggiungi casi specifici per accessi, percorsi, pendenze, incroci, azioni e rientro. Confronta la cadenza a piena andatura a 24, 30, 60, 120 e 165 Hz.
+- **In Play.** Ripeti ingresso, otto direzioni, arresto, idle interrotto, interazione, uscita e rientro. Osserva per almeno 30 s ogni ambiente con luci attive e confronta la stessa posizione con **L**. Usa **R** per ripetere e **Spazio** per esaminare appoggio e presa. Controlla il quadro intero e il dettaglio a 1:1, in 16:9 e ultrawide. Annota posizione, direzione e tempo dal reset per ogni difetto.
+- **Prima della consegna.** Registra separatamente controlli automatici, riscontro del designer, misure CPU/GPU, memoria e build nel [§ 10](#10-scheda-da-allegare-a-ogni-location). Riusa rig, materiali e grafo tra gli ingressi. Verifica che dopo più passaggi resti un solo A2 e che le risorse vengano rilasciate all’uscita dal test. Mantieni `Assets/FactoryTests/FreeWalk/Resources`, comandi e confronto F2 nella Factory. L’integrazione nel gioco richiede una decisione separata.
+
+[a2-test]: https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/codex/movimento-libero/Collaudo_B05_B17.md
+[a2-code]: https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/1daa8c760293789dccd1eca86247d8e1c168548a/Assets/FactoryTests/FreeWalk
 
 ## 7. Collauda in Factory
 
@@ -548,6 +590,9 @@ Copia questa tabella nella documentazione della location e aggiornala a ogni con
 | Sito HUD 3.0 | Pagina approvata, revisione, Master, dimensioni, hash, commenti e scostamenti autorizzati |
 | Ricostruzione | Camera, scala, livelli, parti nascoste, occlusori, limiti del parallasse, luci e dati generati |
 | Comportamento | Idle, capienza, attori disattivabili, ID, azioni, condizioni, segnali, interruzione e posa salvata |
+| A2 e appoggi (§ 6.1) | Revisione del rig, clip, cadenza, distanza per ciclo, transizioni, direzioni, fermata, contatti e prova di rientro |
+| Luce e scala (§ 6.1) | Quote dei piedi e stature di riferimento, confronto con NPC e arredi, sorgenti, profilo, ombre e incroci |
+| Regia locale (§ 6.1) | Tempi dei gesti e delle reazioni, accessori, variazioni di luci ed effetti, punto di osservazione e tempo dal reset |
 | Factory | Base, branch, scena, percorso prefab, assembly, ID e versione pacchetto, controlli, prova del designer e commit approvato |
 | Gioco | Base, branch, commit, cartella embedded, confronto con l’export Full HD e hash dell’albero, configurazione, vista, UI e comandi di dominio |
 | Quinte | Per ciascun incrocio, livelli dietro e davanti, attori, accessori, ombre, ordine dei triangoli e fotogrammi di prova |
