@@ -27,10 +27,10 @@ static class Program
         Check(!trial.Interact(id),"repeat accepted during alignment");
         trial.Tick(dt);
     }
-    static void Scenario(int fps)
+    static void Scenario(int fps,bool revised=false)
     {
         float dt=1f/fps;
-        var trial=new WalkTrial();
+        var trial=new WalkTrial(revised);
         Check(trial.X<0 && !trial.Interact(),"spawn");
         for (int i=0;i<fps*7;i++) trial.Tick(dt);
         Check(trial.Nearby.Id==ActionId.Door && trial.X==1750 && trial.Face==A2Facing.N && !trial.WalkingTo,"intro");
@@ -76,6 +76,18 @@ static class Program
         Check(!trial.Indoors && trial.Mode==Phase.Descend,"return");
         trial.Tick(2);
         Check(trial.Face==A2Facing.S && trial.Nearby.Id==ActionId.Door && trial.Received,"door restore");
+        if(revised) for(int cycle=0;cycle<4;cycle++)
+        {
+            int previous=trial.Revision;
+            Check(trial.Interact(ActionId.Door),"re-enter");
+            for(int i=0;i<fps*2;i++)trial.Tick(dt);
+            Check(trial.Indoors && trial.Profile==WalkLighting.Hall && !trial.WalkingTo,"switch to room");
+            Walk(trial,ActionId.Street,dt);
+            for(int i=0;i<fps*3;i++)trial.Tick(dt);
+            Check(!trial.Indoors && trial.Profile==WalkLighting.Street && trial.Received &&
+                  trial.Revision==previous+2 && trial.Nearby.Id==ActionId.Door &&
+                  trial.Face==A2Facing.S && trial.Fade==0,"repeat visit "+cycle);
+        }
         trial.Reset();
         Check(!trial.Received && trial.Entering,"reset");
         for(int i=0;i<fps*18;i++) trial.Tick(dt,1,-1);
@@ -84,7 +96,7 @@ static class Program
         Check(trial.X==trial.Map.Min && trial.Map.ClampY(trial.X,3000)==trial.Y,"bottom left bound");
         Console.WriteLine("OK "+fps+" Hz · B05 → B17 → B05, eight stops, keyboard, click, pause, bounds");
     }
-    static void Directions(bool indoors)
+    static void Directions(bool indoors,bool revised=false)
     {
         const float dt=1f/60;
         for(int i=0;i<8;i++)
@@ -93,7 +105,7 @@ static class Program
             float dx=(float)Math.Round(Math.Cos(i*Math.PI/4)),dy=(float)Math.Round(Math.Sin(i*Math.PI/4));
             foreach(bool manual in new[]{true,false})
             {
-                var sim=new WalkTrial();
+                var sim=new WalkTrial(revised);
                 for(int j=0;j<420;j++)sim.Tick(dt);
                 if (indoors)
                 {
@@ -208,9 +220,106 @@ static class Program
         }
         Console.WriteLine("OK · "+draws.Length+" batches, 1200 frames "+(interior?"B17":"B05 player"));
     }
+    static void Presentation()
+    {
+        var a=WalkLighting.Hall;
+        var b=WalkLighting.Street;
+        Check(a.HeightAt(1499)==483 && a.HeightAt(1618)==565 && a.HeightAt(1466)==445,"B17 marks");
+        Check(b.HeightAt(1660)==383 && b.HeightAt(1497)==321,"door marks");
+        foreach(var floor in new[]{a,b})
+        {
+            for(int y=1380;y<=2050;y++)
+                Check(floor.HeightAt(y)>=floor.HeightAt(y-1),"scale discontinuity");
+            Check(floor.OtherOrder(1617,1619,floor.PlayerOrder-1)==floor.PlayerOrder-1,"depth jitter");
+            Check(floor.OtherOrder(1617,1619,floor.PlayerOrder+1)==floor.PlayerOrder+1,"depth jitter");
+            Check(floor.OtherOrder(1600,1640,0)>floor.PlayerOrder,"other in front");
+            Check(floor.OtherOrder(1720,1640,0)<floor.PlayerOrder,"player in front");
+        }
+        Check(a.Evaluate(790,1450,0,true).Strength>a.Evaluate(3550,1500,0,true).Strength,"fire falloff");
+        Check(b.Evaluate(1820,1610,0,true).Strength>b.Evaluate(3490,1910,0,true).Strength,"street falloff");
+        Check(a.Evaluate(900,1500,0,false).Strength==0,"lighting off");
+        Check(a.Evaluate(900,1500,0,true).CastX!=a.Evaluate(900,1500,1,true).CastX,"fire pulse");
+        var atlas=new Texture2D{width=A2Atlas.Width,height=A2Atlas.TavernHeight};
+        var shader=new Shader();
+        Check(A2View.Valid(atlas,true) && !A2View.Valid(atlas),"mixed atlas");
+        GameObject.list.Clear();
+        var parent=new GameObject("Third floor").transform;
+        using(var free=new A2View(parent,atlas,new Kings.Factory.Actors.ActorProfile(
+            new[]{new Kings.Factory.Actors.ActorProfile.Mark(900,240),new Kings.Factory.Actors.ActorProfile.Mark(1500,420)},
+            Array.Empty<Kings.Factory.Actors.ActorProfile.Lamp>(),27,1,0,1,.4f,.3f,.2f),shader))
+        {
+            free.Draw(1000,1200,1,A2Facing.S,.016f,1,-1,0,false,true);
+            Check(MaterialMock.Foot.z==330 && GameObject.list.Any(g=>g.renderer?.sortingOrder==27),"custom prefab");
+        }
+        foreach(bool hall in new[]{false,true})
+        {
+            GameObject.list.Clear();
+            var room=new B17Location();
+            var profile=hall?a:b;
+            using var view=new A2View(room,hall,room.transform,atlas,profile,shader);
+            var objects=GameObject.list.Where(g=>g.renderer!=null).ToArray();
+            var actor=objects.Single(g=>g.name=="A2 · otto viste");
+            var floor=objects.Single(g=>g.name=="A2 · ombra");
+            var server=objects.SingleOrDefault(g=>g.name.StartsWith("Cameriera ·"));
+            Check(objects.Length==(hall ? 12 : 2),"revised renderer count");
+            var skins=new System.Collections.Generic.HashSet<float>();
+            for(int j=0;j<1200;j++)
+            {
+                float t=j/60f;
+                bool letter=hall && j>=500 && j<850;
+                bool seat=hall && j>=900 && j<1020;
+                bool talk=hall && (j==499 || j==850);
+                bool special=letter || seat || talk;
+                float y=seat?1466:special?1499:hall?(j%160<80?1550:1700):1800;
+                float x=seat?899:special?2590:1750;
+                var dir=(A2Facing)(j/18%8);
+                view.Draw(x,y,1,dir,1f/60,t,letter?(j-500)/60f:-1,seat?(j-900)/120f:0,seat,true,talk);
+                Check(actor.renderer.enabled!=special && floor.renderer.enabled,"single actor and shadow");
+                Check(floor.renderer.sharedMaterial.mainTexture==(special?room.atlas:atlas),"caster source");
+                Check(floor.renderer.sortingOrder<actor.renderer.sortingOrder,"shadow order");
+                if(!special)
+                {
+                    var tex=actor.filter.sharedMesh.tex[56];
+                    skins.Add(tex.x+tex.y*10);
+                    Check(Math.Abs(MaterialMock.Foot.z-profile.HeightAt(y))<.001f,"renderer height");
+                    Check(MaterialMock.Foot.x==x && MaterialMock.Foot.y==y,"light position");
+                }
+                if(hall)
+                {
+                    Check(server.renderer.enabled && server.renderer.sortingOrder<171,"foreground lost");
+                    Check((server.renderer.sortingOrder>169)==(y<1600),"waitress depth");
+                    Check(server.filter.sharedMesh.vv.Length==4,"waitress geometry");
+                }
+                foreach(var obj in objects)
+                {
+                    if(!obj.renderer.enabled) continue;
+                    var m=obj.filter.sharedMesh;
+                    for(int i=0;i<m.ids.Length;i++)
+                    {
+                        int start=i-i%3;
+                        // Hidden tracks in native batches are degenerate triangles.
+                        if (m.ids[start]==m.ids[start+1] && m.ids[start+1]==m.ids[start+2])continue;
+                        int id=m.ids[i];
+                        var v=m.vv[id];
+                        if(!(v.z>0 && float.IsFinite(v.x+v.y+v.z)))
+                            throw new Exception($"caster vertex {obj.name} frame {j} id {id}");
+                        if(obj.renderer.sortingOrder==0)continue;
+                        var uv=m.tex[id];
+                        Check(uv.x>=0 && uv.x<=1 && uv.y>=0 && uv.y<=1,"caster UV");
+                    }
+                }
+            }
+            Check(skins.Count==8,"eight revised poses");
+            Console.WriteLine("OK · "+objects.Length+" renderers, 1200 revised frames "+(hall?"B17":"B05 player"));
+        }
+    }
+
     static void Main()
     {
         foreach(int fps in new[]{24,30,60,120,165}) Scenario(fps);
         Directions(false);Directions(true);Gait();Render(false);Render(true);
+        foreach(int fps in new[]{24,30,60,120,165}) Scenario(fps,true);
+        Directions(false,true);Directions(true,true);
+        Presentation();
     }
 }

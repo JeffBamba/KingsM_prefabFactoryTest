@@ -1,4 +1,5 @@
 using Kings.B17;
+using Kings.Factory.Actors;
 using System;
 
 namespace Kings.Factory.FreeWalk
@@ -36,7 +37,10 @@ namespace Kings.Factory.FreeWalk
                                              Mode==Phase.Leaving ? Unit(Time/.34f) : 0);
         static float Unit(float v) => WalkMap.Clamp(v,0,1);
         static float Smooth(float v) { v=Unit(v);return v*v*(3-2*v); }
-        public WalkTrial() { Reset(); }
+        readonly bool revised;
+        public ActorProfile Profile => !revised ? null : Indoors ? WalkLighting.Hall : WalkLighting.Street;
+        public float Scale => Profile==null ? Map.ScaleAt(Y) : Profile.HeightAt(Y)/480;
+        public WalkTrial(bool newCostume=false) { revised=newCostume; Reset(); }
         public void Reset()
         {
             Paused=Received=false;
@@ -138,7 +142,7 @@ namespace Kings.Factory.FreeWalk
 
         void Move(float dt,float horizontal,float vertical)
         {
-            float speed=460*Map.ScaleAt(Y);
+            float speed=460*Scale;
             bool manual=horizontal!=0 || vertical!=0;
             float dx=0,dy=0;
             if (manual && X>=Map.Min)

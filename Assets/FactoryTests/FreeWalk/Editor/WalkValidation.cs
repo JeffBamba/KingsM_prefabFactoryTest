@@ -19,12 +19,14 @@ namespace Kings.Factory.FreeWalk.Editor
         public static void Verify()
         {
             var scene=SceneManager.GetActiveScene();
-            Check(scene.path=="Assets/Scenes/Test_Movimento.unity","Apri Test_Movimento.");
+            bool linked=scene.path=="Assets/Scenes/Test_B05_B17.unity";
+            Check(linked || scene.path=="Assets/Scenes/Test_Movimento.unity","Apri Test_B05_B17 o Test_Movimento.");
             var roots=scene.GetRootGameObjects();
             T Only<T>() where T:Component =>
                 roots.SelectMany(g=>g.GetComponentsInChildren<T>(true)).Single();
             var host=Only<WalkDirector>();
-            Check(A2View.Valid(host.directions),"Atlante del Mercante A2.");
+            Check(host.revised==linked && (!linked || host.actorShader && host.actorShader.isSupported),"Shader del personaggio.");
+            Check(A2View.Valid(host.directions,linked),"Atlante del Mercante A2.");
             Check(Only<Camera>()==host.eye && Only<B05Location>()==host.street &&
                   Only<B17Location>()==host.room,"Riferimenti della prova.");
             Check(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(host.street)=="Assets/B05/Prefabs/B05_Facciata.prefab" &&
@@ -43,8 +45,8 @@ namespace Kings.Factory.FreeWalk.Editor
                 Check(host.Ready && host.street.gameObject.activeSelf!=host.room.gameObject.activeSelf &&
                       host.room.gameObject.activeSelf==host.Inside,"Visibilità delle location.");
                 int actors=host.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled);
-                Check(actors==(host.Inside ? 0 : 1),"Disegno esterno di A2.");
-                if(host.Inside) Check(host.room.GetComponentsInChildren<MeshRenderer>().Length==10,
+                Check(actors==(host.Inside ? 0 : linked ? 2 : 1),"Disegno esterno di A2.");
+                if(host.Inside) Check(host.room.GetComponentsInChildren<MeshRenderer>().Length==(linked ? 12 : 10),
                                       "Gruppi della sala.");
             }
             Debug.Log("Movimento libero · due prefab, un controller, otto direzioni, otto punti raggiungibili.");

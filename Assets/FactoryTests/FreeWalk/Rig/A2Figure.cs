@@ -1,4 +1,5 @@
 using System;
+using Kings.Factory.Actors;
 using UnityEngine;
 using static Kings.B17.A2Atlas;
 
@@ -10,9 +11,9 @@ namespace Kings.B17
         {
             public readonly float U,V,W,H,Left,Top,Right,Bottom,X,Y,Rest;
             public Cut(float u,float v,float width,float height,float l,float t,float r,float b,
-                       float x=0,float y=0,float rest=0)
+                       float x=0,float y=0,float rest=0,float page=Height)
             {
-                U=u/Width; V=1-v/Height; W=width/Width; H=height/Height;
+                U=u/Width; V=1-v/page; W=width/Width; H=height/page;
                 Left=l;Top=t;Right=r;Bottom=b;X=x;Y=y;Rest=rest;
             }
         }
@@ -45,13 +46,14 @@ namespace Kings.B17
         Skin skin;
         A2Stride.Pose pose;
         float depth,scale,shift,lean;
-        public A2Figure(Mesh target){mesh=target;}
+        readonly bool revised;
+        public A2Figure(Mesh target,bool tavernCostume=false){mesh=target;revised=tavernCostume;}
 
         public void Draw(A2Stride.Pose sample)
         {
             turn=first || pose.Heading!=sample.Heading;
             pose=sample;
-            skin=Skins[(int)pose.Heading];
+            skin=(revised ? Tavern : Skins)[(int)pose.Heading];
             depth=6.27f/pose.Scale;
             scale=Unit*pose.Scale;
             shift=pose.Depth*pose.Sway*.55f+pose.Breath*.95f;
@@ -70,10 +72,32 @@ namespace Kings.B17
             if (first)
             {
                 mesh.colors32=colors;
-                mesh.triangles=indices;
+                // The new pass draws all contact shadows below the depth-sorted actors.
+                if (revised)
+                {
+                    var body=new int[indices.Length-18];
+                    Array.Copy(indices,18,body,0,body.Length);
+                    mesh.triangles=body;
+                }
+                else mesh.triangles=indices;
                 first=false;
             }
             mesh.RecalculateBounds();
+        }
+
+        public void Project(ActorShadow floor)
+        {
+            floor.Contact(pose.X,pose.Y-3*scale,79*scale,16*scale,.36f,depth);
+            BootContact(floor,skin.FarBoot,pose.Far,false);
+            BootContact(floor,skin.NearBoot,pose.Near,true);
+            floor.Cast(vertices,uv,12,vertices.Length-12,indices,18,-1,12);
+        }
+        void BootContact(ActorShadow floor,Cut cut,A2Stride.Step boot,bool near)
+        {
+            var p=Contact(cut,boot,near);
+            float size=scale*(1-.018f*boot.Lift);
+            floor.Contact(pose.X+(p.x+pose.Side*10)*scale,pose.Y+(p.y-1)*scale,
+                          39*size,9*size,.76f/(1+.08f*boot.Lift),depth);
         }
 
         // All lengths up to here are in blueprint units. Both locations use

@@ -13,9 +13,12 @@ namespace Kings.Factory.FreeWalk
         public B05Location street;
         public B17Location room;
         public Texture2D directions;
+        public bool revised;
+        public Shader actorShader;
 
         WalkTrial trial;
         A2View view;
+        MeshRenderer jamb;
         WalkOverlay overlay;
         int revision;
         bool guide,hud=true,lights=true;
@@ -27,12 +30,12 @@ namespace Kings.Factory.FreeWalk
 
         void OnEnable()
         {
-            if (!eye || !room || !street || !street.Ready || !A2View.Valid(directions))
+            if (!eye || !room || !street || !street.Ready || !A2View.Valid(directions,revised) || (revised && !actorShader))
             {
-                Debug.LogError("Test_Movimento · Controlla la camera, i due prefab e l’atlante di A2.",this);
+                Debug.LogError("Controlla la camera, i prefab, lo shader e l’atlante di A2.",this);
                 enabled=false;return;
             }
-            trial=new WalkTrial();
+            trial=new WalkTrial(revised);
             overlay=new WalkOverlay();
             revision=0;clock=0;helpUntil=8;
             // Keep the original camera and gate. The outdoor rig uses B17 eye coordinates.
@@ -53,6 +56,7 @@ namespace Kings.Factory.FreeWalk
         void Bind()
         {
             view?.Dispose();view=null;
+            jamb=null;
             bool inside=trial.Indoors;
             street.gameObject.SetActive(!inside);
             room.gameObject.SetActive(inside);
@@ -60,11 +64,13 @@ namespace Kings.Factory.FreeWalk
             street.Playback.RestorePose(false);
             if (inside) room.PoseCamera(eye);
             else eye.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
-            view=new A2View(room,inside,transform,directions);
+            view=new A2View(room,inside,transform,directions,trial.Profile,actorShader);
             revision=trial.Revision;
         }
         void OnDisable()
         {
+            if (jamb) jamb.enabled=false;
+            jamb=null;
             view?.Dispose();view=null;
             overlay?.Dispose();overlay=null;
         }
@@ -175,10 +181,23 @@ namespace Kings.Factory.FreeWalk
             street.Lighting=lights;
             if (dt==0 && !redraw) return;
             bool seated=trial.Mode==Phase.Sit || trial.Mode==Phase.Seated || trial.Mode==Phase.Rise;
-            float size=trial.Map.ScaleAt(trial.Y);
+            float size=trial.Scale;
             if (seated) size=1;
             view.Draw(trial.X,trial.Y,size,trial.Face,dt,clock,
-                trial.Mode==Phase.Letter ? trial.Time : -1,trial.Seat,seated,lights);
+                trial.Mode==Phase.Letter ? trial.Time : -1,trial.Seat,seated,lights,
+                revised && trial.Mode==Phase.Panel && trial.Selected.Id==ActionId.Tessa);
+        }
+
+        void LateUpdate()
+        {
+            // B05 normally ties the door frame to its built-in actor. Reuse that
+            // same foreground strip for this player on the two upper steps only.
+            if (!revised || !Ready || Inside) return;
+            bool crossing=trial.Y<1580 && (trial.Mode==Phase.Climb || trial.Mode==Phase.Descend);
+            if (crossing && !jamb)
+                foreach (var piece in street.front.GetComponentsInChildren<MeshRenderer>())
+                    if (piece.sortingOrder==60) {jamb=piece;break;}
+            if (jamb && jamb.enabled!=crossing) jamb.enabled=crossing;
         }
 
         void OnGUI()

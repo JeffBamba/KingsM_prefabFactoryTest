@@ -1,4 +1,5 @@
 using System;
+using Kings.Factory.Actors;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -9,7 +10,7 @@ namespace Kings.B17
     internal sealed partial class B17Stage
     {
         internal MeshRenderer BuildPlayer(B17Location donor,Transform root,bool inside,
-                                         Texture2D texture,out Mesh mesh)
+                                         Texture2D texture,out Mesh mesh,ActorProfile profile,Shader shader)
         {
             if (inside)
             {
@@ -33,12 +34,63 @@ namespace Kings.B17
                 front.RecalculateBounds();
                 table.Show(false);
             }
-            var material=Own(new Material(donor.layers){mainTexture=texture,name="A2 · otto viste"});
-            material.SetInt("_Destination",(int)BlendMode.OneMinusSrcAlpha);
-            var actor=BuildMesh("A2 · otto viste",root,material,inside ? TableOrder-1 : 45);
+            if (inside && profile!=null)
+            {
+                // Remove the native waitress quad from its shared alpha run. Keep its
+                // original animation, atlas, shadow track and transform in Present.
+                var old=parts[Waitress];
+                old.Show(false);
+                var card=BuildMesh("Cameriera · profondità",root,old.material,profile.PlayerOrder+1);
+                card.mesh.MarkDynamic();
+                card.mesh.vertices=new Vector3[4];
+                card.mesh.triangles=Triangles;
+                parts[Waitress]=card;
+            }
+            var material=Own(new Material(profile!=null ? shader : donor.layers)
+                             {mainTexture=texture,name="A2 · otto viste"});
+            if(profile==null)material.SetInt("_Destination",(int)BlendMode.OneMinusSrcAlpha);
+            var actor=BuildMesh("A2 · otto viste",root,material,profile?.PlayerOrder ?? (inside ? TableOrder-1 : 45));
             mesh=actor.mesh;
             mesh.MarkDynamic();
             return actor.renderer;
+        }
+
+        internal ActorShadow BuildShadow(Transform root,Shader shader,ActorProfile profile,bool inside)
+        {
+            var ink=Own(new Material(shader){name="A2 · ombra sul pavimento"});
+            // In B17 the native exchange is still drawn in the alpha batch beginning
+            // with the far arm and track 59. Keep its shadow underneath this batch as well.
+            var floor=BuildMesh("A2 · ombra",root,ink,inside ? 114 : profile.PlayerOrder-2);
+            return new ActorShadow(floor.mesh,ink,Focal,EyeHeight,1080);
+        }
+
+        internal void SortServer(ActorProfile profile,float playerY,float clock)
+        {
+            var contact=motion.At(WaitressShadow,clock);
+            var server=parts[Waitress].renderer;
+            server.sortingOrder=profile.OtherOrder(playerY,contact.origin.y+contact.down.y*.5f,
+                                                   server.sortingOrder);
+        }
+
+        internal void CastAction(ActorShadow floor,B17Walk pose)
+        {
+            void CastPart(Part p,int count=4) =>
+                floor.Cast(p.batch.vertices,p.batch.uv,p.firstVertex,count,p.indices);
+            if(pose.Active)
+            {
+                // The native seat rig already has two animated boot contacts.
+                CastPart(legs,joints.Length);
+                foreach(var arm in farArm)CastPart(arm);
+            }
+            else
+            {
+                floor.Contact(2590,1498,112,22,.35f,6.27f);
+                floor.Contact(2547,1489,53,12,.73f,6.27f);
+                floor.Contact(2619,1499,53,12,.73f,6.27f);
+            }
+            CastPart(parts[ActorBody]);
+            CastPart(parts[ActorHead]);
+            for(int i=FirstArm;i<=LastArm;i++)CastPart(parts[i]);
         }
     }
 
@@ -49,38 +101,64 @@ namespace Kings.B17
         readonly A2Figure figure;
         readonly MeshRenderer actor;
         readonly bool interior;
+        readonly ActorProfile profile;
+        readonly ActorShadow projected;
+        readonly Texture2D walking,authored;
 
-        public static bool Valid(Texture2D atlas) =>
-            atlas && atlas.width==A2Atlas.Width && atlas.height==A2Atlas.Height;
+        public static bool Valid(Texture2D atlas,bool costume=false) =>
+            atlas && atlas.width==A2Atlas.Width && atlas.height==(costume ? A2Atlas.TavernHeight : A2Atlas.Height);
 
-        public A2View(B17Location donor,bool indoors,Transform streetRoot,Texture2D atlas)
+        // Independent entry point for a new floor with its own prefab, no B17 donor.
+        // Supply a parent aligned with the 3840 x 2160 art gate and a calibrated profile.
+        public A2View(Transform parent,Texture2D atlas,ActorProfile look,Shader shader) :
+            this(null,false,parent,atlas,look ?? throw new ArgumentNullException(nameof(look)),shader) {}
+
+        public A2View(B17Location donor,bool indoors,Transform streetRoot,Texture2D atlas,
+                      ActorProfile look=null,Shader shader=null)
         {
-            if (!Valid(atlas)) throw new ArgumentException("Atlante A2 assente o ridimensionato.");
+            if (!Valid(atlas,look!=null)) throw new ArgumentException("Atlante A2 assente o ridimensionato.");
+            if (look!=null && !shader) throw new ArgumentException("Shader A2 assente.");
             interior=indoors;
+            profile=look;
+            walking=atlas;
+            authored=indoors ? donor.atlas : null;
+            var root=indoors ? donor.transform : streetRoot;
             try
             {
-                actor=stage.BuildPlayer(donor,indoors ? donor.transform : streetRoot,indoors,atlas,out var mesh);
-                figure=new A2Figure(mesh);
+                actor=stage.BuildPlayer(donor,root,indoors,atlas,out var mesh,profile,shader);
+                figure=new A2Figure(mesh,profile!=null);
+                if(profile!=null)projected=stage.BuildShadow(root,shader,profile,indoors);
             }
             catch {Dispose();throw;}
         }
 
         public void Draw(float x,float y,float scale,A2Facing face,float dt,float clock,
-                         float letter,float seat,bool seated,bool effects)
+                         float letter,float seat,bool seated,bool effects,bool atCounter=false)
         {
             bool exchange=letter>=0;
-            bool special=interior && (exchange || seated);
+            bool special=interior && (exchange || seated || atCounter);
             actor.enabled=!special;
-            if (special) gait.Reset();
-            else figure.Draw(gait.Sample(x,y,scale,face,dt,clock));
-            if (!interior) return;
-
             float loop=clock%B17Playback.LoopSeconds;
             B17Walk pose=seated ?
                 B17Walk.Sample((B17Walk.WalkSeconds+B17Walk.SitSeconds*seat)/B17Walk.Duration,0) :
                 default;
-            stage.Present(loop,exchange ? letter : B17Playback.RestTime(loop),exchange,pose,
-                          0,effects ? 1 : 0,effects,special ? B17Cast.All : B17Cast.All & ~B17Cast.Merchant);
+            if (profile!=null)scale=profile.HeightAt(y)/480;
+            if (special) gait.Reset();
+            else figure.Draw(gait.Sample(x,y,scale,face,dt,clock));
+            if (interior)
+                stage.Present(loop,exchange ? letter : B17Playback.RestTime(loop),exchange,pose,
+                              0,effects ? 1 : 0,effects,special ? B17Cast.All : B17Cast.All & ~B17Cast.Merchant);
+            if (profile==null)return;
+            if(interior)stage.SortServer(profile,y,loop);
+            var light=profile.Evaluate(x,y,clock,effects);
+            projected.Begin(special ? authored : walking,light,y,480*scale);
+            if(special)stage.CastAction(projected,pose);
+            else
+            {
+                ActorProfile.Apply(actor.sharedMaterial,light,x,y,480*scale);
+                figure.Project(projected);
+            }
+            projected.Commit();
         }
         public void Dispose() => stage.Dispose();
     }
