@@ -26,7 +26,7 @@ namespace Kings.B17
                 Array.Copy(table.batch.vertices,table.firstVertex,positions,0,count);
                 Array.Copy(table.batch.uv,table.firstVertex,coords,0,count);
                 Array.Copy(table.batch.colors,table.firstVertex,colors,0,count);
-                var front=BuildMesh("Tavolo e sedie",root,table.material,TableOrder).mesh;
+                var front=BuildMesh("Tavolo e sedie",root,table.material,table.order).mesh;
                 front.vertices=positions;
                 front.uv=coords;
                 front.colors32=colors;
@@ -68,14 +68,17 @@ namespace Kings.B17
         {
             var contact=motion.At(WaitressShadow,clock);
             var server=parts[Waitress].renderer;
-            server.sortingOrder=profile.OtherOrder(playerY,contact.origin.y+contact.down.y*.5f,
+            float y=contact.origin.y+contact.down.y*.5f;
+            if(layout?[Waitress]!=null)y=ServiceFoot(ServiceClock(clock)).y;
+            server.sortingOrder=profile.OtherOrder(playerY,y,
                                                    server.sortingOrder);
         }
 
         internal Vector2 Receiver(float seconds)
         {
             var palm=motion.At(LastArm,seconds);
-            return palm.origin+(palm.across+palm.down)*.5f;
+            Vector2 target=palm.origin+(palm.across+palm.down)*.5f;
+            return layout?.Point(LastArm,target.x,target.y) ?? target;
         }
 
         internal void CastAction(ActorShadow floor,B17Walk pose)
@@ -129,7 +132,7 @@ namespace Kings.B17
             this(null,false,parent,atlas,look ?? throw new ArgumentNullException(nameof(look)),shader) {}
 
         public A2View(B17Location donor,bool indoors,Transform streetRoot,Texture2D atlas,
-                      ActorProfile look=null,Shader shader=null,LifeClip service=null,Texture2D serverArt=null,Performance scene=null)
+                      ActorProfile look=null,Shader shader=null,LifeClip service=null,Texture2D serverArt=null,Performance scene=null,LayerPlan layout=null,Shader gazeShader=null)
         {
             if (!Valid(atlas,look!=null)) throw new ArgumentException("Atlante A2 assente o ridimensionato.");
             if (look!=null && !shader) throw new ArgumentException("Shader A2 assente.");
@@ -142,9 +145,11 @@ namespace Kings.B17
             var root=indoors ? donor.transform : streetRoot;
             try
             {
+                stage.layout=layout;
+                stage.HidePreview=layout!=null;
                 actor=stage.BuildPlayer(donor,root,indoors,atlas,out var mesh,profile,shader);
                 figure=new A2Figure(mesh,profile!=null);
-                if(scene!=null)stage.PrepareGaze(root,donor.layers,atlas,scene);
+                if(scene!=null)stage.PrepareGaze(root,gazeShader?gazeShader:donor.layers,atlas,scene);
                 if(indoors && look!=null && service!=null)stage.Service(donor,service,serverArt);
                 if(profile!=null)projected=stage.BuildShadow(root,shader,profile,indoors);
             }

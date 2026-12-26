@@ -159,6 +159,7 @@ namespace Kings.Factory.FreeWalk
         // and cast a soft articulated shadow without a second skinned draw.
         public void Project(ActorShadow shadow,ActorProfile.Sample light)
         {
+            if(look!=null && look.hidden)return;
             var basePoint=Pixel(mount.position);
             ActorProfile.Apply(cloth,light,basePoint.x,basePoint.y,size);
             float slope=Mathf.Sin(Pitch*Mathf.Deg2Rad);
@@ -174,11 +175,11 @@ namespace Kings.Factory.FreeWalk
                 var toe=Local(limb.toe);
                 float rise=Mathf.Max(0,Mathf.Min(ankle.y-.075f,toe.y-.024f));
                 var sole=Vector3.Lerp(ankle,toe,.48f);sole.y=0;
-                Shade(sole,.092f,.025f,.78f/(1+38*rise));
+                Shade(sole,.092f,.025f,.78f*light.ShadowScale/(1+38*rise));
                 Shade(Local(limb.knee),.105f,.041f,light.Opacity*.64f);
             }
             Boot(left);Boot(right);
-            Shade(Vector3.zero,.232f,.047f,.29f);
+            Shade(Vector3.zero,.232f,.047f,.29f*light.ShadowScale);
             var pelvis=Local(hips);
             Shade(pelvis*.69f,.175f,.056f,light.Opacity*.81f);
             Shade(pelvis,.19f,.065f,light.Opacity*.74f);

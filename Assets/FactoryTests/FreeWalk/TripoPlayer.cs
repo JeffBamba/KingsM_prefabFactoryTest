@@ -148,9 +148,21 @@ namespace Kings.Factory.FreeWalk
             graph.Evaluate(0);
         }
 
+        LayerEdit look;
+        internal void Dress(LayerEdit edit,Shader shader,Texture2D texture,Texture2D normal)
+        {
+            look=edit;
+            cloth.shader=edit?.material ? edit.material.shader:shader;
+            if(edit?.material)cloth.CopyPropertiesFromMaterial(edit.material);
+            cloth.mainTexture=edit?.texture ? edit.texture:edit?.material ? edit.material.mainTexture:texture;
+            cloth.SetTexture("_NormalMap",normal);
+            cloth.SetFloat("_Depth",Depth);
+        }
+
         public void Draw(WalkTrial trial,A2View view,Performance.Gesture idle,float dt,bool visible)
         {
             motion.Step(trial,idle,dt);
+            visible&=look==null || !look.hidden;
             skin.enabled=visible;
             if(!visible)return;
             skin.sortingOrder=trial.Profile.PlayerOrder;
@@ -158,6 +170,12 @@ namespace Kings.Factory.FreeWalk
             // the same 3840 x 2160 gate and never depend on the screen aspect.
             mount.localPosition=new Vector3((trial.X-1920)*Depth/Focal,(1080-trial.Y)*Depth/Focal,Depth);
             size=trial.Profile.HeightAt(trial.Y)*TripoMotion.UnitScale;
+            if(look!=null)
+            {
+                var point=look.Map(trial.X,trial.Y);
+                mount.localPosition=new Vector3((point.x-1920)*Depth/Focal,(1080-point.y)*Depth/Focal,Depth);
+                size*=Mathf.Sqrt(look.xy*look.xy+look.yy*look.yy);
+            }
             mount.localScale=Vector3.one*(size*Depth/Focal);
             heading.localRotation=Quaternion.Euler(0,motion.Yaw,0);
             Restore();

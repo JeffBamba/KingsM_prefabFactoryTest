@@ -1,0 +1,383 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1717000000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1717000001}
+  - component: {fileID: 1717000002}
+  - component: {fileID: 1717000003}
+  m_Layer: 0
+  m_Name: "B17_Runtime"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1717000001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1717000000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1717000002
+MonoBehaviour:
+  m_ObjectHideFlags: 2
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1717000000}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a071f9b34ba7c3f0615574234f761846, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  architecture: {fileID: 1717000001}
+  projector: {fileID: 4800000, guid: 5c06ada68ed1da6b013e44c89f458401, type: 3}
+  layers: {fileID: 4800000, guid: 0d382a249bc247ef27ed708831a23a22, type: 3}
+  room: {fileID: 2800000, guid: 3238e9b44c3252469b313a1fde5bb53f, type: 3}
+  atlas: {fileID: 2800000, guid: b52cd60adc2cc87db112e1bb0fea82f8, type: 3}
+  foreground: {fileID: 0}
+  geometry: {fileID: 4900000, guid: 1f926b5b0b88803da44d806f12682759, type: 3}
+  animationData: {fileID: 4900000, guid: ffdb8247a227bab3ada4502d1625bdfb, type: 3}
+  anchors:
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  - {fileID: 1717000001}
+  Cast: 511
+  Parallax: 0
+  Smoke: 1
+  Lights: 1
+  Brightness: 1
+  Preview: 0
+  PreviewTime: 5.3
+--- !u!114 &1717000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1717000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ded0ad923209d74a2ee0a7e6b6f72cb1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  id: B17
+  hall: 1
+  runtime: 1
+  frame: {fileID: 0}
+  guida: []
+  baked:
+    floor:
+    - x: 770
+      back: 1430
+      front: 1490
+    - x: 899
+      back: 1420
+      front: 1530
+    - x: 1210
+      back: 1430
+      front: 1565
+    - x: 1420
+      back: 1405
+      front: 1710
+    - x: 1850
+      back: 1400
+      front: 1810
+    - x: 2160
+      back: 1440
+      front: 1760
+    - x: 2280
+      back: 1490
+      front: 1720
+    - x: 2470
+      back: 1450
+      front: 1710
+    - x: 2590
+      back: 1440
+      front: 1695
+    - x: 2820
+      back: 1480
+      front: 1680
+    - x: 3170
+      back: 1510
+      front: 1660
+    - x: 3510
+      back: 1450
+      front: 1590
+    - x: 3640
+      back: 1440
+      front: 1550
+    stops:
+    - action: 4
+      label: "Parla con Tessa"
+      x: 2590
+      y: 1499
+      r: 268
+      mx: 2890
+      my: 1115
+      w: 365
+      h: 376
+      face: 7
+    - action: 5
+      label: "Siediti al tavolo"
+      x: 899
+      y: 1466
+      r: 142
+      mx: 957
+      my: 1414
+      w: 700
+      h: 245
+      face: 0
+    - action: 6
+      label: "Ascolta il menestrello"
+      x: 775
+      y: 1450
+      r: 110
+      mx: 660
+      my: 1210
+      w: 280
+      h: 300
+      face: 5
+    - action: 7
+      label: "Retrobottega"
+      x: 3520
+      y: 1492
+      r: 216
+      mx: 3605
+      my: 1130
+      w: 350
+      h: 600
+      face: 7
+    - action: 8
+      label: "Torna alla facciata"
+      x: 1800
+      y: 1770
+      r: 215
+      mx: 1800
+      my: 1880
+      w: 430
+      h: 185
+      face: 2
+    lamps:
+    - x: 361
+      y: 1221
+      r: 1410
+      power: 1.58
+      kind: 1
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    - x: 770
+      y: 1228
+      r: 490
+      power: 0.38
+      kind: 2
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    - x: 1722
+      y: 484
+      r: 1200
+      power: 0.65
+      kind: 3
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    - x: 851
+      y: 844
+      r: 520
+      power: 0.3
+      kind: 2
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    - x: 1296
+      y: 922
+      r: 500
+      power: 0.32
+      kind: 2
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    - x: 1462
+      y: 1098
+      r: 390
+      power: 0.26
+      kind: 2
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    - x: 2047
+      y: 1098
+      r: 520
+      power: 0.48
+      kind: 2
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    - x: 2420
+      y: 1108
+      r: 480
+      power: 0.4
+      kind: 2
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    - x: 2524
+      y: 812
+      r: 590
+      power: 0.42
+      kind: 2
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    - x: 3077
+      y: 1111
+      r: 530
+      power: 0.43
+      kind: 2
+      red: 1
+      green: 1
+      blue: 1
+      speed: 1
+      phase: 0
+    layers: []
+  requiredSlots:
+  figure: {fileID: 2800000, guid: a4c6a95fa182df3dc263705f5fa61a11, type: 3}
+  atlanteVita: {fileID: 2800000, guid: 9b800f3c6419a235ec6d3a5563277a4d, type: 3}
+  vita: {fileID: 4900000, guid: 8d8e7a9a745764535dac03e379598a2b, type: 3}
+  figuraShader: {fileID: 4800000, guid: 3b7ddf44e18315d82ed56058fd81eadc, type: 3}
+  sguardi: {fileID: 4800000, guid: 0d382a249bc247ef27ed708831a23a22, type: 3}
+  proiettore: {fileID: 4800000, guid: ca003c52d79f4e22f1e43400e7cc8b03, type: 3}
+  ambiente: 1
+  ombra: 1
+  lunghezzaOmbra: 1
+  scalaA2: 1
+  tempoAnteprima: 3

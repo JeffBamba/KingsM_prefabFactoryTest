@@ -19,6 +19,7 @@ namespace Kings.B17
             public float crop;
 
             public int order;
+            public bool separate=false;
             public Material material;
             public int[] indices;
             public Vector3[] initial;
@@ -180,7 +181,7 @@ namespace Kings.B17
             {
                 Part part = layersToPack[i];
                 int end = i+1;
-                while (end < layersToPack.Count && layersToPack[end].material == part.material) end++;
+                while (!part.separate && end < layersToPack.Count && !layersToPack[end].separate && layersToPack[end].material == part.material) end++;
                 var target = BuildMesh("B17 · strati " + part.order + "–" + layersToPack[end-1].order,
                     root, part.material, part.order);
                 batches.Add(new Batch(target, layersToPack, i, end));

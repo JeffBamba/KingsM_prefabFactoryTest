@@ -31,9 +31,10 @@ namespace Kings.B17
         const int TableOrder=2*Waitress+3; // after the last actor, before the candle glows
         bool ReusePose => Packed && Profile==B17Profile.Candidate;
 
+        internal bool HidePreview=false;
         T Own<T>(T obj) where T : Object
         {
-            obj.hideFlags = HideFlags.DontSave;
+            obj.hideFlags = HidePreview && obj is GameObject && !Application.isPlaying ? HideFlags.HideAndDontSave : HideFlags.DontSave;
             owned.Add(obj);
             return obj;
         }
@@ -94,6 +95,9 @@ namespace Kings.B17
             return part;
         }
 
+        // Optional Factory extension. Eliminated at compile time in the location package.
+        partial void BeforePack(Mesh background,Material projector,Transform parent);
+
         public void Build(B17Location d, bool packed = true, B17Profile profile=B17Profile.Candidate, bool movingCamera=false)
         {
             Profile=profile;
@@ -141,7 +145,7 @@ namespace Kings.B17
                     parts[i] = Card(d.anchors[i].name+" · "+i, d.anchors[i], material, 2*i+2);
             }
             BuildMerchant(d.anchors[ActorBody],cards);
-            if (Packed) Pack(d.transform);
+            if (Packed) { BeforePack(background,walls,d.architecture); Pack(d.transform); }
         }
 
         static Vector3 Point(Vector2 px, float depth)

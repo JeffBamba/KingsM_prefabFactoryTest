@@ -11,7 +11,24 @@ namespace Kings.Factory.FreeWalk
     sealed class FacadeLife : IDisposable
     {
         readonly LifeClip clip;
-        readonly Strip art,light;
+        readonly Strip art,light,rightBoots;
+        readonly LayerPlan plan;
+        readonly Strip[] actors,lamps;
+        readonly GameObject crowdGroup,lightGroup;
+        static GameObject Group(Transform parent,int order)
+        {
+            // Different transparent cutouts at identical Z require a stable order even
+            // when Unity sorts by material. Reserve the original external sorting slot.
+            var group=new GameObject("B05 · ordine "+order){hideFlags=HideFlags.HideAndDontSave,layer=parent.gameObject.layer};
+            group.transform.SetParent(parent,false);
+            group.AddComponent<SortingGroup>().sortingOrder=order;
+            return group;
+        }
+        static void ReleaseGroup(GameObject group)
+        {
+            if(!group)return;
+            if(Application.isPlaying)Object.Destroy(group);else Object.DestroyImmediate(group);
+        }
         readonly struct Pool
         {
             public readonly float X,Y,W,H,Intensity;
@@ -41,12 +58,14 @@ namespace Kings.Factory.FreeWalk
             readonly int[] ids;
             readonly MeshRenderer renderer;
             bool first=true;
-            public Strip(Transform parent,string name,int order,int count,Shader shader,Texture2D atlas)
+            public Strip(Transform parent,string name,int order,int count,Shader shader,Texture2D atlas,LayerEdit edit=null)
             {
                 go=new GameObject(name){hideFlags=HideFlags.HideAndDontSave,layer=parent.gameObject.layer};
                 go.transform.SetParent(parent,false);
-                mat=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
-                if(atlas)mat.mainTexture=atlas;
+                mat=edit?.material ? new Material(edit.material) : new Material(shader);
+                mat.hideFlags=HideFlags.HideAndDontSave;
+                if(atlas && !(edit?.material))mat.mainTexture=atlas;
+                if(edit?.texture)mat.mainTexture=edit.texture;
                 mesh=new Mesh{name=name,hideFlags=HideFlags.HideAndDontSave};
                 mesh.MarkDynamic();
                 go.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -68,7 +87,7 @@ namespace Kings.Factory.FreeWalk
                 uv[k]=new Vector2(u,1-v);uv[k+1]=new Vector2(u+w,1-v);
                 uv[k+2]=new Vector2(u+w,1-v-h);uv[k+3]=new Vector2(u,1-v-h);
             }
-            public void Quad(int i,float x,float y,float w,float h,float angle,Color tint)
+            public void Quad(int i,float x,float y,float w,float h,float angle,Color tint,LayerEdit edit=null,Vector2 offset=default)
             {
                 const float z=7.4f,scale=z*1182/(870*3840);
                 float c=Mathf.Cos(angle),s=Mathf.Sin(angle);
@@ -77,6 +96,21 @@ namespace Kings.Factory.FreeWalk
                 var down=new Vector3(-h*s*scale,-h*c*scale,0);
                 int k=i*4;
                 xyz[k]=a;xyz[k+1]=a+across;xyz[k+2]=a+across+down;xyz[k+3]=a+down;
+                if(edit!=null)
+                {
+                    for(int j=k;j<k+4;j++)
+                    {
+                        var v=edit.Project(xyz[j],0);
+                        float unit=v.z*1182/(870*3840);
+                        v.x+=unit*offset.x;v.y-=unit*offset.y;xyz[j]=v;
+                    }
+                    if(edit.hidden)tint=Color.clear;
+                    else
+                    {
+                        tint.r*=edit.red;tint.g*=edit.green;tint.b*=edit.blue;
+                        tint.a*=edit.gain;
+                    }
+                }
                 color[k]=color[k+1]=color[k+2]=color[k+3]=tint;
             }
             public void Flush(bool on=true)
@@ -89,22 +123,52 @@ namespace Kings.Factory.FreeWalk
             }
             public void Release()
             {
-                go.SetActive(false);Object.Destroy(go);Object.Destroy(mesh);Object.Destroy(mat);
+                if(!go)return;
+                go.SetActive(false);
+                if(Application.isPlaying){Object.Destroy(go);Object.Destroy(mesh);Object.Destroy(mat);}
+                else {Object.DestroyImmediate(go);Object.DestroyImmediate(mesh);Object.DestroyImmediate(mat);}
             }
         }
-        public FacadeLife(B05Location street,Texture2D atlas,LifeClip data)
+        public FacadeLife(B05Location street,Texture2D atlas,LifeClip data,LayerPlan design=null)
         {
-            clip=data;
+            clip=data;plan=design;
+            bool Split(int start,int count)
+            {
+                if(plan==null)return false;
+                if(plan.separate)return true;
+                for(int i=start;i<start+count;i++)
+                {
+                    var e=plan[i];
+                    if(e!=null && (e.material || e.texture))return true;
+                }
+                return false;
+            }
             try
             {
-                art=new Strip(street.crowd,"B05 · vita della strada",31,clip.Parts.Length,street.layers,atlas);
-                light=new Strip(street.effects,"B05 · lanterne e finestre",70,pools.Length,street.screen,null);
+                bool boots=plan?[110]!=null || plan?[170]!=null;
+                if(boots || Split(100,clip.Parts.Length)){crowdGroup=Group(street.crowd,31);actors=new Strip[clip.Parts.Length];}
+                else art=new Strip(street.crowd,"B05 · vita della strada",31,clip.Parts.Length,street.layers,atlas);
+                if(Split(200,pools.Length)){lightGroup=Group(street.effects,70);lamps=new Strip[pools.Length];}
+                else light=new Strip(street.effects,"B05 · lanterne e finestre",70,pools.Length,street.screen,null);
                 for(int i=0;i<clip.Parts.Length;i++)
                 {
                     var r=clip.Parts[i];
-                    art.Rect(i,r.U/(float)atlas.width,r.V/(float)atlas.height,r.W/(float)atlas.width,r.H/(float)atlas.height);
+                    if(actors!=null)actors[i]=new Strip(crowdGroup.transform,"Strada "+i,2*i,1,street.layers,atlas,plan[100+i]);
+                    float width=r.W/(float)atlas.width;
+                    if(i==10 && boots)
+                    {
+                        // The two standing guests share a 262 px tile with a transparent gap.
+                        width*=.5f;
+                        rightBoots=new Strip(crowdGroup.transform,"Strada 10b",21,1,street.layers,atlas,plan[170]);
+                        rightBoots.Rect(0,r.U/(float)atlas.width+width,r.V/(float)atlas.height,width,r.H/(float)atlas.height);
+                    }
+                    (art??actors[i]).Rect(art!=null?i:0,r.U/(float)atlas.width,r.V/(float)atlas.height,width,r.H/(float)atlas.height);
                 }
-                for(int i=0;i<pools.Length;i++)light.Rect(i,0,0,1,1);
+                for(int i=0;i<pools.Length;i++)
+                {
+                    if(lamps!=null)lamps[i]=new Strip(lightGroup.transform,"Luce "+i,i,1,street.screen,null,plan[200+i]);
+                    (light??lamps[i]).Rect(light!=null?i:0,0,0,1,1);
+                }
             }
             catch {Dispose();throw;}
         }
@@ -112,21 +176,42 @@ namespace Kings.Factory.FreeWalk
         {
             for(int i=0;i<clip.Parts.Length;i++)
             {
-                var a=clip.Street(i,time,scene);var r=clip.Parts[i];
-                art.Quad(i,a.X,a.Y,a.Sx*r.W,a.Sy*r.H,a.R,new Color(1,1,1,a.Alpha));
+                var e=plan?[100+i];
+                var a=clip.Street(i,time,scene,e);var r=clip.Parts[i];
+                float t=r.Group==1?scene.StreetTime:scene.WalkerTime;
+                t=e?.Clock(t)??t;
+                if(!r.Once && r.Frames>0)t%=r.Frames/(float)r.Hz;
+                float width=a.Sx*r.W;
+                if(i==10 && rightBoots!=null)
+                {
+                    width*=.5f;
+                    rightBoots.Quad(0,a.X+width,a.Y,width,a.Sy*r.H,a.R,new Color(1,1,1,a.Alpha),plan[170]);
+                    rightBoots.Flush();
+                }
+                (art??actors[i]).Quad(art!=null?i:0,a.X,a.Y,width,a.Sy*r.H,a.R,new Color(1,1,1,a.Alpha),e,e?.Offset(t)??default);
             }
-            art.Flush();
+            if(actors==null)art.Flush();else foreach(var a in actors)a.Flush();
             if(effects)for(int i=0;i<pools.Length;i++)
             {
                 var p=pools[i];
-                float gain=LightRhythm.Value(p.Kind,p.X,time),v=p.Intensity*gain;
-                float w=p.W*(.63f+.37f*gain),h=p.H*(.57f+.43f*gain);
-                float offset=12*LightRhythm.Draft(true,p.X,time);
+                var e=plan?[200+i];
+                float t=e?.Clock(time)??time;
+                float px=e?.Map(p.X,p.Y).x??p.X;
+                float radius=e?.radius??1;
+                float gain=LightRhythm.Value(p.Kind,px,t),v=p.Intensity*gain*(e?.gain??1);
+                float w=p.W*radius*(.63f+.37f*gain),h=p.H*radius*(.57f+.43f*gain);
+                float offset=12*LightRhythm.Draft(true,px,t);
                 if(p.Kind!=SourceKind.Window)v*=1.51f;
-                light.Quad(i,p.X+offset-w,p.Y-h,2*w,2*h,0,new Color(v,.46f*v,.12f*v,1));
+                (light??lamps[i]).Quad(light!=null?i:0,p.X+offset-w,p.Y-h,2*w,2*h,0,new Color(v,.46f*v,.12f*v,1),e);
             }
-            light.Flush(effects);
+            if(lamps==null)light.Flush(effects);else foreach(var l in lamps)l.Flush(effects);
         }
-        public void Dispose(){art?.Release();light?.Release();}
+        public void Dispose()
+        {
+            art?.Release();light?.Release();rightBoots?.Release();
+            if(actors!=null)foreach(var a in actors)a?.Release();
+            if(lamps!=null)foreach(var l in lamps)l?.Release();
+            ReleaseGroup(crowdGroup);ReleaseGroup(lightGroup);
+        }
     }
 }

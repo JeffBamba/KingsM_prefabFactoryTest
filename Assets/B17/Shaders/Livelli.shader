@@ -2,6 +2,7 @@ Shader "Kings/B17/Livelli"
 {
     Properties
     {
+        _Tint ("Tinta", Color) = (1,1,1,1)
         _MainTex ("Atlante", 2D) = "white" {}
         [Enum(UnityEngine.Rendering.BlendMode)] _Destination ("Destinazione", Float) = 10
     }
@@ -19,6 +20,7 @@ Shader "Kings/B17/Livelli"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            half4 _Tint;
             struct Varyings { float4 positionCS : SV_POSITION; float3 uvq : TEXCOORD0; half alpha : COLOR; };
             Varyings Vert(float3 pos : POSITION, float2 uv : TEXCOORD0, half4 color : COLOR)
             {
@@ -33,7 +35,7 @@ Shader "Kings/B17/Livelli"
             {
                 half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uvq.xy / i.uvq.z);
                 c.a *= i.alpha;
-                return half4(c.rgb*c.a, c.a);
+                return half4(c.rgb*c.a*_Tint.rgb, c.a);
             }
             ENDHLSL
         }

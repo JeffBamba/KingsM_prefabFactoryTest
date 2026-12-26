@@ -51,6 +51,13 @@ namespace Kings.B17
                     y=p.origin.y+p.down.y*.98f;
                     h=p.down.y*.96f;
                 }
+                var edit=layout?[performance.Interior?9+i*8:102+i*4];
+                if(edit!=null)
+                {
+                    if(edit.hidden)a=0;
+                    var point=edit.Map(x,y);x=point.x;y=point.y;
+                    h*=Mathf.Sqrt(edit.xy*edit.xy+edit.yy*edit.yy);
+                }
                 x+=side*(4-4*a)+guest.Follow*4;
                 y-=3.5f*a-guest.Nod*2;
                 float angle=-.045f*guest.Follow+.072f*side*guest.Nod+.016f*Mathf.Sin(t*4+i);

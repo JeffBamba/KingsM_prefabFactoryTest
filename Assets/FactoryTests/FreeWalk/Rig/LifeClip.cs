@@ -43,15 +43,16 @@ namespace Kings.Factory.Actors
             a.Sx+=(b.Sx-a.Sx)*w;a.Sy+=(b.Sy-a.Sy)*w;a.Alpha+=(b.Alpha-a.Alpha)*w;
             return a;
         }
-        public LifeClip.Key Street(int i,float t,Performance scene)
+        public LifeClip.Key Street(int i,float t,Performance scene,LayerEdit edit=null)
         {
             var r=Parts[i];
+            float Local(float value)=>edit?.Clock(value)??value;
             if(r.Group==0 && i<10)
             {
                 if(i==0)return At(0,0);
                 bool left=i<=4;
                 var guest=scene.Guests[left?0:1];
-                var m=At(i,guest.Seconds);
+                var m=At(i,Local(guest.Seconds));
                 float w=guest.Weight;
                 if(w>0)
                 {
@@ -65,12 +66,13 @@ namespace Kings.Factory.Actors
                 }
                 return m;
             }
-            if(r.Group==0)return At(i,scene.TownTime);
-            if(r.Group==1)return At(i,scene.StreetTime);
-            if(r.Group==2)return At(i,scene.WalkerTime);
-            if(r.Group==3)return At(i,scene.WindTime);
+            if(r.Group==0)return At(i,Local(scene.TownTime));
+            if(r.Group==1)return At(i,Local(scene.StreetTime));
+            if(r.Group==2)return At(i,Local(scene.WalkerTime));
+            if(r.Group==3)return At(i,Local(scene.WindTime));
             // Fast water, with little bursts on the impact ripples. Keep each drop
             // on its own trajectory rather than moving the whole painted stream.
+            t=Local(t);
             var drop=At(i,t*1.19f);
             drop.Alpha=Mathf.Clamp01(drop.Alpha*(1.12f+.31f*Mathf.Sin(3.7f*t+i*1.72f)));
             return drop;

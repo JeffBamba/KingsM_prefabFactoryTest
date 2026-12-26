@@ -1,5 +1,7 @@
 # HUD 3.0 → prefab Unity → King's Merchant
 
+**Prima di lavorare sulla Factory** leggi [§ 5.1 · Authoring per ogni location](#51-authoring-per-ogni-location). I cinque requisiti valgono anche per gli ambienti futuri.
+
 **Riferimento di lavoro · B05 ↔ B17, 25 dicembre 2026.** Per le nuove location segui il [§ 6.1 · Personaggi e ambiente](#61-personaggi-e-ambiente). Il designer ha scelto di mantenere per ora la camminata 03 e gli idle 02 del Mercante A2 nella Factory. Il passaggio al gioco resta separato.
 
 **Riferimento approvato · B17, 24 dicembre 2026.** Il designer ha provato in Unity la [versione 1.465][trial] e confermato le quattro ottimizzazioni. Per le prossime location applica le quinte a tutti i personaggi e adatta i parametri al nuovo ambiente. Il merge del gioco su `main` resta una decisione separata.
@@ -205,6 +207,54 @@ Il designer ha già provato la 1.465. L'autorizzazione per questo pilota copre l
 | [B17Hud.cs](../Assets/FactoryTests/B17/B17Hud.cs) e [TavernSession.cs](../Assets/FactoryTests/B17/TavernSession.cs) | Canvas e stato fittizio della prova. Da escludere dalla consegna al gioco |
 
 Gli oggetti che vedi comparire sotto i gruppi durante l’anteprima sono temporanei. Per correggere una posa modifica il dato sorgente o il campionamento. Non salvare quei figli come ulteriori oggetti del prefab.
+
+### 5.1 Authoring per ogni location
+
+**Standard permanente della Factory dal 26 dicembre 2026.** Ogni nuova location deve fornire i cinque elementi della tabella. Applica la stessa regola alle revisioni di una location migrata. L’Authoring salvato è l’unica sorgente della composizione. Il Master approvato rimane il riferimento artistico. I passaggi storici che ricostruiscono una gerarchia e la sincronizzazione diretta di B17 non devono riscrivere l’Authoring né trasferire questi benchmark al gioco.
+
+| Consegna obbligatoria | Quando è completa |
+|---|---|
+| Prefab Authoring | Gli elementi separati sono GameObject salvati, con nomi leggibili, pivot coerenti e parametri modificabili dalla Hierarchy e dall’Inspector. Riaprendo il prefab ritrovi le scelte manuali. |
+| Guida integrata per la location | La radice presenta otto sezioni in italiano. Ogni sezione seleziona un oggetto reale, spiega componente, parametro, esempio, dipendenze, anteprima e rigenerazione. Aggiorna i riferimenti se cambia la gerarchia. |
+| Prefab Runtime | La versione ottimizzata deriva dall’Authoring. Conserva posa, atlanti, sagomature, proiezione, ordinamento, effetti, interazioni e navigazione, compresi gli interventi del designer. |
+| Strumento di rigenerazione | Il comando legge il prefab salvato, modifica solo una copia, conserva il GUID di destinazione e verifica il risultato riaperto. Lancia due export consecutivi e confronta dati e resa. |
+| Collaudo | Confronta il riferimento, Authoring e Runtime. Verifica anche una variazione salvata e riaperta di arredo, luce e percorso. Registra immagini, azioni, incroci e misure hardware nel § 10. Indica esplicitamente le prove mancanti. |
+
+#### Come editare B05 e B17
+
+1. Apri **Kings → Factory → Authoring → Apri B05** oppure **Apri B17**. La radice del prefab contiene la guida. Espandi una sezione e premi **Seleziona**. Per ritornare usa **Torna alla guida** sul componente KM Element.
+2. Premi **Mostra anteprima** e lavora nella vista Scene. Nel Quadro 4K un’unità locale corrisponde a un pixel, X verso destra, Y verso l’alto. Usa W, E e R per posizione, rotazione e scala. Per disattivare un elemento usa **Visibile**. I figli seguono il genitore. Lascia invariati il Quadro 4K, la radice e la camera. L’anteprima è una posa statica con il confronto dipinto di A2. **Aggiorna anteprima** applica i cambiamenti a richiesta. Al salvataggio la posa temporanea si chiude.
+3. Salva il prefab con **Ctrl+S**. Per controllare la sorgente in Play apri `Assets/Scenes/Test_Authoring.unity`. Le modifiche alla sola istanza nella scena di prova restano locali. Applica prima al prefab quelle che vuoi conservare.
+4. Nel prefab Authoring salvato premi **Genera Runtime**, poi **Verifica**. Ripeti per ogni location modificata. Apri `Assets/Scenes/Test_Runtime.unity` e premi Play. Il riferimento rimane `Assets/Scenes/Test_B05_B17.unity`. Entrambe le nuove scene usano il collegamento esterno ↔ sala, con un solo Mercante 3D e il confronto F2.
+5. Usa **R** per ripartire, **E** per entrare, sederti o parlare, **L** per confrontare le luci, **H** per nascondere le indicazioni e **Spazio** per fermare l’azione. Prova il passaggio della cameriera nei due versi, la seduta e lo scambio con Tessa. Confronta i bordi al 100% e l’intera inquadratura.
+
+#### Oggetti e dipendenze
+
+| Categoria | Esempio B05 | Esempio B17 | Cosa controllare |
+|---|---|---|---|
+| Architettura e camera projection | Tetto centrale e facciata | Finestre, archi, travi e botti | La mesh spostata mantiene il raggio del proiettore originale. Un grande spostamento può scoprire pixel mancanti. Verifica bordi, fondo e sovrapposizioni. |
+| Arredi e oggetti | Tavolo esterno e bacheca | Tavolo sinistro e sgabello | Prova +12 in X. I figli portano con sé luci, sezioni o comandi associati. Usa materiali locali e texture con lo stesso schema UV. |
+| Personaggi e animazioni | Lettrice, passanti, avventori, cavallo | Tessa, cameriera, avventori, gatto, menestrello | Regola la velocità e la fase delle tracce ambientali. La consegna e le prese restano legate al tempo di gioco. Mantieni intatti scheletro, clip e passo di A2. |
+| Illuminazione e ombre | Lanterna ovest | Luce del camino | Sposta di 20 in X. Intensità, colore, raggio e contributo su A2 sono locali. Sulla radice sono disponibili ambiente, opacità e lunghezza delle ombre. La luce già dipinta resta nel fondale. |
+| Effetti ambientali | Acqua, spruzzi e fronde | Fumo e braci | Verifica origine, velocità e opacità. Una modifica al camino sposta anche gli effetti figli. |
+| Profondità e occlusioni | Stipiti e vasca | Tavolo, sedie e primo piano | Lo zero nel campo Ordine richiama l’ordine originale. Il tavolo sta a 171, A2 a 169 e il vassoio a 168 o 170. Il contatto della cameriera comprende la deviazione del percorso. |
+| Percorsi, navigazione e interazioni | Lettrice, arco, soglia e Gazzettino | Cameriera, seduta, Tessa e ritorno | Sposta un punto intermedio di +12 in Y. Le deviazioni sono interpolate sopra le tracce approvate. Ogni sezione del pavimento ha una X, un bordo lontano e una profondità. I piedi devono rimanere nel corridoio. Muovi l’indicatore figlio per correggere il clic. |
+| Esportazione del Runtime | B05_Authoring → B05_Runtime | B17_Authoring → B17_Runtime | Controlla la Console e riapri la scena di prova. Se la verifica segnala una differenza, correggi l’Authoring e rigenera. |
+
+#### Contratto per le nuove location
+
+Usa `Assets/FactoryTests/Locations/<ID>/<ID>_Authoring.prefab` e `<ID>_Runtime.prefab`. La guida e i comandi dei benchmark sono in `Assets/FactoryTests/FreeWalk/Editor`. Per una nuova location prepara i suoi volumi, le associazioni fra oggetti e tracce, gli atlanti, il profilo luminoso e il corridoio di movimento. Adatta l’accesso e il renderer alla location. Per un nuovo ID collega a **Vista specifica** sulla radice un componente che implementi `IKMView`. La sua anteprima deve essere rimovibile e il controllo del piano deve funzionare sia sulla sorgente sia sulla copia ottimizzata. Collega il renderer al piano restituito da `KMLayout.Read()`. Le calibrazioni e i canali dei due esempi sono specifici. Compila le otto sezioni di **Modifica la guida della location** e prova tutti i pulsanti con l’oggetto rinominato. Aggiungi un caso specifico ai test del nuovo ambiente.
+
+Conserva i riferimenti ai dati artistici e ai canali sul prefab. Gli elementi della scena devono rimanere selezionabili anche quando condividono un atlante. Se una parte è già dipinta insieme a un’altra e deve muoversi in modo indipendente, separa sagoma, maschera e retro prima del collaudo. Un materiale diverso può richiedere un gruppo di disegno separato. Mantieni l’ordine fra i gruppi e controlla i costi reali. Con la camera fissa mantieni le varianti ottimizzate. Ricalcola i raggi solo per adattare i volumi editati.
+
+I controlli di modifica restano nella sorgente. In Play i buffer di disegno e la posa animata sono temporanei. Non scrivere valori iniziali sui Transform dell’Authoring. Non modificare i file condivisi per una variante locale. Usa un materiale o una texture in copia. Gli strumenti di importazione possono preparare atlanti e tracce, senza ricreare la gerarchia del designer. Generazione, aggiornamento dell’anteprima e verifiche complete partono su comando. Evita scansioni del progetto all’apertura dell’Editor, alla ricompilazione, in OnValidate e al salvataggio.
+
+#### Collaudo ripetibile dei due benchmark
+
+- **Fuori da Unity** esegui `python3 Tools/Authoring/check.py` dalla radice con PyYAML e .NET 8. Legge gli asset YAML, controlla i collegamenti, esegue il compilatore con una gerarchia simulata per le traslazioni e confronta le sequenze di vertici, UV e colori. I tempi riguardano il processo di prova. Il test esclude rasterizzazione, ordinamento effettivo della GPU, importazione, rig 3D in Play e serializzazione nativa.
+- **Su copie**, fuori da Play e da Prefab Mode, scegli **Kings → Factory → Authoring → 1 - Prova salvataggio e modifiche su copie**. Crea una cartella separata sotto `Assets/FactoryTests/KM_Prova_…`, cambia tavolo, luce e punto intermedio in entrambe le location, salva e rilegge le sorgenti, esporta due volte, salva e riapre la scena di prova. Al termine seleziona `Test_Modifiche.unity`. Elimina solo la cartella della singola prova quando non serve più.
+- **In Play** avvia prima il riferimento, poi Authoring e Runtime, infine la scena di modifica. In ciascuna scena attendi Tripo 03 e scegli **Kings → Factory → Authoring → 2 - In Play misura e confronta la scena attiva**. Tieni visibile Game alla stessa risoluzione. Il giro usa passi di simulazione da 1/60 s, attraversa la porta, misura 240 frame per ambiente, controlla seduta, pergamena e ritorno. Scrive PNG e misure in `Library/KM-Authoring` e stampa lo scarto RGB in Console. Controlla anche i bordi a occhio, l’incrocio e le ombre. Ripeti in ultrawide iniziando dal riferimento. Un contatore non disponibile resta da misurare con il Profiler.
+- **Consegna** con il resoconto della [prova Authoring](../Collaudo_Authoring.md). Solo dopo il riscontro del designer può essere autorizzato il passaggio successivo. Il Runtime 4K del laboratorio resta distinto dal pacchetto di gioco Full HD del § 7.1.
 
 ## 6. Distingui idle, azioni e regole del gioco
 
@@ -586,6 +636,8 @@ Copia questa tabella nella documentazione della location e aggiornala a ogni con
 
 | Campo | Valore da registrare |
 | --- | --- |
+| Authoring e guida | Percorso della sorgente, canali selezionabili, otto sezioni con riferimenti, controlli manuali ed eventuali limiti di separazione |
+| Runtime derivato | Comando, percorso del prefab, GUID, confronto dei due export, salvataggio, riapertura, copia modificata e risultato in Play |
 | ID e ambito | Ambiente, varianti, punti di ingresso e uscita, pannelli coinvolti |
 | Sito HUD 3.0 | Pagina approvata, revisione, Master, dimensioni, hash, commenti e scostamenti autorizzati |
 | Ricostruzione | Camera, scala, livelli, parti nascoste, occlusori, limiti del parallasse, luci e dati generati |

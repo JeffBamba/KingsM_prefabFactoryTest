@@ -7,7 +7,18 @@ namespace Kings.B05
 {
     // One fixed, perspective projector in Master pixel coordinates. Transparent batches
     // are emitted in painter order. Only moving batches write to the GPU after setup.
-    internal sealed class B05Stage : IDisposable
+    // Optional adapter. Hosts can place the original cutouts without unpacking the atlas.
+    public interface IB05Layout
+    {
+        void Project(Mesh mesh,Material original,Transform root);
+        void Apply(int slot,Vector3[] points,Color[] colors,int start,int end);
+        Material Ink(int slot,Material original);
+        int Order(int slot,int original);
+        double Time(int slot,double clock);
+        bool Split(int slot,int count);
+    }
+
+    public sealed class B05Stage : IDisposable
     {
         #pragma warning disable 0649 // Unity JsonUtility writes these serialized fields.
         [Serializable] sealed class Layout { public int width,height; public Region[] items; }
@@ -69,6 +80,8 @@ namespace Kings.B05
         readonly B05Motion motion;
         readonly bool optimized;
         readonly Batch motionBatch, hero, shadows, locals, lights, jamb;
+        readonly IB05Layout edits;
+        readonly Batch[] splitMotion;
         readonly Region head,tail,sheet,a2;
         readonly Material paint,ink,shade,glow;
         double lastWalk=-1,lastIdle=-1,lastStep=double.NaN;
@@ -103,8 +116,9 @@ namespace Kings.B05
             return batch;
         }
 
-        public B05Stage(B05Location source,bool packed)
+        public B05Stage(B05Location source,bool packed,IB05Layout design=null)
         {
+            edits=design;
             view=source; optimized=packed;
             layout=JsonUtility.FromJson<Layout>(source.geometry.text);
             motion=new B05Motion(source.movement.bytes);
@@ -120,8 +134,19 @@ namespace Kings.B05
                 shade.EnableKeyword("B05_RADIAL");
                 glow=Make(view.screen,null);
                 Architecture();
-                Static(view.props,"Bacheca · tavolo · cavallo",10,8.8f,"board","table","horse");
-                motionBatch=Create(view.props,"Coda · testa · foglio",ink,3*16,20,true);
+                if(edits!=null && edits.Split(0,3))
+                {
+                    Static(view.props,"Bacheca",10,8.8f,"board");
+                    Static(view.props,"Tavolo",11,8.8f,"table");
+                    Static(view.props,"Cavallo",12,8.8f,"horse");
+                }
+                else Static(view.props,"Bacheca · tavolo · cavallo",10,8.8f,"board","table","horse");
+                if(edits!=null && edits.Split(3,3))
+                {
+                    splitMotion=new Batch[3];
+                    for(int i=0;i<3;i++)splitMotion[i]=Create(view.props,"Movimento "+i,edits.Ink(i+3,ink),16,20+i,true);
+                }
+                else motionBatch=Create(view.props,"Coda · testa · foglio",ink,3*16,20,true);
                 locals=Static(view.crowd,"Avventori · passanti · lettrice",30,8.55f,"guests","locals","reader");
                 shadows=Create(view.merchant,"Ombre di contatto",shade,3,40,true);
                 hero=Create(view.merchant,"A2 · busto e appoggi",ink,Hem.Length+2*(Rows.Length-1),50,true);
@@ -170,21 +195,32 @@ namespace Kings.B05
             Slab(697,512,1280,560,10.2f,9.3f);
             Slab(0,560,1280,720,9.3f,7.9f);
             m.Commit(true);
+            edits?.Project(m.mesh,paint,view.house);
         }
 
         Batch Static(Transform parent,string name,int order,float z,params string[] ids)
         {
             int count=0;
             foreach (var id in ids) count+=optimized ? regions[id].boxes.Length : 1;
-            var batch=Create(parent,name,ink,count,order);
+            int Slot(string id) => id=="board"?0:id=="table"?1:id=="horse"?2:id=="jamb"?6:id=="stone"?7:-1;
+            int first=Slot(ids[0]);
+            var mat=ink;
+            if(edits!=null && first>=0)
+            {
+                mat=edits.Ink(first,ink);
+                order=edits.Order(first,order);
+            }
+            var batch=Create(parent,name,mat,count,order);
             foreach (var id in ids)
             {
                 var item=regions[id];
+                int start=batch.index;
                 void Add(int x,int y,int r,int b) => batch.Quad(item.x+x,item.y+y,item.x+r,item.y+b,z,
                     (item.u+x)/(float)layout.width,(item.v+y)/(float)layout.height,
                     (item.u+r)/(float)layout.width,(item.v+b)/(float)layout.height,Color.white);
                 if (optimized) foreach (var box in item.boxes) Add(box.x,box.y,box.r,box.b);
                 else Add(0,0,item.w,item.h);
+                if(Slot(id)>=0)edits?.Apply(Slot(id),batch.xyz,batch.rgba,start,batch.index);
             }
             batch.Commit(true);
             return batch;
@@ -196,6 +232,10 @@ namespace Kings.B05
         // A weighted lattice leaves the poll, saddle seam, tail root and two pins stationary.
         void Deform(Region part,int track,double clock)
         {
+            int slot=track==1?3:track==0?4:5;
+            var target=splitMotion==null?motionBatch:splitMotion[slot-3];
+            int start=target.index;
+            if(edits!=null)clock=edits.Time(slot,clock);
             float cx=motion.Sample(track,0,clock),cy=motion.Sample(track,1,clock);
             float value=motion.Sample(track,2,clock);
             void Vertex(int i,int j)
@@ -214,12 +254,13 @@ namespace Kings.B05
                     float c=Mathf.Cos(angle),s=Mathf.Sin(angle);
                     x=cx+dx*c-dy*s; y=cy+dx*s+dy*c;
                 }
-                AtlasVertex(motionBatch,part,u,v,x,y,8.7f,Color.white);
+                AtlasVertex(target,part,u,v,x,y,8.7f,Color.white);
             }
             for (int j=0;j<4;j++) for (int i=0;i<4;i++)
             {
                 Vertex(i,j);Vertex(i+1,j);Vertex(i+1,j+1);Vertex(i,j+1);
             }
+            edits?.Apply(slot,target.xyz,target.rgba,start,target.index);
         }
 
         // Both legs are behind the entire coat. Trace the curved hem to keep the red
@@ -284,7 +325,8 @@ namespace Kings.B05
             if (animate)
             {
                 Deform(tail,1,time);Deform(head,0,time);Deform(sheet,2,time);
-                motionBatch.Commit(first);
+                if(splitMotion==null)motionBatch.Commit(first);
+                else foreach(var b in splitMotion)b.Commit(first);
             }
             if (first || view.Lighting && (animate || !lastLight))
             {

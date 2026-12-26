@@ -19,7 +19,7 @@ namespace Kings.B17
             service=clip;
             var mat=Own(new Material(room.layers){mainTexture=texture});
             mat.SetInt("_Destination",(int)BlendMode.OneMinusSrcAlpha);
-            parts[Waitress].renderer.sharedMaterial=mat;
+            parts[Waitress].renderer.sharedMaterial=Override(layout?[Waitress],mat);
             int n=service.Parts.Length;
             serverPoints=new Vector3[4*n];serverUV=new Vector2[4*n];
             serverColors=new Color32[4*n];serverIndices=new int[6*n];
@@ -40,8 +40,16 @@ namespace Kings.B17
             // Derive the step phase from the actual travel of the shadow.
             var p=motion.At(WaitressShadow,time);
             float x=p.origin.x+p.across.x*.5f,y=p.origin.y+p.down.y*.5f;
+            var edit=layout?[Waitress];
+            if(edit!=null)
+            {
+                parts[Waitress].Show(!edit.hidden && edit.gain>0);
+                if(edit.hidden || edit.gain==0)return;
+            }
             float size=1.287f+(y-1618)*.00067f;
             float phase=(4113-x)/(1.287f*315.4f);
+            var offset=edit?.Offset(time) ?? default;
+            if(edit?.path!=null)phase=(4113-x-offset.x)/(1.287f*315.4f);
             for(int i=0;i<service.Parts.Length;i++)
             {
                 var m=service.At(i,Mathf.Max(0,phase));var rect=service.Parts[i];
@@ -49,7 +57,13 @@ namespace Kings.B17
                 for(int k=0;k<4;k++)
                 {
                     float u=k==1 || k==2 ? rect.W*m.Sx : 0,v=k>=2 ? rect.H*m.Sy : 0;
-                    serverPoints[4*i+k]=Point(new Vector2(x+size*(m.X-191+u*c-v*s),y+size*(m.Y-425+u*s+v*c)),5.38f);
+                    var pixel=new Vector2(x+size*(m.X-191+u*c-v*s),y+size*(m.Y-425+u*s+v*c));
+                    if(edit!=null)
+                    {
+                        pixel=edit.Map(pixel.x,pixel.y)+offset;
+                        serverColors[4*i+k]=new Color32(255,255,255,(byte)(255*Mathf.Clamp01(edit.gain)));
+                    }
+                    serverPoints[4*i+k]=Point(pixel,5.38f+(edit?.Depth(x,y)??0));
                 }
             }
             var mesh=parts[Waitress].mesh;
@@ -82,13 +96,14 @@ namespace Kings.B17
             if(i>=50 && i<=57)return (clock*1.23f+.29f*Mathf.Sin(clock*1.37f)+i*.17f)%10;
             return loop;
         }
-        static void Illuminate(int i,float t,ref B17Motion.Pose p)
+        static void Illuminate(int i,float t,ref B17Motion.Pose p,LayerEdit edit)
         {
             bool fire=i==39 || i==85 || i==95, high=i==58 || i==86;
             var kind=fire?SourceKind.Hearth:high?SourceKind.Chandelier:SourceKind.Candle;
             float x=p.origin.x+.5f*p.across.x;
             if(fire)x=361;
             if(high)x=1722;
+            if(edit!=null)x=edit.Map(x,p.origin.y+.5f*p.down.y).x;
             float response=LightRhythm.Value(kind,x,t);
             float power=i==39 ? .20f:i==58 ? .13f:i==85 ? .205f:i==86 ? .108f:i==94 ? .191f:i==95 ? .095f:.153f;
             p.alpha=power*response*(fire?1.26f:high?1.1f:1.55f);
@@ -119,7 +134,7 @@ namespace Kings.B17
             for(int i=0;i<parts.Length;i++)
             {
                 if(i==Tables || (FixedProjection && (i==Furniture || i==Foreground)))continue;
-                if(i==Waitress && service!=null){Tray(performance==null?time:performance.ServiceTime%10);continue;}
+                if(i==Waitress && service!=null){Tray(ServiceClock(time));continue;}
                 bool pool=i==39 || i==58 || (i>=85 && i<=95);
                 bool reacting=performance!=null && i>=7 && i<=38;
                 if(!reacting && same && fx==lastEffects && !pool && i!=Lamp && !Player(i) && i!=Scroll && motion.Constant(i))continue;
@@ -129,13 +144,30 @@ namespace Kings.B17
                 {parts[i].Show(false);continue;}
                 if(walk.Active && Player(i))continue;
                 float sample=ActorTime(i,clock,time,counter);
+                var edit=layout?[i];
+                float local=clock;
+                if(i==WaitressShadow)sample=ServiceClock(time);
+                else if(edit!=null && (i<59 || i>69))
+                {
+                    local=edit.Clock(clock);
+                    sample=(i>=7 && i<=38?edit.Clock(performance.Guests[(i-7)/8].Seconds):ActorTime(i,local,local%10,counter))%10;
+                }
                 var p=motion.At(i,sample);
                 if(reacting)Respond(i,ref p);
-                if(pool)Illuminate(i,clock,ref p);
-                if(i>=50 && i<=57)Air(i,clock,ref p);
-                if(i>=41 && i<=49)p.alpha*=.62f+.88f*LightRhythm.Gust(clock+1.6f);
-                if(i==Lamp){p.origin.x+=.07f*sway;p.down.x+=sway;}
+                if(pool)Illuminate(i,local,ref p,edit);
+                if(i>=50 && i<=57)Air(i,local,ref p);
+                if(i>=41 && i<=49)p.alpha*=.62f+.88f*LightRhythm.Gust(local+1.6f);
+                if(i==Lamp)
+                {
+                    if(edit!=null)sway=(6.1f+10*LightRhythm.Gust(local))*Mathf.Sin(local*1.43f)+1.4f*Mathf.Sin(local*2.7f);
+                    p.origin.x+=.07f*sway;p.down.x+=sway;
+                }
                 if(i==58||i==86)p.origin.x+=.8f*sway;
+                if(edit!=null)
+                {
+                    if(edit.hidden){parts[i].Show(false);continue;}
+                    Apply(edit,ref p,sample);
+                }
                 Draw(parts[i],p);
             }
             for(int i=0;i<batches.Count;i++)batches[i].Flush();

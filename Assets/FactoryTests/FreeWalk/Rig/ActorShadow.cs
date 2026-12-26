@@ -66,7 +66,7 @@ namespace Kings.Factory.Actors
                 // Keep the sole anchored, shear towards the side away from the key.
                 points[n]=new Vector3(a.x+above*sample.CastX,ground-above*sample.CastY,a.z);
                 tex[n]=uv[j];
-                color[n++]=new Color32(255,255,255,(byte)(255*sample.Opacity*(1-.79f*t)));
+                color[n++]=new Color32(255,255,255,(byte)(255*Mathf.Clamp01(sample.Opacity*(1-.79f*t))));
             }
             int stop=length<0 ? ids.Length : first+length;
             for(int i=first;i<stop;i++)Index(start+ids[i]);

@@ -4,6 +4,7 @@ Shader "Kings/Factory/Actor"
     {
         _MainTex ("Costume", 2D) = "white" {}
         _Foot ("Ground and height", Vector) = (0,0,480,0)
+        _LocalLight ("Colore sorgenti", Vector) = (1,1,1,1)
         _Key ("Direction, strength, ambient and edge", Vector) = (0,0,1,0)
         _Grade ("Temperature, contrast, projected pass", Vector) = (0,1,0,0)
     }
@@ -25,7 +26,7 @@ Shader "Kings/Factory/Actor"
             SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_TexelSize;
-                float4 _Key, _Foot, _Grade;
+                float4 _Key, _Foot, _Grade, _LocalLight;
             CBUFFER_END
             struct Varyings
             {
@@ -85,7 +86,7 @@ Shader "Kings/Factory/Actor"
                 half grey=dot(paint,half3(.30,.58,.12));
                 paint=lerp(paint,grey.xxx,.21)*half3(.94,.98,.98);
                 half3 grade=saturate((paint-.31)*_Grade.y+.31);
-                half3 lit=grade*(tint*(_Key.z+.085*side)+light*half3(.36,.23,.115)*(.9+.52*side));
+                half3 lit=grade*(tint*(_Key.z+.085*side)+light*_LocalLight.rgb*half3(.36,.23,.115)*(.9+.52*side));
                 // Sample towards the source so that only the facing outline catches the key.
                 float2 tap=_MainTex_TexelSize.xy*float2(sign(_Key.x)*1.6,1.05);
                 half edge=saturate(c.a-SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv+tap).a);

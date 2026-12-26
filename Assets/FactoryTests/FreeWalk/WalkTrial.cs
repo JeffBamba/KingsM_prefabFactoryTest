@@ -23,7 +23,7 @@ namespace Kings.Factory.FreeWalk
         public bool Entering { get; private set; }
         public bool Paused { get; set; }
         public bool Received { get; private set; }
-        public bool Indoors => Map==WalkMap.Room;
+        public bool Indoors => Map==roomMap;
         public int Revision { get; private set; }
         public const float ClimbTime=1.84f;
         public const float StairSeconds=1.53f;
@@ -43,11 +43,16 @@ namespace Kings.Factory.FreeWalk
         static float Unit(float v) => WalkMap.Clamp(v,0,1);
         static float Smooth(float v) { v=Unit(v);return v*v*(3-2*v); }
         readonly bool revised;
-        public ActorProfile Profile => !revised ? null : Indoors ? WalkLighting.Hall : WalkLighting.Street;
+        readonly WalkMap streetMap,roomMap;
+        readonly ActorProfile streetProfile,roomProfile;
+        public ActorProfile Profile => !revised ? null : Indoors ? roomProfile : streetProfile;
         public float Scale => Profile==null ? Map.ScaleAt(Y) : Profile.HeightAt(Y)/480;
         public readonly float DepthRatio;
-        public WalkTrial(bool newCostume=false,bool spatial=false)
+        public WalkTrial(bool newCostume=false,bool spatial=false,WalkMap street=null,WalkMap room=null,
+                         ActorProfile outside=null,ActorProfile inside=null)
         {
+            streetMap=street??WalkMap.Facade; roomMap=room??WalkMap.Room;
+            streetProfile=outside??WalkLighting.Street;roomProfile=inside??WalkLighting.Hall;
             revised=newCostume;
             tripo=revised && spatial;
             DepthRatio=spatial ? TripoMotion.DepthRatio : 1.9f;
@@ -56,7 +61,7 @@ namespace Kings.Factory.FreeWalk
         public void Reset()
         {
             Paused=Received=false;
-            Spawn(WalkMap.Facade,-155,1714,A2Facing.E);
+            Spawn(streetMap,-155,1714,A2Facing.E);
             Entering=true;
             var door=Map.Find(ActionId.Door);
             Aim(door.X,door.Y,door.Look);
@@ -214,14 +219,15 @@ namespace Kings.Factory.FreeWalk
                 case Phase.Climb:
                     if (Time>=Stairs)
                     {
-                        if(!revised)Spawn(WalkMap.Room,1800,1595,A2Facing.S);
+                        if(!revised)Spawn(roomMap,1800,1595,A2Facing.S);
                         else
                         {
                             // Walk away from the viewer, in line with the street stairs.
                             // The first stance settles under the fade. Input can steer immediately.
-                            Spawn(WalkMap.Room,1800,1794,A2Facing.N);
+                            var entry=roomMap.Find(ActionId.Street);
+                            Spawn(roomMap,entry.X,roomMap.ClampY(entry.X,entry.Y+24),A2Facing.N);
                             Entering=true;
-                            Aim(1800,1550,A2Facing.N);
+                            Aim(entry.X,entry.Y-220,A2Facing.N);
                         }
                     }
                     else Stair(Time/Stairs);
@@ -229,7 +235,8 @@ namespace Kings.Factory.FreeWalk
                 case Phase.Leaving:
                     if (Time>=.34f)
                     {
-                        Spawn(WalkMap.Facade,1826,1497,A2Facing.S);
+                        var door=streetMap.Find(ActionId.Door);
+                        Spawn(streetMap,door.X+76,door.Y-163,A2Facing.S);
                         Switch(Phase.Descend);
                     }
                     break;
@@ -253,8 +260,9 @@ namespace Kings.Factory.FreeWalk
         void Stair(float t)
         {
             t=Unit(t);
-            X=1750+76*Smooth(t);
-            Y=1660-41*Smooth(4*t)-40*Smooth(4*t-1)-42*Smooth(4*t-2)-40*Smooth(4*t-3);
+            var door=streetMap.Find(ActionId.Door);
+            X=door.X+76*Smooth(t);
+            Y=door.Y-41*Smooth(4*t)-40*Smooth(4*t-1)-42*Smooth(4*t-2)-40*Smooth(4*t-3);
         }
     }
 }

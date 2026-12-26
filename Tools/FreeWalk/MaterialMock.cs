@@ -13,6 +13,7 @@ namespace UnityEngine
         {
             switch(name)
             {
+                case "_LocalLight":break;
                 case "_Foot":Foot=value;break;
                 case "_Key":Key=value;break;
                 case "_Grade":Grade=value;break;

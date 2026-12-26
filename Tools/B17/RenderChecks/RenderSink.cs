@@ -31,7 +31,7 @@ namespace UnityEngine
         public Vector2 normalized => sqrMagnitude<1E-10f ? new Vector2() : this*(1/(float)Math.Sqrt(sqrMagnitude));
     }
 
-    public struct Vector3
+    public partial struct Vector3
     {
         public float x,y,z;
         public Vector3(float x,float y,float z) { this.x=x; this.y=y; this.z=z; }
@@ -50,7 +50,7 @@ namespace UnityEngine
         public Color32(byte r, byte g, byte b, byte a) { rgba=(uint)(r|(g<<8)|(b<<16)|(a<<24)); }
     }
 
-    public static class Mathf
+    public static partial class Mathf
     {
         public const float PI=(float)Math.PI;
         public static int Clamp(int x,int a,int b) => Math.Clamp(x,a,b);
@@ -65,7 +65,7 @@ namespace UnityEngine
         public static int RoundToInt(float x) => (int)Math.Round(x);
     }
 
-    public enum HideFlags { DontSave }
+    public enum HideFlags { DontSave,HideAndDontSave }
     public enum MeshTopology { Triangles }
     public class Application { public static bool isPlaying=true; }
     public class Object
@@ -76,27 +76,34 @@ namespace UnityEngine
         public static void Destroy(Object obj) {}
         public static void DestroyImmediate(Object obj) {}
     }
-    public class TextAsset : Object { public byte[] bytes; }
+    public class TextAsset : Object { public string text; public byte[] bytes; }
     public class Texture2D : Object { public int width,height; }
     public class Shader : Object {}
-    public class Material : Object
+    public partial class Material : Object
     {
         public Material(Shader s) {}
         public Texture2D mainTexture;
         public bool fixedProjection;
         public void EnableKeyword(string keyword)
         {
+            if(keyword=="B05_RADIAL" || keyword=="B05_FIXED_CAMERA")return;
             if (keyword!="B17_FIXED_CAMERA") throw new ArgumentException(keyword);
             fixedProjection=true;
         }
         public int blend;
         public void SetInt(string key,int value) { blend=value; }
     }
-    public class Mesh : Object
+    public partial class Mesh : Object
     {
         public int subMeshCount;
-        public static int uploads,bounds,attributes,indexUpdates;
-        public static void Reset() { uploads=bounds=attributes=indexUpdates=0; }
+#if AUTHORING_TEST
+        static int boundCount;
+#else
+        static ref int boundCount=>ref bounds;
+        public static int bounds;
+#endif
+        public static int uploads,attributes,indexUpdates;
+        public static void Reset() { uploads=boundCount=attributes=indexUpdates=0; }
         public Vector3[] vv;
         public int[] ids;
         public Vector2[] tex;
@@ -106,22 +113,22 @@ namespace UnityEngine
             if (dst==null || dst.Length!=data.Length) dst=new T[data.Length];
             Array.Copy(data,dst,data.Length);
         }
-        public Vector3[] vertices { set { uploads++; Copy(value,ref vv); } }
-        public int[] triangles { set { Copy(value,ref ids); } }
+        public Vector3[] vertices { get=>vv; set { uploads++; Copy(value,ref vv); } }
+        public int[] triangles { get=>ids; set { Copy(value,ref ids); } }
         public Vector2[] uv { set { attributes++; Copy(value,ref tex); } }
         public Color32[] colors32 { set { attributes++; Copy(value,ref tint); } }
         public void SetIndices(int[] values, MeshTopology type, int submesh, bool recalc)
         { indexUpdates++; Copy(values,ref ids); }
-        public void RecalculateBounds() { bounds++; }
+        public void RecalculateBounds() { boundCount++; }
         public void MarkDynamic() {}
     }
-    public class Transform : Object
+    public partial class Transform : Object
     {
         public void SetParent(Transform tr,bool w) {}
         public GameObject gameObject;
     }
-    public class MeshFilter { public Mesh sharedMesh; }
-    public class MeshRenderer
+    public partial class MeshFilter { public Mesh sharedMesh; }
+    public partial class MeshRenderer
     {
         public bool enabled=true,receiveShadows,allowOcclusionWhenDynamic;
         public int sortingOrder;
@@ -135,6 +142,7 @@ namespace UnityEngine
         public static List<GameObject> list=new List<GameObject>();
         public Transform transform=new Transform();
         public int layer;
+        public bool activeSelf=true;
         public GameObject(string n) { name=n; transform.gameObject=this; transform.name=n; list.Add(this); }
         public MeshFilter filter;
         public MeshRenderer renderer;

@@ -29,6 +29,21 @@ namespace Kings.Factory.FreeWalk
         public TextAsset trayMotion;
         LifeClip clip,service;
         FacadeLife life;
+        KMLayout outside,insideRoom;
+        KMPlan exterior,interior;
+        B05Stage facade;
+        KMDraw design;
+        public WalkTrial Trial => trial;
+#if UNITY_EDITOR
+        // Explicit Play probe only. No hooks or validation at Editor startup.
+        public bool Probing { get; private set; }
+        public void SetProbe(bool active)
+        {
+            Probing=active;
+            if(active) {street.Playback.ResetAmbient();ResetTrial();hud=false;helpUntil=0;}
+            else ResetTrial();
+        }
+#endif
         Performance scene;
 
         WalkTrial trial;
@@ -50,6 +65,16 @@ namespace Kings.Factory.FreeWalk
                 Debug.LogError("Controlla la camera, i prefab, lo shader e l’atlante di A2.",this);
                 enabled=false;return;
             }
+            outside=street.GetComponent<KMLayout>();
+            insideRoom=room.GetComponent<KMLayout>();
+            if(outside || insideRoom)
+            {
+                if(!outside || !insideRoom || !revised || street.enabled || room.enabled)
+                    throw new System.InvalidOperationException("Usa le due location della stessa prova, con la regia singola.");
+                exterior=outside.Read();interior=insideRoom.Read();
+                streetMotion=outside.vita;streetAtlas=outside.atlanteVita;
+                trayMotion=insideRoom.vita;trayAtlas=insideRoom.atlanteVita;
+            }
             if(revised)clip=new LifeClip(streetMotion.bytes,streetAtlas.width,streetAtlas.height);
             if(revised)service=new LifeClip(trayMotion.bytes,trayAtlas.width,trayAtlas.height);
             if(revised)
@@ -65,7 +90,8 @@ namespace Kings.Factory.FreeWalk
                 }
             }
             compare=false;
-            trial=new WalkTrial(revised,tripo!=null);
+            trial=new WalkTrial(revised,tripo!=null,exterior?.Map(false),interior?.Map(true),
+                exterior?.Profile(outside),interior?.Profile(insideRoom));
             overlay=new WalkOverlay();
             revision=0;clock=0;helpUntil=8;
             // Keep the original camera and gate. The outdoor rig uses B17 eye coordinates.
@@ -87,6 +113,8 @@ namespace Kings.Factory.FreeWalk
         {
             life?.Dispose();life=null;
             view?.Dispose();view=null;
+            facade?.Dispose();facade=null;
+            design?.Dispose();design=null;
             jamb=null;
             bool inside=trial.Indoors;
             street.gameObject.SetActive(!inside);
@@ -97,11 +125,21 @@ namespace Kings.Factory.FreeWalk
             {
                 street.Locals=false;street.Lighting=false;
                 scene=new Performance(inside,clock,tripo!=null);
-                if(!inside)life=new FacadeLife(street,streetAtlas,clip);
+                if(outside)
+                {
+                    var current=inside?insideRoom:outside;
+                    directions=current.figure;actorShader=current.figuraShader;
+                    design=new KMDraw(current,inside?interior:exterior);
+                    var plan=design.plan;
+                    if(!inside)facade=new B05Stage(street,true,design);
+                    KMPreview.Tables(scene,plan);
+                    tripo?.Dress(plan[800],tripoShader,tripoColor,tripoNormal);
+                }
+                if(!inside)life=new FacadeLife(street,streetAtlas,clip,design?.plan);
             }
             if (inside) room.PoseCamera(eye);
             else eye.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
-            view=new A2View(room,inside,transform,directions,trial.Profile,actorShader,service,trayAtlas,scene);
+            view=new A2View(room,inside,transform,directions,trial.Profile,actorShader,service,trayAtlas,scene,design?.plan,inside?insideRoom?.sguardi:outside?.sguardi);
             revision=trial.Revision;
         }
         void OnDisable()
@@ -110,9 +148,11 @@ namespace Kings.Factory.FreeWalk
             jamb=null;
             life?.Dispose();life=null;
             view?.Dispose();view=null;
+            facade?.Dispose();facade=null;
+            design?.Dispose();design=null;
             tripo?.Dispose();tripo=null;
             scene=null;
-            if(revised && street){street.Locals=true;street.Lighting=true;street.Playback.Paused=false;}
+            if(revised && street && !outside){street.Locals=true;street.Lighting=true;street.Playback.Paused=false;}
             overlay?.Dispose();overlay=null;
         }
         void ResetTrial()
@@ -166,6 +206,9 @@ namespace Kings.Factory.FreeWalk
         {
             if (trial==null) return;
             Resize();
+#if UNITY_EDITOR
+            if(Probing){Present(1f/60,0,0);return;}
+#endif
             var mouse=Mouse.current;
             bool click=mouse!=null && mouse.leftButton.wasPressedThisFrame;
             Vector2 point=mouse==null ? new Vector2(-1,-1) : mouse.position.ReadValue();
@@ -217,8 +260,11 @@ namespace Kings.Factory.FreeWalk
                 }
             }
             if (click) {Click();dx=dy=0;}
+            Present(trial.Paused ? 0 : Mathf.Min(.08f,Time.unscaledDeltaTime),dx,dy);
+        }
+        void Present(float dt,float dx,float dy)
+        {
             bool redraw=revision!=trial.Revision || view==null;
-            float dt=trial.Paused ? 0 : Mathf.Min(.08f,Time.unscaledDeltaTime);
             clock+=dt;
             trial.Tick(dt,dx,dy);
             if (redraw || revision!=trial.Revision)
@@ -239,6 +285,7 @@ namespace Kings.Factory.FreeWalk
             if (dt==0 && !redraw && !changedModel) return;
             bool free=trial.Mode==Phase.Free && !trial.WalkingTo && !trial.Entering;
             scene?.Step(dt,clock,trial.X,trial.Y,trial.Face,free,trial.Mode==Phase.Free);
+            facade?.Draw();
             life?.Draw(clock,lights,scene);
             bool seated=trial.Mode==Phase.Sit || trial.Mode==Phase.Seated || trial.Mode==Phase.Rise;
             float size=trial.Scale;
@@ -255,15 +302,18 @@ namespace Kings.Factory.FreeWalk
             // B05 normally ties the door frame to its built-in actor. Reuse that
             // same foreground strip for this player on the two upper steps only.
             if (!revised || !Ready || Inside) return;
-            bool crossing=trial.Y<1580 && (trial.Mode==Phase.Climb || trial.Mode==Phase.Descend);
+            bool crossing=trial.Y<trial.Map.Find(ActionId.Door).Y-80 && (trial.Mode==Phase.Climb || trial.Mode==Phase.Descend);
             if (crossing && !jamb)
                 foreach (var piece in street.front.GetComponentsInChildren<MeshRenderer>())
-                    if (piece.sortingOrder==60) {jamb=piece;break;}
+                    if (piece.sortingOrder==(design?.Order(6,60)??60)) {jamb=piece;break;}
             if (jamb && jamb.enabled!=crossing) jamb.enabled=crossing;
         }
 
         void OnGUI()
         {
+#if UNITY_EDITOR
+            if(Probing)return;
+#endif
             if (Event.current.type!=EventType.Repaint || overlay==null || !Ready) return;
             string version=!revised ? null : tripo==null ? "Errore 3D · A2 2D" :
                 compare ? "A2 2D   ·   F2" : "Tripo 03   ·   F2";

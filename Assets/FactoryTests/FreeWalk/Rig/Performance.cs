@@ -237,6 +237,7 @@ namespace Kings.Factory.Actors
             }
             Idle=g;
         }
+        public Vector2 TableA,TableB;
         public void Step(float dt,float clock,float x,float y,A2Facing facing,bool free,bool visible)
         {
             if(dt<=0)return;
@@ -247,7 +248,7 @@ namespace Kings.Factory.Actors
             {
                 // The two ellipses overlap near the aisle. Keep one owner until the other
                 // table is appreciably closer. The previous pair still blends back out.
-                float ax=(x-1445)/364,ay=(y-1370)/218,bx=(x-2040)/350,by=(y-1380)/210;
+                float ax=(x-1445-TableA.x)/364,ay=(y-1370-TableA.y)/218,bx=(x-2040-TableB.x)/350,by=(y-1380-TableB.y)/210;
                 float a=ax*ax+ay*ay,b=bx*bx+by*by;
                 if(!visible || (a>1.54f && b>1.54f))attending=0;
                 else if(attending==0)attending=a<=b?1:2;
@@ -259,7 +260,7 @@ namespace Kings.Factory.Actors
             }
             else
             {
-                first.Step(dt,clock,(x-1083)/372,(y-1690)/236,visible,Guests[0],Guests[1],0,1.42f);
+                first.Step(dt,clock,(x-1083-TableA.x)/372,(y-1690-TableA.y)/236,visible,Guests[0],Guests[1],0,1.42f);
                 StreetTime+=dt*1.23f;
                 WalkerTime+=dt*(1.13f+.09f*Mathf.Sin(clock*1.26f));
                 TownTime+=dt*(1.38f+.25f*Mathf.Sin(clock*1.2f)+.14f*Mathf.Sin(clock*2.34f));

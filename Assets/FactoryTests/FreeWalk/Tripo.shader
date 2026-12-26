@@ -5,6 +5,7 @@ Shader "Kings/Factory/Mercante Tripo"
         _MainTex ("Colore Tripo", 2D) = "white" {}
         [Normal] _NormalMap ("Normali Tripo", 2D) = "bump" {}
         _Foot ("Ground and height", Vector) = (0,0,480,0)
+        _LocalLight ("Colore sorgenti", Vector) = (1,1,1,1)
         _Key ("Direction, strength, ambient and edge", Vector) = (0,0,1,0)
         _Grade ("Temperature and contrast", Vector) = (0,1,0,0)
         _Depth ("Art gate depth", Float) = 1.65
@@ -28,7 +29,7 @@ Shader "Kings/Factory/Mercante Tripo"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
             CBUFFER_START(UnityPerMaterial)
-                float4 _Key, _Foot, _Grade;
+                float4 _Key, _Foot, _Grade, _LocalLight;
                 float _Depth;
             CBUFFER_END
             struct Varyings
@@ -72,7 +73,7 @@ Shader "Kings/Factory/Mercante Tripo"
                 half lamp=_Key.y*(.38+.62*i.height)*(.25+.75*lit);
                 half rim=pow(saturate(1-abs(n.z)),3)*lit*_Key.w;
                 half3 albedo=saturate((paint-.31)*_Grade.y+.31);
-                half3 c=albedo*(tint*(_Key.z*(.81+.32*lit)) + lamp*half3(.52,.35,.19));
+                half3 c=albedo*(tint*(_Key.z*(.81+.32*lit)) + lamp*_LocalLight.rgb*half3(.52,.35,.19));
                 c+=rim*half3(.41,.25,.12)*(.28+.72*i.height);
                 c=saturate(c);
                 #if !defined(UNITY_COLORSPACE_GAMMA)

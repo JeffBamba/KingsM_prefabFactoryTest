@@ -25,6 +25,8 @@ namespace Kings.B05
         int Destination => Target==Cue.Rear ? Rear : Target==Cue.Paper ? Paper : Door;
         public bool InTransit => Arriving || hold>0 || Step!=Destination || Seconds!=(Entering ? Duration : 0);
 
+        public void ResetAmbient() => Ambient=0;
+
         public void StartArrival()
         {
             RestorePose(false);
