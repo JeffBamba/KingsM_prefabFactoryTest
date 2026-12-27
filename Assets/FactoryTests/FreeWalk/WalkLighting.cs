@@ -19,6 +19,10 @@ namespace Kings.Factory.FreeWalk
             new[]{new Mark(1400,268),new Mark(1466,272),new Mark(1499,274),
                   new Mark(1618,280),new Mark(1810,290)});
 
+        // Sala A: stessa prospettiva del test al banco. 135% applicato una sola volta nel rig.
+        public static readonly ActorProfile SalaA03=Room(
+            new[]{new Mark(1420,210),new Mark(1456,290f*.745f),new Mark(1892,290),new Mark(1950,300)});
+
         public static ActorProfile For(bool hall,bool mercante03) =>
             mercante03 ? (hall ? Hall03 : Street03) : (hall ? Hall : Street);
 

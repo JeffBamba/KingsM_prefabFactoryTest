@@ -61,7 +61,7 @@ namespace Kings.Factory.FreeWalk.Editor
                 if(GUILayout.Button(active==layout?"Aggiorna anteprima":"Mostra anteprima"))Show(layout);
                 if(active==layout && GUILayout.Button("Chiudi"))Clear();
                 EditorGUILayout.EndHorizontal();
-                if(active==layout)EditorGUILayout.HelpBox("Posa statica in Scene con A2 dipinto. Aggiorna dopo le modifiche. Per il rig 3D e la camera esatta usa Play.",MessageType.None);
+                if(active==layout)EditorGUILayout.HelpBox(layout.GetComponent<B17SalaA>() ? "Sala A · proiezione sui volumi 3D. Per il Mercante 03 usa Play. F3 alterna volumi e pittura." : "Posa statica in Scene con A2 dipinto. Aggiorna dopo le modifiche. Per il rig 3D e la camera esatta usa Play.",MessageType.None);
                 EditorGUILayout.BeginHorizontal();
                 if(GUILayout.Button("Genera Runtime"))KMExport.Run(layout,true);
                 if(GUILayout.Button("Verifica"))KMExport.Run(layout,false);

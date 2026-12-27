@@ -4,6 +4,14 @@ Prova del 27 dicembre 2026 in Prefab Factory, branch `codex/b06-fuori-dalle-mura
 
 **Scala di riferimento.** B05 outdoor al 100% e B17 indoor al 135%. La prospettiva dipende dalla posizione sul pavimento. Segui la [guida della Factory, § 6.1](Docs/HUD3-Prefab.md#scala-del-mercante-03-per-ambiente) e verifica il ritorno al 100% uscendo dalla taverna.
 
+## B17 · Sala A con atmosfera D nel movimento libero
+
+Apri **Assets/Scenes/Test_Runtime.unity** e premi Play. Alla porta della facciata premi **E**. La scala e il passaggio illuminato si trovano a sinistra, il bancone al centro e il fuoco a destra. Premi **F3** dentro la taverna per alternare volumi e proiezione. **F2** confronta i mercanti. **H** nasconde anche la Miniatura. Fai clic su Tessa e premi E all’arrivo. Per tornare in B05 usa l’uscita in primo piano.
+
+**Test_Authoring** legge B17_Authoring. **Test_Runtime** e **Test_B05_B17** usano B17_Runtime. La prova cinematica C4 conserva il percorso autonomo. La scena storica Test_field e il prefab del pacchetto di gioco rimangono separati.
+
+Per l’editing apri Kings → Factory → Authoring → Apri B17. Nel gruppo **Sala A · blocco 3D** seleziona gli elementi architettonici e gli arredi. **Quadro 4K** contiene i controlli in pixel per le azioni, le luci e i percorsi. La proiezione usa una camera fissa. Il dettaglio fine, gli avventori e le superfici nascoste dipendono dalla pittura. Spostare un volume lascia la pittura sulla linea di vista originale. Per cambiare la composizione serve aggiornare anche il master. Salva, genera Runtime e verifica prima di lanciare Test_Runtime.
+
 ## Prova in Unity
 
 Apri `Assets/Scenes/Test_Authoring.unity` e premi Play. Controlla la dicitura **Mercante 03 · Walk D**. Nascondi gli indicatori con H. Dopo la camminata verso le scale premi E. In sala raggiungi prima il tavolo a sinistra e poi Tessa al bancone. Controlla i piedi in diagonale, il sorpasso della cameriera, la rotazione al bancone e il rientro. F2 mantiene A2 dipinto per il confronto. In Scene la posa di anteprima resta quella dipinta. Ripeti in `Test_Runtime` e `Test_B05_B17`.
@@ -15,7 +23,10 @@ Se compare **Errore 3D · A2 2D**, ferma Play ed esegui **Kings → Factory → 
 | Ambito | Esito |
 |---|---|
 | Importazione 03 · base f98ec0d | Il file conservava il rig ma il profilo era None. Configurato Generic con gerarchia esposta e quattro influenze per vertice. Sorgente invariata. In Blender 4.3.2 su Linux verificati una mesh, 10.840 vertici, 67 ossa, 65 gruppi pesati e nessuna clip. Verificati 20 nomi di ossa e il ritorno alla posa iniziale dopo rotazioni di coscia, gamba, braccio, mano e testa. Il numero di vertici Unity può variare. In Editor verificare avvio, F2 due volte e rientro dalla sala. Importazione e Play ancora da confermare. |
-| Riferimento | B05 v48 e B17 v43. Nessun aggiornamento del sito o del gioco. La D deriva dal prototipo 2D KM_Alle_Guardie a 1,2×. Il rig 03 è quello fornito per B06 con abito proprio. Nessuna clip Walk nel suo FBX. |
+| Sala A · base 2798e6b | B17 con 309 volumi, 30 punti per i gesti, servizio, quinte e 10 luci. Il proiettore usa SalaA_D.jpg 3840 × 2160 e lo shader condiviso con C4. Arrivo a Tessa (2012,1456), scala al banco 0,745 della scala indoor al primo piano. Retrobottega e menestrello usano punti di approccio nel corridoio. |
+| Verifica esterna | Linux, Blender 4.3.2. 230.400 raggi dal centro ottico sui volumi senza buchi. La misura controlla la copertura della camera. Il dettaglio delle singole forme resta da esaminare con F3. Dalla radice esegui `python3 Tools/B17/check_sala_a.py` con PyYAML per verificare riferimenti e accessi. |
+| In sospeso per Sala A | Importazione e shader in Unity, giro B05 → tavolo → Tessa → B05, cambio di profondità della cameriera, presa al banco, due esportazioni su copie e misura dei tempi in Play. |
+| Riferimento precedente | B05 v48 e B17 v43. Nessun aggiornamento del sito o del gioco. La D deriva dal prototipo 2D KM_Alle_Guardie a 1,2×. Il rig 03 è quello fornito per B06 con abito proprio. Nessuna clip Walk nel suo FBX. |
 | Scala 03 · prima del passaggio al 135% indoor | Revisione sulla base `543d6d5`. Altezza a schermo di B06 come riferimento. In 3D i profili Street03 e Hall03 mantengono una prospettiva leggera e il moltiplicatore del prefab. Il personaggio fa più passi per percorrere la stessa distanza, alla stessa cadenza. Master, NPC, FBX, prefab e B06 invariati in questa revisione. |
 | Misure storiche prima della modifica indoor | Linux x86_64 su AMD EPYC 9V74, Blender 4.3.2. Proiezione verticale della mesh prima delle occlusioni in 1920 × 1080. Mediana durante il cammino laterale circa 150 px in B05 e 144 px in B17. Fra gli ultimi e primi fotogrammi a piena luminosità sulla soglia si passa da 136 a 144 px. Il valore varia con orientamento, profondità e posa. |
 | Limiti della prova di scala | In B17 la cameriera e il bancone risultano molto grandi rispetto al mercante. Prima della validazione controllare anche la seduta e la presa del foglio con Tessa. Aggiornati i controlli C# sui profili e sui passaggi ripetuti. .NET 8 e Unity assenti su questa macchina. Play, export ripetuto e prestazioni in Editor da verificare. |

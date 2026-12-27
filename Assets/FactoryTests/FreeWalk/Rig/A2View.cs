@@ -119,6 +119,7 @@ namespace Kings.B17
         readonly A2Figure figure;
         readonly MeshRenderer actor;
         readonly bool interior;
+        readonly Vector2? paintedCounter;
         readonly ActorProfile profile;
         readonly ActorShadow projected;
         readonly Texture2D walking,authored;
@@ -132,11 +133,11 @@ namespace Kings.B17
             this(null,false,parent,atlas,look ?? throw new ArgumentNullException(nameof(look)),shader) {}
 
         public A2View(B17Location donor,bool indoors,Transform streetRoot,Texture2D atlas,
-                      ActorProfile look=null,Shader shader=null,LifeClip service=null,Texture2D serverArt=null,Performance scene=null,LayerPlan layout=null,Shader gazeShader=null)
+                      ActorProfile look=null,Shader shader=null,LifeClip service=null,Texture2D serverArt=null,Performance scene=null,LayerPlan layout=null,Shader gazeShader=null,Vector2? counter=null)
         {
             if (!Valid(atlas,look!=null)) throw new ArgumentException("Atlante A2 assente o ridimensionato.");
             if (look!=null && !shader) throw new ArgumentException("Shader A2 assente.");
-            interior=indoors;
+            interior=indoors;paintedCounter=counter;
             this.scene=scene;
             gait=new A2Stride(look!=null);
             profile=look;
@@ -149,14 +150,14 @@ namespace Kings.B17
                 stage.HidePreview=layout!=null;
                 actor=stage.BuildPlayer(donor,root,indoors,atlas,out var mesh,profile,shader);
                 figure=new A2Figure(mesh,profile!=null);
-                if(scene!=null)stage.PrepareGaze(root,gazeShader?gazeShader:donor.layers,atlas,scene);
+                if(scene!=null && !counter.HasValue)stage.PrepareGaze(root,gazeShader?gazeShader:donor.layers,atlas,scene);
                 if(indoors && look!=null && service!=null)stage.Service(donor,service,serverArt);
                 if(profile!=null)projected=stage.BuildShadow(root,shader,profile,indoors);
             }
             catch {Dispose();throw;}
         }
 
-        public Vector2 Receiver(float seconds) => stage.Receiver(seconds);
+        public Vector2 Receiver(float seconds) => paintedCounter ?? stage.Receiver(seconds);
 
         public void Draw(float x,float y,float scale,A2Facing face,float dt,float clock,
                          float letter,float seat,bool seated,bool effects,bool atCounter=false,ISceneActor model=null)
@@ -184,7 +185,7 @@ namespace Kings.B17
                 if(scene!=null)move.Gesture=scene.Idle;
                 figure.Draw(move);
             }
-            if(scene!=null)stage.Gaze(clock);
+            if(scene!=null && !paintedCounter.HasValue)stage.Gaze(clock);
             if (interior)
             {
                 var cast=special ? B17Cast.All : B17Cast.All & ~B17Cast.Merchant;

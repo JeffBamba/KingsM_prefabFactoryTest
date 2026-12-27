@@ -1,5 +1,8 @@
 Shader "Kings/Factory/C4Room" {
 Properties {
+ [HideInInspector] _Project("Camera projection",Float)=0
+ [HideInInspector] _Write("Depth write",Float)=0
+ [HideInInspector] _Test("Depth test",Float)=8
  _MainTex("Sala",2D)="black"{}
  _Mask("Quinte, servizio e fondo boccale",2D)="black"{}
  _Clean("Fondo del brindisi",2D)="black"{}
@@ -10,19 +13,30 @@ Properties {
 SubShader {
  Tags { "Queue"="Transparent" "RenderType"="Transparent" }
  Pass {
- Cull Off ZWrite Off ZTest Always Blend SrcAlpha OneMinusSrcAlpha
+ Cull Off ZWrite [_Write] ZTest [_Test] Blend SrcAlpha OneMinusSrcAlpha
  CGPROGRAM
  #pragma target 3.5
  #pragma vertex vert
+ #pragma multi_compile_instancing
  #pragma fragment frag
  #include "UnityCG.cginc"
  sampler2D _MainTex,_Clean,_Mask,_Hud,_Tray,_Mug;
- float _Front;
+ float _Front,_Project,_Live,_Clay,_TrayFront,_Return;
  float4 _West,_East,_Haze;
  float4 _Clock,_Guests[30],_Wait,_MugAt,_Feet,_Fire,_UI;
- struct VS {float4 pos:SV_POSITION;float2 xy:TEXCOORD0;};
- VS vert(float4 v:POSITION,float2 uv:TEXCOORD0){
-  VS o;o.pos=UnityObjectToClipPos(v);o.xy=uv*float2(1920,1080);return o;
+ struct InputA {float4 vertex:POSITION;float2 uv:TEXCOORD0;float3 normal:NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+ struct VS {float4 pos:SV_POSITION;float3 ray:TEXCOORD0;float3 normal:TEXCOORD1;};
+ VS vert(InputA v){
+  UNITY_SETUP_INSTANCE_ID(v);
+  VS o;o.pos=UnityObjectToClipPos(v.vertex);
+  o.normal=UnityObjectToWorldNormal(v.normal);
+  o.ray=float3(v.uv*float2(1920,1080),1);
+  if(_Project>.5){
+   // Perspective-correct projection from the locked B17 camera, even in Scene view.
+   float3 p=mul(unity_ObjectToWorld,v.vertex).xyz-float3(0,1050.0/870.0,0);
+   o.ray=float3(float2(960,540)*p.z+p.xy*float2(1,-1)*(870.0*1920.0/1182.0),p.z);
+  }
+  return o;
  }
  float2 UV(float2 p){return float2(p.x/1920,1-p.y/1080);}
  float pool(float2 d,float2 r){d/=r;float k=saturate(1-dot(d,d));return k*k;}
@@ -85,12 +99,32 @@ SubShader {
    return GammaToLinearSpace(saturate(lit));
   #endif
  }
+ float4 server(float2 p){
+  float2 st=(p-_Wait.xy+float2(74,148))/float2(128,160);
+  if(_Wait.w<.5 || any(st<0) || any(st>=1))return 0;
+  if(_Return>.5)st.x=1-st.x;
+  st=(st+float2(fmod(_Wait.z,6),floor(_Wait.z/6)))/float2(6,4);
+  float4 tray=tex2D(_Tray,float2(st.x,1-st.y));
+  tray.a*=1-tex2D(_Mask,UV(p)).g;
+  return tray;
+ }
  float4 frag(VS i):SV_Target{
-  float2 p=i.xy;
+  float2 p=i.ray.xy/max(.0001,i.ray.z);
+  if(_Project>.5){
+   if(_Clay>.5 || any(p<0) || any(p>float2(1920,1080))){
+    float l=.29+.5*max(0,dot(normalize(i.normal),normalize(float3(-.6,.9,-.55))));
+    return float4(float3(.79,.71,.58)*l,1);
+   }
+   if(_Live<.5)return float4(tex2D(_MainTex,UV(p)).rgb,1);
+  }
   float t=_Clock.x;
   if(_Front>.5){
    float mask=tex2D(_Mask,UV(p)).r;
    float3 c=tex2D(_MainTex,UV(p)).rgb;
+   if(_TrayFront>.5){
+    float4 a=server(p);float alpha=mask+a.a*(1-mask);
+    c=(c*mask+a.rgb*a.a*(1-mask))/max(.0001,alpha);mask=alpha;
+   }
    float2 h=p-_UI.xy;
    if(_UI.z>0&&h.x>=0&&h.x<1920&&h.y>=0&&h.y<1080&&(h.y<84||h.y>=986)){
     if(h.y>=986)h.y-=902;
@@ -137,11 +171,7 @@ SubShader {
   if(_MugAt.z>0&&all(q>=0)&&all(q<1)){
    float4 mug=tex2D(_Mug,float2(q.x,1-q.y));c=lerp(c,mug.rgb,mug.a);
   }
-  q=(p-_Wait.xy+float2(74,148))/float2(128,160);
-  if(_Wait.w>0&&all(q>=0)&&all(q<1)){
-   q=(q+float2(fmod(_Wait.z,6),floor(_Wait.z/6)))/float2(6,4);
-   float4 tray=tex2D(_Tray,float2(q.x,1-q.y));c=lerp(c,tray.rgb,tray.a*(1-masks.g));
-  }
+  if(_TrayFront<.5){float4 tray=server(p);c=lerp(c,tray.rgb,tray.a);}
   float2 footDelta=(p-_Feet.xy)/max(_Feet.z,.001);
   c*=1-.63*pool(footDelta,float2(51,10))-.24*pool(footDelta-float2(14,3),float2(72,16));
   return float4(c,1);

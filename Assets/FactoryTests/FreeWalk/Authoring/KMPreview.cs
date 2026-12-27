@@ -14,6 +14,7 @@ namespace Kings.Factory.FreeWalk
         readonly A2View view;
         readonly B05Stage facade;
         readonly GameObject pivot;
+        readonly B17SalaA.Visit visit;
 
         public static void Tables(Performance scene,LayerPlan plan)
         {
@@ -33,6 +34,11 @@ namespace Kings.Factory.FreeWalk
             try
             {
                 draw=new KMDraw(owner,data);
+                if(inside && owner.TryGetComponent<B17SalaA>(out var sala)){
+                    visit=sala.Open(data,draw.plan);
+                    visit.Draw(time,true,false,1800);
+                    return;
+                }
                 Tables(scene,draw.plan);
                 pivot=new GameObject("Anteprima · posa A2"){hideFlags=HideFlags.HideAndDontSave};
                 pivot.transform.SetParent(owner.transform,false);
@@ -56,7 +62,7 @@ namespace Kings.Factory.FreeWalk
 
         public void Dispose()
         {
-            view?.Dispose();crowd?.Dispose();facade?.Dispose();draw?.Dispose();
+            visit?.Dispose();view?.Dispose();crowd?.Dispose();facade?.Dispose();draw?.Dispose();
             if(pivot)
             {
                 if(Application.isPlaying)UnityEngine.Object.Destroy(pivot);

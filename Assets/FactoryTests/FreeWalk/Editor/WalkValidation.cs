@@ -41,11 +41,13 @@ namespace Kings.Factory.FreeWalk.Editor
             Check(Only<Camera>()==host.eye && Only<B05Location>()==host.street &&
                   Only<B17Location>()==host.room,"Riferimenti della prova.");
             Check(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(host.street)=="Assets/B05/Prefabs/B05_Facciata.prefab" &&
-                  PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(host.room)=="Assets/B17/Prefabs/B17_Taverna.prefab",
+                  PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(host.room)==(linked ? KMExport.Output("B17") : "Assets/B17/Prefabs/B17_Taverna.prefab"),
                   "Collegamenti ai prefab.");
             Check(!host.room.enabled && !host.street.Hero && host.street.Ready,
                   "La prova deve controllare un solo A2.");
-            foreach(var map in new[]{WalkMap.Facade,WalkMap.Room})
+            var hall=linked ? host.room.GetComponent<KMLayout>().Read().Map(true) : WalkMap.Room;
+            if(linked)host.room.GetComponent<B17SalaA>().Check();
+            foreach(var map in new[]{WalkMap.Facade,hall})
                 foreach(var p in map.Places)
                 {
                     Check(map.Nearest(p.X,p.Y).Id==p.Id,"Distanza per "+p.Name);
@@ -64,7 +66,7 @@ namespace Kings.Factory.FreeWalk.Editor
                 }
                 Check(host.Inside ? actors==0 : host.UsingTripo ? actors==1 || actors==2 :
                       linked ? actors==2 || actors==3 : actors==1,"Disegno esterno di A2.");
-                if(host.Inside) Check(host.room.GetComponentsInChildren<MeshRenderer>().Length==(linked ? 13 : 10),
+                if(host.Inside) Check(linked ? host.room.GetComponent<B17SalaA>().volumi.gameObject.activeInHierarchy : host.room.GetComponentsInChildren<MeshRenderer>().Length==10,
                                       "Gruppi della sala.");
             }
             Debug.Log(linked ? "B05 e B17 · Mercante 03, Walk D, 186 passi/min e otto punti raggiungibili." :

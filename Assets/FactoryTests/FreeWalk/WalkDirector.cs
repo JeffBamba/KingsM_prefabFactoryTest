@@ -30,6 +30,8 @@ namespace Kings.Factory.FreeWalk
         LifeClip clip,service;
         FacadeLife life;
         KMLayout outside,insideRoom;
+        B17SalaA sala;
+        B17SalaA.Visit visit;
         KMPlan exterior,interior;
         B05Stage facade;
         KMDraw design;
@@ -67,16 +69,19 @@ namespace Kings.Factory.FreeWalk
             }
             outside=street.GetComponent<KMLayout>();
             insideRoom=room.GetComponent<KMLayout>();
+            sala=room.GetComponent<B17SalaA>();
+            if(sala && !insideRoom)throw new System.InvalidOperationException("B17 · manca KMLayout.");
             if(outside || insideRoom)
             {
-                if(!outside || !insideRoom || !revised || street.enabled || room.enabled)
+                if(!insideRoom || !revised || room.enabled || (outside ? street.enabled : !sala))
                     throw new System.InvalidOperationException("Usa le due location della stessa prova, con la regia singola.");
-                exterior=outside.Read();interior=insideRoom.Read();
-                streetMotion=outside.vita;streetAtlas=outside.atlanteVita;
+                exterior=outside ? outside.Read() : null;
+                interior=insideRoom.Read();
+                if(outside){streetMotion=outside.vita;streetAtlas=outside.atlanteVita;}
                 trayMotion=insideRoom.vita;trayAtlas=insideRoom.atlanteVita;
             }
             if(revised)clip=new LifeClip(streetMotion.bytes,streetAtlas.width,streetAtlas.height);
-            if(revised)service=new LifeClip(trayMotion.bytes,trayAtlas.width,trayAtlas.height);
+            if(revised && !sala)service=new LifeClip(trayMotion.bytes,trayAtlas.width,trayAtlas.height);
             if(revised)
             {
                 try
@@ -111,6 +116,7 @@ namespace Kings.Factory.FreeWalk
         }
         void Bind()
         {
+            visit?.Dispose();visit=null;
             life?.Dispose();life=null;
             view?.Dispose();view=null;
             facade?.Dispose();facade=null;
@@ -125,27 +131,32 @@ namespace Kings.Factory.FreeWalk
             {
                 street.Locals=false;street.Lighting=false;
                 scene=new Performance(inside,clock,tripo!=null);
-                if(outside)
+                var current=inside?insideRoom:outside;
+                if(current)
                 {
-                    var current=inside?insideRoom:outside;
                     directions=current.figure;actorShader=current.figuraShader;
                     design=new KMDraw(current,inside?interior:exterior);
                     var plan=design.plan;
                     if(!inside)facade=new B05Stage(street,true,design);
-                    KMPreview.Tables(scene,plan);
+                    if(inside && sala)visit=sala.Open(interior,plan);
+                    else KMPreview.Tables(scene,plan);
                     tripo?.Dress(plan[800],tripoShader,tripoColor,tripoNormal);
                 }
                 if(!inside)life=new FacadeLife(street,streetAtlas,clip,design?.plan);
             }
             if (inside) room.PoseCamera(eye);
             else eye.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
-            view=new A2View(room,inside,transform,directions,trial.Profile,actorShader,service,trayAtlas,scene,design?.plan,inside?insideRoom?.sguardi:outside?.sguardi);
+            view=visit!=null
+                ? new A2View(room,false,room.transform,directions,trial.Profile,actorShader,
+                    scene:scene,layout:design.plan,counter:visit.Hand)
+                : new A2View(room,inside,transform,directions,trial.Profile,actorShader,service,trayAtlas,scene,design?.plan,inside?insideRoom?.sguardi:outside?.sguardi);
             revision=trial.Revision;
         }
         void OnDisable()
         {
             if (jamb) jamb.enabled=false;
             jamb=null;
+            visit?.Dispose();visit=null;
             life?.Dispose();life=null;
             view?.Dispose();view=null;
             facade?.Dispose();facade=null;
@@ -227,6 +238,8 @@ namespace Kings.Factory.FreeWalk
                 else if (keyboard.f1Key.wasPressedThisFrame) {ToggleGuide();click=false;}
                 else if (keyboard.f2Key.wasPressedThisFrame && tripo!=null)
                 { compare=!compare;click=false; }
+                else if (keyboard.f3Key.wasPressedThisFrame && visit!=null)
+                { visit.Toggle();click=false; }
                 else if (keyboard.escapeKey.wasPressedThisFrame)
                 {
                     if (guide) ToggleGuide(); else trial.Back();
@@ -282,6 +295,7 @@ namespace Kings.Factory.FreeWalk
             }
             street.Lighting=!revised && lights;
             bool changedModel=tripo!=null && tripo.Visible==compare;
+            visit?.Draw(clock,lights,hud && !guide,trial.Y);
             if (dt==0 && !redraw && !changedModel) return;
             bool free=trial.Mode==Phase.Free && !trial.WalkingTo && !trial.Entering;
             scene?.Step(dt,clock,trial.X,trial.Y,trial.Face,free,trial.Mode==Phase.Free);

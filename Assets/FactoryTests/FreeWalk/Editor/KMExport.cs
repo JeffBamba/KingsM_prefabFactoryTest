@@ -68,6 +68,11 @@ namespace Kings.Factory.FreeWalk.Editor
             bool valid=owner.hall?owner.TryGetComponent<B17Location>(out var room) && !room.enabled:
                 owner.TryGetComponent<B05Location>(out var street) && !street.enabled && street.Ready;
             if(!valid)throw new InvalidOperationException("Controlla i riferimenti della vista e la regia singola.");
+            if(owner.id=="B17"){
+                if(!owner.TryGetComponent<B17SalaA>(out var sala))throw new InvalidDataException("B17 · manca Sala A.");
+                sala.Check();
+                return;
+            }
             var clip=new Actors.LifeClip(owner.vita.bytes,owner.atlanteVita.width,owner.atlanteVita.height);
             if(clip.Parts.Length!=(owner.hall?7:70))throw new InvalidDataException("Numero di tracce errato.");
         }
@@ -99,6 +104,8 @@ namespace Kings.Factory.FreeWalk.Editor
                JsonUtility.ToJson(expected)!=JsonUtility.ToJson(actual.baked))
                 throw new InvalidDataException("Runtime diverso dalla sorgente. Controlla i riferimenti e rigenera.");
             if(!actual.Benchmark){actual.Adapter.Check(actual,actual.baked);return;}
+            if(input.id=="B17")
+                input.GetComponent<B17SalaA>().Verify(actual.GetComponent<B17SalaA>());
             actual.baked.Map(actual.hall);
             actual.baked.Profile(actual);
             _=new Actors.LayerPlan(actual.baked.layers);
