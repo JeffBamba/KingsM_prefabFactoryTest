@@ -37,9 +37,13 @@ namespace Kings.Factory.FreeWalk.Editor
                 var go=PrefabUtility.LoadPrefabContents(Output);
                 try{
                     var a=go.GetComponent<C4Stage>();
-                    if(!a||!a.partenza||!a.arrivo||!a.bancoOstessa||!a.walkD||!a.sala||!a.miniatura||!a.vassoio||!a.quinte||!a.brindisi||!a.composizione||
+                    if(!a||!a.fondoBrindisi||!a.finestraOvest||!a.finestraEst||
+                        !a.partenza||!a.arrivo||!a.bancoOstessa||!a.walkD||!a.sala||!a.miniatura||!a.vassoio||!a.quinte||!a.brindisi||!a.composizione||
                         !a.mercante||!a.abito||!a.GetComponentInChildren<Camera>()||a.clienti.Length!=30||
                         Array.Exists(a.clienti,x=>!x))throw new IOException("Riferimenti C4 incompleti.");
+                    if(a.quinte.width!=1920||a.quinte.height!=1080||
+                       a.sala.width*9!=a.sala.height*16||!a.composizione.isSupported)
+                        throw new IOException("B17 A + D · verifica formato di sala e quinte o compilazione dello shader.");
                 }finally{PrefabUtility.UnloadPrefabContents(go);}
                 Debug.Log("C4 Runtime riletto e verificato.");
             }catch{File.WriteAllText(Output,backup);AssetDatabase.ImportAsset(Output);throw;}
@@ -108,14 +112,16 @@ namespace Kings.Factory.FreeWalk.Editor
                 EditorGUILayout.HelpBox(note,MessageType.Info);
                 if(point&&GUILayout.Button("Seleziona "+point.name))Selection.activeGameObject=point.gameObject;
             }
-            Help("1  Sala C4",a.fondale,"Proiezione fissa 16:9. Mantieni il quadro a scala 1. La sala contiene il cast dipinto.");
-            Help("2  Quinte",a.primoPiano,"La maschera segue il primo piano. Controlla il tavolo a sinistra a 2 s, la cameriera durante la svolta a 4 s e il cappello al banco a 10 s.");
+            Help("1  Sala A · atmosfera D",a.fondale,"Quadro fisso 16:9 a scala 1. Fumo D controlla la variazione della foschia, Corrente D la velocità. Prova 0,5 e 1. La luce di base è nella tavola. Sulle finestre sposta il centro con Posizione e regola la variazione dei raggi con Scala X.");
+            if(a.finestraOvest && GUILayout.Button("Seleziona finestra ovest"))Selection.activeGameObject=a.finestraOvest.gameObject;
+            if(a.finestraEst && GUILayout.Button("Seleziona finestra est"))Selection.activeGameObject=a.finestraEst.gameObject;
+            Help("2  Quinte",a.primoPiano,"Quinte A+D usa rosso per il primo piano, verde per panca e sgabelli davanti alla cameriera, blu per il fondo del brindisi. Controlla il tavolo a sinistra a 2 s, la cameriera durante la svolta a 4 s e il cappello al banco a 10 s.");
             Help("3  Mercante 03",a.partenza,"Scala X 1 mantiene il 135% indoor. Per confrontare il 115% usa 0,851852. Per il 100% usa 0,740741. La statura e l’ombra seguono la profondità.");
             Help("4  Percorso",a.versoOstessa?a.bancoOstessa:a.arrivo,"Verso Ostessa attivo porta al banco. Sul punto del banco, regola posizione, Scala X relativa (0,745) e rotazione Y di arrivo (−12° oltre al saluto). Tienilo sopra e a destra della partenza. Prova Raggio Svolta 180 sulla radice. Disattiva Verso Ostessa per la traversata. R ripete, Spazio ferma.");
             Help("5  Avventori",a.boccale,"Ampiezza 0,48 e ritmo 1,38 sulla radice. I 30 controlli indicano il centro del gesto. Il boccale usa un arco breve separato.");
             Help("6  Cameriera",a.servizio,"Percorso indipendente fino a Tavolo. Prova X meno 0,10 sul punto finale e verifica il vassoio vicino ai dadi.");
             Help("7  Focolare",a.fuoco,"Intensità 1 sulla radice. Riduci a 0,7 per confrontare la luce presso la pentola.");
-            Help("8  HUD e prova",a.hud,"Disattiva HUD per valutare la scena. Salva, genera Runtime due volte e usa Prova Runtime. In Play avvia Registra MP4 con FFmpeg disponibile.");
+            Help("8  HUD e prova",a.hud,"HUD Miniatura in sovraimpressione. I bordi nascosti dalle barre sono ricostruiti. Salva, genera Runtime due volte e usa Prova Runtime. In Play avvia Registra MP4 con FFmpeg disponibile.");
         }
     }
 }

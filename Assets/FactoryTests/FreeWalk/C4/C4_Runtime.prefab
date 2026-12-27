@@ -71,6 +71,8 @@ Transform:
   - {fileID: 170381}
   - {fileID: 170391}
   - {fileID: 170401}
+  - {fileID: 170421}
+  - {fileID: 170431}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &170002
@@ -85,8 +87,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 139b62688fde5fbb8ecf250fca156bb9, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  sala: {fileID: 2800000, guid: 58ddcbea7c6e5f6faee3db997b16af3a, type: 3}
-  quinte: {fileID: 2800000, guid: f4d7c27b6b1d5ff29006b86231d196e9, type: 3}
+  sala: {fileID: 2800000, guid: 8da0f2c76154499a80ece99e8bf2cdca, type: 3}
+  fondoBrindisi: {fileID: 2800000, guid: 58ddcbea7c6e5f6faee3db997b16af3a, type: 3}
+  finestraOvest: {fileID: 170421}
+  finestraEst: {fileID: 170431}
+  fumoD: 1
+  correnteD: 1
+  quinte: {fileID: 2800000, guid: f19b73047a4f407d8ef337dcc7a5dac7, type: 3}
   miniatura: {fileID: 2800000, guid: 0752770628e7580ea12a76e24acc47c5, type: 3}
   vassoio: {fileID: 2800000, guid: 261fa14977bc5e84ab106e3736c1daaa, type: 3}
   brindisi: {fileID: 2800000, guid: 78b257979d3c51d190aaf6229f064d8c, type: 3}
@@ -233,7 +240,7 @@ GameObject:
   m_Component:
   - component: {fileID: 170021}
   m_Layer: 0
-  m_Name: Sala C4
+  m_Name: Sala A - atmosfera D
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -465,7 +472,7 @@ Transform:
   m_GameObject: {fileID: 170080}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.140000, y: -0.690000, z: 0}
+  m_LocalPosition: {x: 5.120000, y: -0.620000, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1458,6 +1465,68 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 5.141831, y: -2.217953, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 170001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &170420
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 170421}
+  m_Layer: 0
+  m_Name: Luce D - finestra ovest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &170421
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 170420}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -7.74, y: 2.35, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 170001}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &170430
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 170431}
+  m_Layer: 0
+  m_Name: Luce D - finestra est
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &170431
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 170430}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 8.14, y: 1.87, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

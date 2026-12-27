@@ -10,12 +10,27 @@ refs=set(re.findall(r'guid: (\w+)',a))
 guids=[re.search('guid: (\\w+)',p.read_text())[1] for p in d.glob('*.meta')]
 assert len(guids)==len(set(guids))
 assert refs-set(guids)=={'85a11849f28e3c3a36e63158c79edfd6'}
+# A + D. Verify the actual texture references and independent control nodes.
+def texture(slot,name,w,h):
+ path=d/name
+ guid=re.search(r'guid: (\w+)',(d/(name+'.meta')).read_text())[1]
+ assert f'{slot}: {{fileID: 2800000, guid: {guid}, type: 3}}' in a
+ with path.open('rb') as f:header=f.read(26)
+ assert header[:8]==b'\x89PNG\r\n\x1a\n'
+ assert struct.unpack_from('>IIBB',header,16)==(w,h,8,2)
+texture('sala','SalaA_D.png',1536,864)
+texture('quinte','QuinteA_D.png',1920,1080)
+assert 'sRGBTexture: 0' in (d/'QuinteA_D.png.meta').read_text()
+assert 'fondoBrindisi: {fileID: 2800000, guid: 58ddcbea7c6e5f6faee3db997b16af3a' in a
+for window in ['finestraOvest','finestraEst']:
+ ref=re.search(window+r': \{fileID: (\d+)\}',a)[1]
+ assert '--- !u!4 &'+ref+'\n' in a and ref!='0'
 for raw in [a,runtime]:
  ids=re.findall('--- !u!\\d+ &(\\d+)',raw)
- assert len(set(ids))==len(ids)==86
+ assert len(set(ids))==len(ids)==90
  assert set(re.findall(r'\{fileID: (\d+)\}',raw))==set(ids)|{'0'}
  assert len(re.findall(r'  - \{fileID:',raw.split('  clienti:')[1].split('  ampiezza:')[0]))==30
-for name in ['Tavoli e sgabelli','Focolare','Mercante 03 - arrivo','Mercante 03 - banco ostessa']:
+for name in ['Tavoli e sgabelli','Focolare','Mercante 03 - arrivo','Mercante 03 - banco ostessa','Luce D - finestra ovest','Luce D - finestra est']:
  p=a.index('  m_LocalPosition:',a.index('  m_Name: '+name));q=a.index('\n',p)
  change=a[:p]+'  m_LocalPosition: {x: 2, y: 1.4, z: -1}'+a[q:]
  assert export(change)!=runtime and export(change)==export(change)
@@ -78,4 +93,4 @@ for x,_,size,yaw,pose in track:
   assert abs(px-x0)+abs(py-y0)+abs(factor-1)<1e-5
  previous=px,py,factor,direction
 assert abs(px-x1)+abs(py-y1)+abs(factor-s)<1e-5 and -45<direction<0
-print('OK 42 nodes x 2, 30 guests, %d poses, 690 frames, counter %.1f %.1f, depth %.3f, yaw %.1f'%(n,px,py,factor,direction))
+print('OK 44 nodes x 2, 30 guests, %d poses, 690 frames, counter %.1f %.1f, depth %.3f, yaw %.1f'%(n,px,py,factor,direction))

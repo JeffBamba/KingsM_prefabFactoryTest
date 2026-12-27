@@ -10,6 +10,10 @@ namespace Kings.Factory.FreeWalk
     public sealed class C4Stage : MonoBehaviour
     {
         public Texture2D sala,quinte,miniatura,vassoio,brindisi,abito;
+        public Texture2D fondoBrindisi;
+        public Transform finestraOvest,finestraEst;
+        [Range(0,2)] public float fumoD=1;
+        [Range(0,2)] public float correnteD=1;
         public Shader composizione,mercante;
         public TextAsset walkD;
         public Transform fondale,primoPiano,partenza,arrivo,servizio,tavolo,fuoco,boccale,hud;
@@ -62,6 +66,7 @@ namespace Kings.Factory.FreeWalk
             var mat=new Material(composizione){renderQueue=order};
             mat.SetTexture("_MainTex",sala);
             mat.SetTexture("_Mask",quinte);
+            mat.SetTexture("_Clean",fondoBrindisi);
             mat.SetTexture("_Hud",miniatura);
             mat.SetTexture("_Tray",vassoio);
             mat.SetTexture("_Mug",brindisi);
@@ -75,6 +80,8 @@ namespace Kings.Factory.FreeWalk
         void Awake()
         {
             Eye=GetComponentInChildren<Camera>();
+            if(!fondoBrindisi || !sala || !quinte || !finestraOvest || !finestraEst)
+                throw new InvalidDataException("B17 A + D · mancano fondale, quinte, fondo del brindisi o finestre");
             if(!Eye||clienti==null||clienti.Length!=30)throw new InvalidDataException("Camera o gruppi mancanti in C4");
             Eye.orthographic=true;Eye.orthographicSize=5.4f;Eye.nearClipPlane=.1f;Eye.farClipPlane=50;
             Eye.allowHDR=false;Eye.allowMSAA=false;Eye.clearFlags=CameraClearFlags.SolidColor;
@@ -105,6 +112,9 @@ namespace Kings.Factory.FreeWalk
             return new Vector2(960+100*p.x,540-100*p.y);
         }
         static Vector4 V(Vector2 p,float a=0,float b=0)=>new Vector4(p.x,p.y,a,b);
+        Vector4 Window(Transform node) =>
+            V(Pixels(node),node.gameObject.activeSelf ? Mathf.Abs(node.localScale.x) : 0);
+
         // Reconstruct a walk on the floor, then project both feet and stature.
         // The clip's distance drives the approach, turn and final straight.
         void Approach(Vector2 from,float u,ref Vector2 p,ref float yaw,ref float scale)
@@ -162,6 +172,9 @@ namespace Kings.Factory.FreeWalk
             back.SetVector("_Wait",V(foot,Mathf.Floor(k*120)%24,servizio.gameObject.activeSelf?1:0));
             back.SetVector("_MugAt",V(Pixels(boccale),boccale.gameObject.activeSelf?1:0));
             back.SetVector("_Fire",V(Pixels(fuoco),fuoco.gameObject.activeSelf?intensita:0));
+            back.SetVector("_West",Window(finestraOvest));
+            back.SetVector("_East",Window(finestraEst));
+            back.SetVector("_Haze",new Vector4(fumoD,correnteD,0,0));
             back.SetVector("_Clock",new Vector4(t,ritmo,ampiezza,0));
             back.SetVector("_Feet",V(p,Mathf.Abs(playerScale)));
             front.SetVector("_Clock",new Vector4(t,ritmo,ampiezza,0));
