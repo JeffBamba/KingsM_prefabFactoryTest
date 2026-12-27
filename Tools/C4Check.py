@@ -15,13 +15,28 @@ def texture(slot,name,w,h):
  path=d/name
  guid=re.search(r'guid: (\w+)',(d/(name+'.meta')).read_text())[1]
  assert f'{slot}: {{fileID: 2800000, guid: {guid}, type: 3}}' in a
- with path.open('rb') as f:header=f.read(26)
- assert header[:8]==b'\x89PNG\r\n\x1a\n'
- assert struct.unpack_from('>IIBB',header,16)==(w,h,8,2)
-texture('sala','SalaA_D.png',1536,864)
-texture('quinte','QuinteA_D.png',1920,1080)
+ meta=(d/(name+'.meta')).read_text()
+ assert 'nPOTScale: 0' in meta and 'textureCompression: 0' in meta
+ assert min(map(int,re.findall('maxTextureSize: (\\d+)',meta)))>=max(w,h)
+ with path.open('rb') as f:
+  if path.suffix=='.jpg':
+   assert f.read(2)==b'\xff\xd8'
+   while True:
+    prefix,marker,length=struct.unpack('>BBH',f.read(4))
+    assert prefix==255 and length>=2 and marker not in (0xDA,0xD9)
+    if marker in (0xC0,0xC1,0xC2):
+     assert struct.unpack('>BHHB',f.read(6))==(8,h,w,3)
+     assert all(f.read(3)[1]==0x11 for _ in range(3)), 'Expected 4:4:4'
+     break
+    f.seek(length-2,1)
+  else:
+   header=f.read(26)
+   assert header[:8]==b'\x89PNG\r\n\x1a\n'
+   assert struct.unpack_from('>IIBB',header,16)==(w,h,8,2)
+texture('sala','SalaA_D.jpg',3840,2160)
+texture('quinte','QuinteA_D.png',3840,2160)
 assert 'sRGBTexture: 0' in (d/'QuinteA_D.png.meta').read_text()
-assert 'fondoBrindisi: {fileID: 2800000, guid: 58ddcbea7c6e5f6faee3db997b16af3a' in a
+texture('fondoBrindisi','FondoBrindisiA.png',224,224)
 for window in ['finestraOvest','finestraEst']:
  ref=re.search(window+r': \{fileID: (\d+)\}',a)[1]
  assert '--- !u!4 &'+ref+'\n' in a and ref!='0'
@@ -53,7 +68,7 @@ assert len(set(poses.values()))==23
 
 # Reproject the saved floor path independently of the Unity player.
 def marker(label):
- node=a.split('  m_Name: Mercante 03 - '+label+'\n',1)[1].split('  m_Children:')[0]
+ node=a.split('  m_Name: Mercante 03 - '+label+'\n',1)[1].split('--- !u!1 ')[0]
  def field(key):
   return tuple(map(float,re.search('m_Local'+key+r': \{x: ([^,]+), y: ([^,]+), z: ([^}]+)\}',node).groups()))
  x,y,_=field('Position')

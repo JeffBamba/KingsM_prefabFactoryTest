@@ -88,7 +88,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   sala: {fileID: 2800000, guid: 8da0f2c76154499a80ece99e8bf2cdca, type: 3}
-  fondoBrindisi: {fileID: 2800000, guid: 58ddcbea7c6e5f6faee3db997b16af3a, type: 3}
+  fondoBrindisi: {fileID: 2800000, guid: 45e92ced2cdc49e3b299f7fb497f6306, type: 3}
   finestraOvest: {fileID: 170421}
   finestraEst: {fileID: 170431}
   fumoD: 1

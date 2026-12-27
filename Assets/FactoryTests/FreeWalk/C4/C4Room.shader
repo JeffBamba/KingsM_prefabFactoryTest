@@ -27,7 +27,7 @@ SubShader {
  float2 UV(float2 p){return float2(p.x/1920,1-p.y/1080);}
  float pool(float2 d,float2 r){d/=r;float k=saturate(1-dot(d,d));return k*k;}
  float pulse(float t,float v){return smoothstep(v,v+.3,t)*(1-smoothstep(v+.64,v+.97,t));}
- // Atmospheric variation over the painted beams. The screen origin is top left.
+ // D adds cool light and moving haze to the warm A painting. The screen origin is top left.
  float hashD(float2 p){
   float3 q=frac(p.xyx*float3(.1031,.1030,.0973));
   q+=dot(q,q.yzx+33.33);
@@ -74,9 +74,11 @@ SubShader {
    float3 lit=LinearToGammaSpace(baseColor);
   #endif
   float shade=1-smoothstep(.28,.65,lit.r);
-  float density=cloud*gate*shade*_Haze.x*clamp(.19*(f*f-.25),-.043,.14);
+  float density=saturate(cloud*gate*shade*_Haze.x*(.021+.17*f*f));
+  float cool=gate*shade*saturate(.6*cloud+.13)*saturate(_Haze.x);
+  lit=lerp(lit,lit*float3(.74,.9,1.05)+float3(.005,.017,.043),cool);
   lit=lerp(lit,float3(.51,.605,.72),density);
-  lit+=float3(.17,.32,.53)*(left+.4*right)*gate*(.55+.45*shade)*(.48*f-.23);
+  lit+=float3(.17,.32,.53)*(left+.4*right)*gate*(.55+.45*shade)*(.60+.48*f);
   #if defined(UNITY_COLORSPACE_GAMMA)
    return saturate(lit);
   #else
@@ -115,7 +117,12 @@ SubShader {
   float3 masks=tex2D(_Mask,UV(p)).rgb;
   float3 c=tex2D(_MainTex,UV(samplePoint)).rgb;
   // Restore the wall behind the original moving arm before the toast.
-  if(masks.b>0)c=lerp(c,tex2Dlod(_Clean,float4(UV(samplePoint),0,0)).rgb,masks.b);
+  if(masks.b>0){
+   // 224 x 224 detail patch, origin (1072,1220) in the 4K master.
+   float2 patchUV=(samplePoint-float2(536,610))/112;
+   patchUV.y=1-patchUV.y;
+   c=lerp(c,tex2Dlod(_Clean,float4(patchUV,0,0)).rgb,masks.b);
+  }
   c=atmosphereD(c,p,t);
   float flame=sin(t*7.5)*.11+sin(t*13)*.05+sin(t*25)*.052;
   c*=1+pool(p-_Fire.xy,float2(215,178))*_Fire.z*(.08+flame)*float3(1,.79,.51);

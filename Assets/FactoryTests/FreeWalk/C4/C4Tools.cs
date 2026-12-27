@@ -12,6 +12,7 @@ namespace Kings.Factory.FreeWalk.Editor
     [CustomEditor(typeof(C4Stage))]
     public sealed class C4Tools : UnityEditor.Editor
     {
+        const int Width=3840,Height=2160;
         const string Menu="Kings/Factory/B17 C4/";
         const string Folder="Assets/FactoryTests/FreeWalk/C4/";
         const string Source=Folder+"C4_Authoring.prefab",Output=Folder+"C4_Runtime.prefab";
@@ -41,9 +42,10 @@ namespace Kings.Factory.FreeWalk.Editor
                         !a.partenza||!a.arrivo||!a.bancoOstessa||!a.walkD||!a.sala||!a.miniatura||!a.vassoio||!a.quinte||!a.brindisi||!a.composizione||
                         !a.mercante||!a.abito||!a.GetComponentInChildren<Camera>()||a.clienti.Length!=30||
                         Array.Exists(a.clienti,x=>!x))throw new IOException("Riferimenti C4 incompleti.");
-                    if(a.quinte.width!=1920||a.quinte.height!=1080||
-                       a.sala.width*9!=a.sala.height*16||!a.composizione.isSupported)
-                        throw new IOException("B17 A + D · verifica formato di sala e quinte o compilazione dello shader.");
+                    if(a.quinte.width!=Width||a.quinte.height!=Height||
+                       a.fondoBrindisi.width!=224||a.fondoBrindisi.height!=224||
+                       a.sala.width!=Width||a.sala.height!=Height||!a.composizione.isSupported)
+                        throw new IOException("B17 A + D · verifica sala e quinte a 3840 × 2160, fondo brindisi a 224 × 224 e compilazione dello shader.");
                 }finally{PrefabUtility.UnloadPrefabContents(go);}
                 Debug.Log("C4 Runtime riletto e verificato.");
             }catch{File.WriteAllText(Output,backup);AssetDatabase.ImportAsset(Output);throw;}
@@ -69,14 +71,14 @@ namespace Kings.Factory.FreeWalk.Editor
             string dir=Path.GetFullPath("Recordings");
             Directory.CreateDirectory(dir);
             string file=Path.Combine(dir,"B17_C4_Unity_"+DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")+".mp4");
-            var start=new StartInfo("ffmpeg","-v error -n -f rawvideo -pix_fmt rgb24 -s 1920x1080 -framerate 60 -i - -vf vflip -an -c:v libx264 -preset veryfast -crf 15 -pix_fmt yuv420p -movflags +faststart \""+file+"\""){
+            var start=new StartInfo("ffmpeg","-v error -n -f rawvideo -pix_fmt rgb24 -s "+Width+"x"+Height+" -framerate 60 -i - -vf vflip -an -c:v libx264 -preset veryfast -crf 15 -pix_fmt yuv420p -movflags +faststart \""+file+"\""){
                 UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true
             };
             using var enc=Process.Start(start);
             Camera eye=s.Eye;
             var old=eye.targetTexture;
-            var rt=new RenderTexture(1920,1080,24,RenderTextureFormat.ARGB32);
-            var pixels=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+            var rt=new RenderTexture(Width,Height,24,RenderTextureFormat.ARGB32);
+            var pixels=new Texture2D(Width,Height,TextureFormat.RGB24,false);
             var end=new WaitForEndOfFrame();
             s.Recording=true;
             try{
@@ -87,7 +89,7 @@ namespace Kings.Factory.FreeWalk.Editor
                     var prev=RenderTexture.active;
                     try{
                         RenderTexture.active=rt;
-                        pixels.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+                        pixels.ReadPixels(new Rect(0,0,Width,Height),0,0,false);
                     }finally{RenderTexture.active=prev;}
                     byte[] data=pixels.GetRawTextureData();
                     enc.StandardInput.BaseStream.Write(data,0,data.Length);
@@ -112,7 +114,7 @@ namespace Kings.Factory.FreeWalk.Editor
                 EditorGUILayout.HelpBox(note,MessageType.Info);
                 if(point&&GUILayout.Button("Seleziona "+point.name))Selection.activeGameObject=point.gameObject;
             }
-            Help("1  Sala A · atmosfera D",a.fondale,"Quadro fisso 16:9 a scala 1. Fumo D controlla la variazione della foschia, Corrente D la velocità. Prova 0,5 e 1. La luce di base è nella tavola. Sulle finestre sposta il centro con Posizione e regola la variazione dei raggi con Scala X.");
+            Help("1  Sala A · atmosfera D",a.fondale,"Master A 3840 × 2160. Quadro fisso 16:9 a scala 1. Fumo D regola la foschia fredda, Corrente D la velocità. Prova 0,5 e 1. Sulle finestre sposta i raggi con Posizione e regola la loro intensità con Scala X. A zero rimane la luce dipinta.");
             if(a.finestraOvest && GUILayout.Button("Seleziona finestra ovest"))Selection.activeGameObject=a.finestraOvest.gameObject;
             if(a.finestraEst && GUILayout.Button("Seleziona finestra est"))Selection.activeGameObject=a.finestraEst.gameObject;
             Help("2  Quinte",a.primoPiano,"Quinte A+D usa rosso per il primo piano, verde per panca e sgabelli davanti alla cameriera, blu per il fondo del brindisi. Controlla il tavolo a sinistra a 2 s, la cameriera durante la svolta a 4 s e il cappello al banco a 10 s.");
