@@ -206,9 +206,9 @@ namespace Kings.Factory.FreeWalk
                 if(rig==null)return;
                 // Tempo dell'ingresso in secondi di animazione locali. Il gesto non accelera il paesaggio.
                 var player=edits[800];
-                float speed=504f*owner.scalaA2;
-                float stride=total/Mathf.Max(1,Mathf.RoundToInt(total/(156f*owner.scalaA2)));
-                float brake=Mathf.Min(.4f,total/speed);
+                float speed=370f*owner.scalaA2;
+                float stride=total/Mathf.Max(1,Mathf.RoundToInt(total/(134f*owner.scalaA2)));
+                float brake=Mathf.Min(.42f,total/speed);
                 float elapsed=t*player.speed;
                 float end=total/speed+brake*.5f;
                 float arrival=preview?1f:elapsed-end;
@@ -219,7 +219,7 @@ namespace Kings.Factory.FreeWalk
                 float f=Mathf.InverseLerp(length[k-1],length[k],distance);
                 var pos=Vector2.Lerp(Point(k-1),Point(k),f);
                 var loc=player.Map(pos.x,pos.y);
-                rig.Draw(loc,distance/stride+.31f,stride,t,arrival,talk,plan.lamps[0],player);
+                rig.Draw(loc,distance/stride+B06Rig.MidContact,stride,t,arrival,talk,plan.lamps[0],player);
             }
         }
     }

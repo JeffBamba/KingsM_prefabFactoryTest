@@ -65,20 +65,30 @@ pts=[(f['x'],f['back']+6) for f in floor[:-1]]+[(1685,1550)]
 length=sum(math.dist(x,y) for x,y in zip(pts,pts[1:]))
 view=Path('Assets/FactoryTests/FreeWalk/B06/B06View.cs').read_text()
 rig=Path('Assets/FactoryTests/FreeWalk/B06/B06Rig.cs').read_text()
-assert 'float speed=504f*owner.scalaA2;' in view and 'total/(156f*owner.scalaA2)' in view
-assert 'elapsed-brake*u*u*u*(1-.5f*u)' in view and 'distance/stride+.31f' in view
+assert 'float speed=370f*owner.scalaA2;' in view and 'total/(134f*owner.scalaA2)' in view
+assert 'elapsed-brake*u*u*u*(1-.5f*u)' in view and 'distance/stride+B06Rig.MidContact' in view
 assert 'float k=Repeat(step+i,2);' in rig
-steps=round(length/156)
+steps=round(length/134)
 stride=length/steps
-assert steps==12
-speed=504
-brake=.4
+assert steps==14
+speed=370
+brake=.42
+assert 'Mathf.Min(.42f,total/speed)' in view
+assert 'Contact=.84f, SwingTime=2-Contact' in rig and 'MidContact=Contact*.5f' in rig
+assert 'MidContact-k+2*Gate(q,.04f,.97f)' in rig
+contact=.84
+def foot(k):
+    q=max(0,min(1,(k-contact)/(2-contact)))
+    g=max(0,min(1,(q-.04)/(.97-.04)))
+    return contact/2-k+2*g*g*(3-2*g)
+assert abs(foot(0)-foot(2))<1e-8
+assert abs(foot(contact-1e-6)-foot(contact+1e-6))<3e-6
 duration=length/speed+brake/2
 def travel(t):
     if t>=duration:return length
     u=max(0,1+(t-duration)/brake)
     return min(length,speed*(t-brake*u**3*(1-.5*u)))
-assert 3.91<duration<3.93 and 193<speed*60/stride<194
+assert 5.27<duration<5.29 and 165<speed*60/stride<166
 assert travel(duration)-travel(duration-.001)<.00001
 for hz in (24,30,60,120,165):
     for mult in (.5,1,1.5):
@@ -90,9 +100,9 @@ for hz in (24,30,60,120,165):
         for offset in (0,1):
             contacts={}
             for x in d:
-                cycle=x/stride+.31+offset
+                cycle=x/stride+contact/2+offset
                 k=cycle%2
-                if k<.62 and x<travel(duration-brake):
-                    contacts.setdefault(int(cycle//2),[]).append(x+stride*(.31-k))
+                if k<contact and x<travel(duration-brake):
+                    contacts.setdefault(int(cycle//2),[]).append(x+stride*foot(k))
             assert all(max(v)-min(v)<1e-6 for v in contacts.values())
 print('OK · 178 superfici, 188 canali, 8 sezioni, percorsi e riferimenti. Ingresso %.2f s, %.1f passi/min.'%(duration,speed*60/stride))

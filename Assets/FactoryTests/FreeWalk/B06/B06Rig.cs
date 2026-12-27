@@ -6,6 +6,9 @@ namespace Kings.Factory.FreeWalk
 {
     // Movimento in assi anatomici. Nessuna modifica alle pose salvate sul file FBX.
     sealed class B06Rig {
+        // Un ciclo dura due passi. Il centro dell’appoggio coincide con il punto più basso del bacino.
+        const float Contact=.84f, SwingTime=2-Contact;
+        internal const float MidContact=Contact*.5f;
         sealed class Limb {
             public Transform upper,lower,tip;
             public Quaternion foot,upperBind,lowerBind;
@@ -99,34 +102,34 @@ namespace Kings.Factory.FreeWalk
             float wait=Repeat(Max(0,arrival),24),still=(1-run)*(talk<0?1:0);
             float belt=Beat(wait,10.5f,14)*still,look=Beat(wait,16,20)*still;
             float land=Beat(arrival,-.20f,.12f),recover=Beat(arrival,.09f,.38f);
-            float bounce=Cos(2*PI*(step-.31f));
-            float lean=19*run-7*land+3*recover+5*explain;
+            float bounce=Cos(2*PI*(step-MidContact));
+            float lean=10*run-4*land+2*recover+5*explain;
             root.localRotation=Quaternion.Euler(0,90-24*Gate(arrival,-.17f,.23f),0);
             hips.localPosition=hipRest;hips.localRotation=hipRot;head.localRotation=headRest;chest.localRotation=chestRest;
             Vector3 f=root.forward,r=root.right,u=root.up;
-            float height=-.014f+(-.017f-.030f*bounce)*run-.043f*land+.008f*recover+.004f*Sin(t*3.1f)*(1-run);
-            hips.position+=size*(u*height+r*(-.021f*Sin(a+.45f)*run+.008f*Sin(t*1.35f)*(1-run)));
-            hips.rotation=Quaternion.AngleAxis(8*twist,u)*hips.rotation;
-            chest.rotation=Quaternion.AngleAxis(-16*twist+9*explain+8*tip,u)
-                *Quaternion.AngleAxis(lean+1.5f*Sin(t*2.35f)+1.4f*run*Sin(2*a),r)*chest.rotation;
-            head.rotation=Quaternion.AngleAxis(11*twist+18*look-4*explain-13*Beat(arrival,-.58f,.05f),u)
-                *Quaternion.AngleAxis(-.72f*lean+9*nod+12*belt+11*Beat(arrival,.13f,.54f)+2*run*Cos(2*a-.9f),r)*head.rotation;
+            float height=-.014f+(-.011f-.016f*bounce)*run-.027f*land+.006f*recover+.004f*Sin(t*3.1f)*(1-run);
+            hips.position+=size*(u*height+r*(-.016f*Sin(a+.45f)*run+.008f*Sin(t*1.35f)*(1-run)));
+            hips.rotation=Quaternion.AngleAxis(6*twist,u)*hips.rotation;
+            chest.rotation=Quaternion.AngleAxis(-12*twist+9*explain+8*tip,u)
+                *Quaternion.AngleAxis(lean+1.5f*Sin(t*2.35f)+1.1f*run*Sin(2*a),r)*chest.rotation;
+            head.rotation=Quaternion.AngleAxis(8*twist+18*look-4*explain-13*Beat(arrival,-.58f,.05f),u)
+                *Quaternion.AngleAxis(-.72f*lean+9*nod+12*belt+11*Beat(arrival,.13f,.54f)+1.3f*run*Cos(2*a-.9f),r)*head.rotation;
             for(int i=0;i<2;i++){
                 var leg=legs[i];var arm=arms[i];int side=i==0?-1:1;
                 // In appoggio la suola arretra rispetto al bacino di quanto avanza il corpo.
                 float k=Repeat(step+i,2);
-                float q=Clamp01((k-.62f)/1.38f);
-                float stride=k<.62f?.31f-k:-.31f-1.38f*q+2*Gate(q,.085f,.965f);
-                float lift=.177f*Pulse(q,0,.32f,.39f,1);
-                float pitch=48*Pulse(q,0,.26f,.38f,.72f)-14*Beat(q,.60f,1);
+                float q=Clamp01((k-Contact)/SwingTime);
+                float stride=MidContact-k+2*Gate(q,.04f,.97f);
+                float lift=.110f*Pulse(q,0,.34f,.40f,1);
+                float pitch=31*Pulse(q,0,.27f,.39f,.73f)-10*Beat(q,.60f,1);
                 float legWeight=1-(i==1?Gate(arrival,-.19f,.12f):Gate(arrival,-.13f,.05f));
                 var offset=new Vector3(-side*.021f*legWeight,lift*legWeight,
                     stride*strideLength/stature*legWeight+side*.035f*(1-legWeight));
                 leg.Reach(root.TransformPoint(leg.rest+offset),f+r*side*.12f);
                 leg.tip.rotation=Quaternion.AngleAxis(pitch*legWeight,r)*root.rotation*leg.foot;
                 float drive=side*swing,front=Max(0,drive),back=Max(0,-drive);
-                float dx=.051f,dz=.068f-.053f*run+.126f*drive;
-                float dy=-.201f+.066f*run+.178f*front*front+.036f*back*back;
+                float dx=.051f,dz=.068f-.029f*run+.114f*drive;
+                float dy=-.201f+.026f*run+.092f*front*front+.024f*back*back;
                 if(i==1){
                     dx-=.041f*tip+.024f*explain;
                     dz+=.069f*tip+.122f*explain;
@@ -140,7 +143,7 @@ namespace Kings.Factory.FreeWalk
                 arm.Reach(wrist,-f+r*side*(.40f+.25f*tip)-u*.44f);
             }
             foreach(var finger in fingers)
-                finger.joint.localRotation=finger.rest*Quaternion.AngleAxis(finger.angle*(.06f+.94f*run),finger.axis);
+                finger.joint.localRotation=finger.rest*Quaternion.AngleAxis(finger.angle*(.06f+.57f*run),finger.axis);
             if(shadow){
                 shadow.localPosition=new Vector3(root.localPosition.x+.017f,root.localPosition.y,0);
                 shadow.localScale=new Vector3(owner.lunghezzaOmbra*size/.58f,1,1);
