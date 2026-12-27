@@ -13,6 +13,9 @@ namespace Kings.Factory.FreeWalk
         public Shader composizione,mercante;
         public TextAsset walkD;
         public Transform fondale,primoPiano,partenza,arrivo,servizio,tavolo,fuoco,boccale,hud;
+        public Transform bancoOstessa;
+        public bool versoOstessa=true;
+        [Min(1)] public float raggioSvolta=200f;
         public Transform[] clienti;
         [Range(0,1)] public float ampiezza=.48f;
         [Range(.5f,2)] public float ritmo=1.38f;
@@ -102,16 +105,45 @@ namespace Kings.Factory.FreeWalk
             return new Vector2(960+100*p.x,540-100*p.y);
         }
         static Vector4 V(Vector2 p,float a=0,float b=0)=>new Vector4(p.x,p.y,a,b);
+        // Reconstruct a walk on the floor, then project both feet and stature.
+        // The clip's distance drives the approach, turn and final straight.
+        void Approach(Vector2 from,float u,ref Vector2 p,ref float yaw,ref float scale)
+        {
+            Vector2 to=Pixels(bancoOstessa);
+            float ratio=Mathf.Clamp(bancoOstessa.localScale.x,.1f,1f);
+            float depth=(from.y-to.y)*TripoMotion.DepthRatio/ratio;
+            float across=960+(to.x-960)/ratio-from.x;
+            if(depth<=0 || across<=0)return; // Invalid marker, retain the lateral test.
+            float radius=Mathf.Min(Mathf.Max(1f,raggioSvolta),Mathf.Min(across,depth));
+            float straight=across-radius, arc=radius*Mathf.PI*.5f;
+            float distance=u*(straight+arc+depth-radius);
+            float turn=Mathf.Clamp01((distance-straight)/arc);
+            float angle=turn*Mathf.PI*.5f;
+            float x=from.x+Mathf.Min(straight,distance)+radius*Mathf.Sin(angle);
+            float z=radius*(1-Mathf.Cos(angle))+Mathf.Max(0,distance-straight-arc);
+            float v=Mathf.Clamp01(z/depth);
+            float perspective=ratio/Mathf.Lerp(ratio,1f,v);
+            p=new Vector2(960+(x-960)*perspective,Mathf.Lerp(from.y,to.y,v*perspective/ratio));
+            scale*=perspective;
+            // Keep the original greeting relative to the new heading.
+            yaw-=keys[0].yaw*turn;
+            float face=Mathf.DeltaAngle(0,bancoOstessa.localEulerAngles.y);
+            yaw+=face*Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.86f,1f,v));
+        }
+
         public void Sample(int index)
         {
             int frame=Mathf.Clamp(index,0,Frames-1);
             float t=frame/(float)Rate;
             var key=keys[frame];
             float u=(key.x-keys[0].x)/(keys[Frames-1].x-keys[0].x);
-            var p=Vector2.Lerp(Pixels(partenza),Pixels(arrivo),u);
-            pivot.localPosition=new Vector3((p.x-960)*.01f,(540-p.y)*.01f,0);
-            pivot.localRotation=Quaternion.AngleAxis(-15,Vector3.right)*Quaternion.AngleAxis(key.yaw,Vector3.up);
+            var from=Pixels(partenza);
+            var p=Vector2.Lerp(from,Pixels(arrivo),u);
+            float yaw=key.yaw;
             float playerScale=partenza.localScale.x*WalkLighting.PlayerScale03(indoors:true);
+            if(versoOstessa && bancoOstessa)Approach(from,u,ref p,ref yaw,ref playerScale);
+            pivot.localPosition=new Vector3((p.x-960)*.01f,(540-p.y)*.01f,0);
+            pivot.localRotation=Quaternion.AngleAxis(-TripoMotion.Pitch,Vector3.right)*Quaternion.AngleAxis(yaw,Vector3.up);
             pivot.localScale=Vector3.one*(key.size*.01f*playerScale);
             bones[0].position=pivot.TransformPoint(hipRest+displacement[key.pose]);
             for(int j=0;j<15;j++)

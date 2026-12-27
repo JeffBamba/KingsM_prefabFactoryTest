@@ -37,7 +37,7 @@ namespace Kings.Factory.FreeWalk.Editor
                 var go=PrefabUtility.LoadPrefabContents(Output);
                 try{
                     var a=go.GetComponent<C4Stage>();
-                    if(!a||!a.walkD||!a.sala||!a.miniatura||!a.vassoio||!a.quinte||!a.brindisi||!a.composizione||
+                    if(!a||!a.partenza||!a.arrivo||!a.bancoOstessa||!a.walkD||!a.sala||!a.miniatura||!a.vassoio||!a.quinte||!a.brindisi||!a.composizione||
                         !a.mercante||!a.abito||!a.GetComponentInChildren<Camera>()||a.clienti.Length!=30||
                         Array.Exists(a.clienti,x=>!x))throw new IOException("Riferimenti C4 incompleti.");
                 }finally{PrefabUtility.UnloadPrefabContents(go);}
@@ -109,9 +109,9 @@ namespace Kings.Factory.FreeWalk.Editor
                 if(point&&GUILayout.Button("Seleziona "+point.name))Selection.activeGameObject=point.gameObject;
             }
             Help("1  Sala C4",a.fondale,"Proiezione fissa 16:9. Mantieni il quadro a scala 1. La sala contiene il cast dipinto.");
-            Help("2  Quinte",a.primoPiano,"La maschera segue il primo piano. Valuta il tavolo a sinistra a 2 secondi e quello a destra a 9 secondi.");
-            Help("3  Mercante 03",a.partenza,"Scala X 1 mantiene il 135% indoor. Per confrontare il 115% usa 0,851852. Per il 100% usa 0,740741. Sposta l’inizio solo insieme all’arrivo per conservare i 141,2 px/s.");
-            Help("4  Percorso",a.arrivo,"Un’unità vale 100 px. Trasla entrambi gli estremi di 0,1 in Y per alzare il percorso di 10 px. R ripete, Spazio ferma.");
+            Help("2  Quinte",a.primoPiano,"La maschera segue il primo piano. Controlla il tavolo a sinistra a 2 s, la cameriera durante la svolta a 4 s e il cappello al banco a 10 s.");
+            Help("3  Mercante 03",a.partenza,"Scala X 1 mantiene il 135% indoor. Per confrontare il 115% usa 0,851852. Per il 100% usa 0,740741. La statura e l’ombra seguono la profondità.");
+            Help("4  Percorso",a.versoOstessa?a.bancoOstessa:a.arrivo,"Verso Ostessa attivo porta al banco. Sul punto del banco, regola posizione, Scala X relativa (0,745) e rotazione Y di arrivo (−12° oltre al saluto). Tienilo sopra e a destra della partenza. Prova Raggio Svolta 180 sulla radice. Disattiva Verso Ostessa per la traversata. R ripete, Spazio ferma.");
             Help("5  Avventori",a.boccale,"Ampiezza 0,48 e ritmo 1,38 sulla radice. I 30 controlli indicano il centro del gesto. Il boccale usa un arco breve separato.");
             Help("6  Cameriera",a.servizio,"Percorso indipendente fino a Tavolo. Prova X meno 0,10 sul punto finale e verifica il vassoio vicino ai dadi.");
             Help("7  Focolare",a.fuoco,"Intensità 1 sulla radice. Riduci a 0,7 per confrontare la luce presso la pentola.");

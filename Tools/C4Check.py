@@ -12,10 +12,10 @@ assert len(guids)==len(set(guids))
 assert refs-set(guids)=={'85a11849f28e3c3a36e63158c79edfd6'}
 for raw in [a,runtime]:
  ids=re.findall('--- !u!\\d+ &(\\d+)',raw)
- assert len(set(ids))==len(ids)==84
+ assert len(set(ids))==len(ids)==86
  assert set(re.findall(r'\{fileID: (\d+)\}',raw))==set(ids)|{'0'}
  assert len(re.findall(r'  - \{fileID:',raw.split('  clienti:')[1].split('  ampiezza:')[0]))==30
-for name in ['Tavoli e sgabelli','Focolare','Mercante 03 - arrivo']:
+for name in ['Tavoli e sgabelli','Focolare','Mercante 03 - arrivo','Mercante 03 - banco ostessa']:
  p=a.index('  m_LocalPosition:',a.index('  m_Name: '+name));q=a.index('\n',p)
  change=a[:p]+'  m_LocalPosition: {x: 2, y: 1.4, z: -1}'+a[q:]
  assert export(change)!=runtime and export(change)==export(change)
@@ -35,4 +35,47 @@ for f,(x,y,z,yaw,idx) in enumerate(track):
   poses.setdefault(k%23,idx)
   assert poses[k%23]==idx
 assert len(set(poses.values()))==23
-print('OK 41 nodes x 2, 30 guests, %d poses, 690 frames, displacement %d px, %.3f px/s'%(n,track[-1][0]-track[0][0],(track[-1][0]-track[0][0])*36/335))
+
+# Reproject the saved floor path independently of the Unity player.
+def marker(label):
+ node=a.split('  m_Name: Mercante 03 - '+label+'\n',1)[1].split('  m_Children:')[0]
+ def field(key):
+  return tuple(map(float,re.search('m_Local'+key+r': \{x: ([^,]+), y: ([^,]+), z: ([^}]+)\}',node).groups()))
+ x,y,_=field('Position')
+ return 960+100*x,540-100*y,field('Scale')[0],field('EulerAnglesHint')[1]
+
+x0,y0,_,_=marker('partenza')
+x1,y1,s,face=marker('banco ostessa')
+assert '  versoOstessa: 1\n' in a and '  bancoOstessa: {fileID: 170411}' in a
+assert 0<s<1 and x1>x0 and y1<y0
+sinPitch=math.sin(math.radians(15))
+width=960+(x1-960)/s-x0
+depth=(y0-y1)/sinPitch/s
+radius=min(float(re.search(r'raggioSvolta: ([^\n]+)',a)[1]),depth,width)
+assert radius>0
+line=width-radius
+arc=math.pi*radius/2
+length=line+arc+depth-radius
+span=track[-1][0]-track[0][0]
+assert abs(length/(span*1.35)-1)<.01, 'Check projected stride against the authored walk'
+previous=None
+for x,_,size,yaw,pose in track:
+ distance=length*(x-track[0][0])/span
+ theta=min(math.pi/2,max(0,(distance-line)/radius))
+ dx=min(line,distance)+radius*math.sin(theta)
+ z=radius*(1-math.cos(theta))+max(0,distance-line-arc)
+ factor=1/(1+(1/s-1)*z/depth)
+ px=960+(x0+dx-960)*factor
+ py=y0-z*sinPitch*factor
+ v=min(1,max(0,(z/depth-.86)/.14))
+ direction=yaw-track[0][3]*theta/(math.pi/2)+face*v*v*(3-2*v)
+ assert abs(factor-(1-(1-s)*(y0-py)/(y0-y1)))<1e-5
+ if previous:
+  ox,oy,os,angle=previous
+  assert py<=oy+1e-5 and factor<=os+1e-5
+  assert math.hypot(px-ox,py-oy)<6 and abs(direction-angle)<3
+ else:
+  assert abs(px-x0)+abs(py-y0)+abs(factor-1)<1e-5
+ previous=px,py,factor,direction
+assert abs(px-x1)+abs(py-y1)+abs(factor-s)<1e-5 and -45<direction<0
+print('OK 42 nodes x 2, 30 guests, %d poses, 690 frames, counter %.1f %.1f, depth %.3f, yaw %.1f'%(n,px,py,factor,direction))
