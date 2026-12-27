@@ -155,7 +155,7 @@ namespace Kings.Factory.FreeWalk.Editor
                     if(e.kind!=K.Projection && e.kind!=K.Player)Field("intensita","Opacità");
                     if(e.kind==K.Occluder)Field("ordine","Ordine (0 = originale)");
                     Field("materiale","Materiale locale");Field("texture","Texture sostitutiva");
-                    help=e.kind==K.Player?"Il movimento in Play segue i punti del pavimento. Per cambiare statura usa Scala A2 sulla radice. Il 03 applica inoltre il 115% in sala e il 100% in strada. La texture usa le UV di Mercante 03. In Play controlla la Walk D, con F2 il confronto A2.":
+                    help=e.kind==K.Player?"Il movimento in Play segue i punti del pavimento. Per cambiare statura usa Scala A2 sulla radice. Il 03 applica inoltre il 135% in sala e il 100% in strada. La texture usa le UV di Mercante 03. In Play controlla la Walk D, con F2 il confronto A2.":
                          e.kind==K.Projection?"Muovi il volume di 4 px e controlla i bordi. La proiezione conserva la tavola di partenza. Per un nuovo materiale usa lo shader Proiezione modificata.":
                          e.kind==K.Occluder?"Prova +10 px in X. L’ordine dipende dalla composizione. Verifica il mercante e gli altri personaggi su entrambi i lati.":
                          "Muovi con W, ruota con E, scala con R. Prova +10 in X e controlla i figli. Usa una copia del materiale e una texture con le stesse UV. Disattiva Visibile per escludere l’elemento.";
