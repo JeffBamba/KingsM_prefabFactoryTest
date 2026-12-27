@@ -2,6 +2,8 @@
 
 Prova del 27 dicembre 2026 in Prefab Factory, branch `codex/b06-fuori-dalle-mura`, base `cb1528dafcdbd1ff7ec2615e294dfe1acaf27fb5`. La prova attuale sostituisce il Mercante 02 nella vista 3D. Le note su A2 in fondo documentano la revisione precedente.
 
+**Scala di riferimento.** B05 outdoor al 100% e B17 indoor al 135%. La prospettiva dipende dalla posizione sul pavimento. Segui la [guida della Factory, § 6.1](Docs/HUD3-Prefab.md#scala-del-mercante-03-per-ambiente) e verifica il ritorno al 100% uscendo dalla taverna.
+
 ## Prova in Unity
 
 Apri `Assets/Scenes/Test_Authoring.unity` e premi Play. Controlla la dicitura **Mercante 03 · Walk D**. Nascondi gli indicatori con H. Dopo la camminata verso le scale premi E. In sala raggiungi prima il tavolo a sinistra e poi Tessa al bancone. Controlla i piedi in diagonale, il sorpasso della cameriera, la rotazione al bancone e il rientro. F2 mantiene A2 dipinto per il confronto. In Scene la posa di anteprima resta quella dipinta. Ripeti in `Test_Runtime` e `Test_B05_B17`.
@@ -11,8 +13,8 @@ Apri `Assets/Scenes/Test_Authoring.unity` e premi Play. Controlla la dicitura **
 | Ambito | Esito |
 |---|---|
 | Riferimento | B05 v48 e B17 v43. Nessun aggiornamento del sito o del gioco. La D deriva dal prototipo 2D KM_Alle_Guardie a 1,2×. Il rig 03 è quello fornito per B06 con abito proprio. Nessuna clip Walk nel suo FBX. |
-| Scala 03 · 27 dicembre | Revisione sulla base `543d6d5`. Altezza a schermo di B06 come riferimento. In 3D i profili Street03 e Hall03 mantengono una prospettiva leggera e il moltiplicatore del prefab. Il personaggio fa più passi per percorrere la stessa distanza, alla stessa cadenza. Master, NPC, FBX, prefab e B06 invariati in questa revisione. |
-| Misura esterna | Linux x86_64 su AMD EPYC 9V74, Blender 4.3.2. Proiezione verticale della mesh prima delle occlusioni in 1920 × 1080. Mediana durante il cammino laterale circa 150 px in B05 e 144 px in B17. Fra gli ultimi e primi fotogrammi a piena luminosità sulla soglia si passa da 136 a 144 px. Il valore varia con orientamento, profondità e posa. |
+| Scala 03 · prima del passaggio al 135% indoor | Revisione sulla base `543d6d5`. Altezza a schermo di B06 come riferimento. In 3D i profili Street03 e Hall03 mantengono una prospettiva leggera e il moltiplicatore del prefab. Il personaggio fa più passi per percorrere la stessa distanza, alla stessa cadenza. Master, NPC, FBX, prefab e B06 invariati in questa revisione. |
+| Misure storiche prima della modifica indoor | Linux x86_64 su AMD EPYC 9V74, Blender 4.3.2. Proiezione verticale della mesh prima delle occlusioni in 1920 × 1080. Mediana durante il cammino laterale circa 150 px in B05 e 144 px in B17. Fra gli ultimi e primi fotogrammi a piena luminosità sulla soglia si passa da 136 a 144 px. Il valore varia con orientamento, profondità e posa. |
 | Limiti della prova di scala | In B17 la cameriera e il bancone risultano molto grandi rispetto al mercante. Prima della validazione controllare anche la seduta e la presa del foglio con Tessa. Aggiornati i controlli C# sui profili e sui passaggi ripetuti. .NET 8 e Unity assenti su questa macchina. Play, export ripetuto e prestazioni in Editor da verificare. |
 | Movimento | Ricostruzione procedurale con IK, circa 11,6 fotogrammi originali a 30 Hz fra appoggi, arrotondati a 186 passi/min a regime dopo la variazione di velocità. Passo pari a 0,292 stature del modello, quattro appoggi per ciclo. Ingresso in camminata in 112 ms, uscita in 165 ms. B06 usa lo stesso campionatore sul proprio percorso. |
 | Attori | Una sola istanza 3D condivisa. La pipa e il foglio usano gli accessori separati della Factory e la presa del 03. Le durate di riposo restano 8 e 16 s. Le animazioni NPC mantengono gli orologi esistenti. |

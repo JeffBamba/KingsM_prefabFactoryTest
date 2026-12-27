@@ -2,7 +2,7 @@
 
 **Prima di lavorare sulla Factory** leggi [§ 5.1 · Authoring per ogni location](#51-authoring-per-ogni-location). I cinque requisiti valgono anche per gli ambienti futuri.
 
-**Riferimento di lavoro · B05 ↔ B17, 25 dicembre 2026.** Per le nuove location segui il [§ 6.1 · Personaggi e ambiente](#61-personaggi-e-ambiente). Il designer ha scelto di mantenere per ora la camminata 03 e gli idle 02 del Mercante A2 nella Factory. Il passaggio al gioco resta separato.
+**Mercante 03 · 27 dicembre 2026.** Per il Mercante 03 nella Factory usa il **100% outdoor** e il **135% indoor**. La prospettiva 2,5D varia la statura lungo il percorso. Segui il [§ 6.1 · Scala del Mercante 03 per ambiente](#scala-del-mercante-03-per-ambiente) e registra le misure nel § 10. Il passaggio al gioco resta separato.
 
 **Riferimento approvato · B17, 24 dicembre 2026.** Il designer ha provato in Unity la [versione 1.465][trial] e confermato le quattro ottimizzazioni. Per le prossime location applica le quinte a tutti i personaggi e adatta i parametri al nuovo ambiente. Il merge del gioco su `main` resta una decisione separata.
 
@@ -295,7 +295,26 @@ Nella B17 il tempo ambientale si ripete ogni dieci secondi. Anima gli avventori,
 
 ### 6.1 Personaggi e ambiente
 
-**Scena di riferimento.** Apri `Assets/Scenes/Test_B05_B17.unity` sul ramo `codex/movimento-libero`. Segui il [collaudo B05 ↔ B17][a2-test]. Per riprodurre esattamente il movimento del Mercante usa i [sorgenti FreeWalk della revisione 1daa8c7][a2-code]. In Play verifica la dicitura **Tripo 03**. Con **F2** confronta il rig dipinto nella stessa posizione. **Errore 3D** indica un problema di importazione o di configurazione. Risolvilo prima di valutare il passo.
+#### Scala del Mercante 03 per ambiente
+
+Per ogni nuova location scegli la scala di base in funzione dell’ambiente. All’aperto il Mercante lascia più spazio alla lettura della strada e dei percorsi. Negli interni la figura più grande rende leggibili i gesti e le interazioni ravvicinate fra tavoli, arredi e avventori. Il modello e il rig restano gli stessi.
+
+| Ambiente | Scala visiva di base | Riferimenti |
+| --- | ---: | --- |
+| Outdoor · esterni | **100%** (× 1,00) | B06 Fuori le Mura e B05 davanti alla taverna |
+| Indoor · interni | **135%** (× 1,35) | B17 nella sala della taverna |
+
+Il 135% si calcola sulla scala originale al 100%. All’ingresso in B17 si usa il fattore dell’interno. Tornando in B05 si riparte dal fattore dell’esterno. Ricalcola sempre la scala dai valori di riferimento per evitare che i passaggi successivi sommino o moltiplichino gli aumenti.
+
+**Prospettiva 2,5D.** La scala di base identifica l’ambiente. La quota dei piedi sul pavimento determina quanto il Mercante appare vicino o lontano. Calibra il primo piano e almeno un punto in profondità sul Master, confrontando il player con gli NPC e gli arredi sullo stesso piano. Riduci progressivamente la statura quando si allontana dalla camera e ripristinala al ritorno. Mantieni i piedi ancorati al pavimento e adatta l’ombra.
+
+Nella [prova B17 C4](../B17_C4.md) il Mercante parte al 135% e raggiunge il banco dell’ostessa con un fattore prospettico di 0,745. Al banco la scala risultante è **1,35 × 0,745 = 1,00575**, circa **100,6%** del riferimento originale. La sala rimane indoor per tutto il tragitto. Il valore 0,745 appartiene a questo percorso e va ricalibrato negli altri ambienti.
+
+**Implementazione.** Applica [`WalkLighting.PlayerScale03(indoors)`](../Assets/FactoryTests/FreeWalk/WalkLighting.cs) una sola volta al pivot del Mercante. Nel movimento libero `ActorProfile.HeightAt` incorpora già la profondità. Nella prova C4 la calcola `C4Stage.Approach`. Usa un solo calcolo della prospettiva per percorso e conserva le regolazioni dell’Authoring. Lascia invariati camera, Master, scala degli NPC, rig, velocità e cadenza della Walk D a 1,2×.
+
+**Confronto storico A2.** I dati della revisione A2 che seguono servono a riprodurre la prova precedente. Per il Mercante 03 usa la tabella sopra e il [collaudo B05 ↔ B17](../Collaudo_B05_B17.md).
+
+**Scena di riferimento A2.** Apri `Assets/Scenes/Test_B05_B17.unity` sul ramo `codex/movimento-libero`. Segui il [collaudo B05 ↔ B17][a2-test]. Per riprodurre esattamente il movimento del Mercante usa i [sorgenti FreeWalk della revisione 1daa8c7][a2-code]. In Play verifica la dicitura **Tripo 03**. Con **F2** confronta il rig dipinto nella stessa posizione. **Errore 3D** indica un problema di importazione o di configurazione. Risolvilo prima di valutare il passo.
 
 #### Cosa riusare per A2
 
@@ -318,8 +337,6 @@ In questa prova il ciclo percorre 1,476 unità del rig. Con inclinazione di 15°
 
 #### Cosa calibrare in ogni prefab
 
-**Mercante 03 · 27 dicembre 2026.** Applica `WalkLighting.PlayerScale03(indoors)` una sola volta alla scala visiva del player, attorno al punto a terra. Esterni B05 e B06 al 100%, interni B17 al 135%. Conserva la curva di profondità e le regolazioni dell’Authoring. Tieni il fattore separato da velocità, fase del passo, camera e NPC. Controlla l’ombra e le occlusioni in entrambi i sensi sulla soglia.
-
 1. **Scala e prospettiva.** In `WalkLighting` definisci un `ActorProfile` per pavimento con almeno due coppie ordinate di quota dei piedi e statura nel quadro del Master. Interpola fra i riferimenti. Confronta A2 con un NPC alla stessa profondità e con un elemento fisso. Nel Master 4K di B17 A2 misura 483 px al banco e 565 accanto alla cameriera di circa 539 px. In B05 passa da 321 px sulla soglia a 383 alla base degli scalini. Rileva le misure di ogni nuova location.
 2. **Luce e contrasto.** Prendi come riferimento il Mercante durante lo scambio della pergamena in B17. Confronta volto, bordo del cappello, veste e stivali prima, durante e dopo il gesto. Mantieni lo stesso profilo per tutte le direzioni, per il passo e per gli idle. Imposta ambiente, temperatura, contrasto e sorgenti con posizione, raggio e intensità locali. In `Tripo.shader` il colore e le normali rispondono alla luce calcolata in base alla posizione. Verifica sia la luce calda interna sia la luce esterna.
 3. **Ombra e profondità.** Proietta il contatto sotto ciascuna suola e attenualo al distacco. Usa le articolazioni e la direzione luminosa per l’ombra morbida del corpo. In B05/B17 la genera `ActorShadow`. Ordina gli incroci sulle posizioni a terra, mantenendo l’ordine precedente entro una fascia di tolleranza di 5 px nel test 4K. Controlla in entrambi i versi [quinte, oggetti e ombre](#quinte-per-tutti-i-personaggi), incluso il vassoio. Verifica che la geometria opaca lasci spazio alla figura e agli accessori.
@@ -328,9 +345,10 @@ In questa prova il ciclo percorre 1,476 unità del rig. Con inclinazione di 15°
 
 #### Verifica di una nuova location
 
+- **Mercante 03.** A scena intera confronta la stessa posa in primo piano e al punto d’interazione. Ripeti due volte ingresso e uscita, per esempio B05 → B17 → B05. Verifica che il player recuperi la scala iniziale alla stessa quota, che il piede in appoggio resti a terra e che cappello, mani e ombra rispettino le quinte e il banco.
 - **Fuori da Unity.** Sul ramo della prova esegui `dotnet run -c Release --project Tools/FreeWalk/FreeWalkChecks.csproj` e `blender --background --factory-startup --python-exit-code 1 --python Tools/FreeWalk/check-tripo.py`. I controlli coprono il riferimento B05/B17. Per il nuovo ambiente aggiungi casi specifici per accessi, percorsi, pendenze, incroci, azioni e rientro. Confronta la cadenza a piena andatura a 24, 30, 60, 120 e 165 Hz.
 - **In Play.** Ripeti ingresso, otto direzioni, arresto, idle interrotto, interazione, uscita e rientro. Osserva per almeno 30 s ogni ambiente con luci attive e confronta la stessa posizione con **L**. Usa **R** per ripetere e **Spazio** per esaminare appoggio e presa. Controlla il quadro intero e il dettaglio a 1:1, in 16:9 e ultrawide. Annota posizione, direzione e tempo dal reset per ogni difetto.
-- **Prima della consegna.** Registra separatamente controlli automatici, riscontro del designer, misure CPU/GPU, memoria e build nel [§ 10](#10-scheda-da-allegare-a-ogni-location). Riusa rig, materiali e grafo tra gli ingressi. Verifica che dopo più passaggi resti un solo A2 e che le risorse vengano rilasciate all’uscita dal test. Mantieni `Assets/FactoryTests/FreeWalk/Resources`, comandi e confronto F2 nella Factory. L’integrazione nel gioco richiede una decisione separata.
+- **Prima della consegna.** Registra separatamente controlli automatici, riscontro del designer, misure CPU/GPU, memoria e build nel [§ 10](#10-scheda-da-allegare-a-ogni-location). Riusa rig, materiali e grafo tra gli ingressi. Verifica che dopo più passaggi resti una sola istanza del player e che le risorse vengano rilasciate all’uscita dal test. Mantieni `Assets/FactoryTests/FreeWalk/Resources`, comandi e confronto F2 nella Factory. L’integrazione nel gioco richiede una decisione separata.
 
 [a2-test]: https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/codex/movimento-libero/Collaudo_B05_B17.md
 [a2-code]: https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/1daa8c760293789dccd1eca86247d8e1c168548a/Assets/FactoryTests/FreeWalk
@@ -644,8 +662,9 @@ Copia questa tabella nella documentazione della location e aggiornala a ogni con
 | Sito HUD 3.0 | Pagina approvata, revisione, Master, dimensioni, hash, commenti e scostamenti autorizzati |
 | Ricostruzione | Camera, scala, livelli, parti nascoste, occlusori, limiti del parallasse, luci e dati generati |
 | Comportamento | Idle, capienza, attori disattivabili, ID, azioni, condizioni, segnali, interruzione e posa salvata |
-| A2 e appoggi (§ 6.1) | Revisione del rig, clip, cadenza, distanza per ciclo, transizioni, direzioni, fermata, contatti e prova di rientro |
-| Luce e scala (§ 6.1) | Quote dei piedi e stature di riferimento, confronto con NPC e arredi, sorgenti, profilo, ombre e incroci |
+| Player e appoggi (§ 6.1) | Revisione del rig, clip, cadenza, distanza per ciclo, transizioni, direzioni, fermata, contatti e prova di rientro |
+| Mercante 03 (§ 6.1) | Indoor 135% o outdoor 100%, quota dei piedi e altezza a schermo alla risoluzione di prova in primo piano e in profondità, fattore prospettico e verifica al rientro |
+| Luce e scala (§ 6.1) | Confronto con NPC e arredi alla stessa profondità, sorgenti, profilo, ombre e incroci |
 | Regia locale (§ 6.1) | Tempi dei gesti e delle reazioni, accessori, variazioni di luci ed effetti, punto di osservazione e tempo dal reset |
 | Factory | Base, branch, scena, percorso prefab, assembly, ID e versione pacchetto, controlli, prova del designer e commit approvato |
 | Gioco | Base, branch, commit, cartella embedded, confronto con l’export Full HD e hash dell’albero, configurazione, vista, UI e comandi di dominio |
