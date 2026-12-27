@@ -63,7 +63,36 @@ for face,orig in zip(faces,original):
         assert abs(1080-v['y']*F/z-(1080-29.5*3840/1182-(y-1050/870)*F/z))<.0001
 pts=[(f['x'],f['back']+6) for f in floor[:-1]]+[(1685,1550)]
 length=sum(math.dist(x,y) for x,y in zip(pts,pts[1:]))
+view=Path('Assets/FactoryTests/FreeWalk/B06/B06View.cs').read_text()
+rig=Path('Assets/FactoryTests/FreeWalk/B06/B06Rig.cs').read_text()
+assert 'float speed=504f*owner.scalaA2;' in view and 'total/(156f*owner.scalaA2)' in view
+assert 'elapsed-brake*u*u*u*(1-.5f*u)' in view and 'distance/stride+.31f' in view
+assert 'float k=Repeat(step+i,2);' in rig
+steps=round(length/156)
+stride=length/steps
+assert steps==12
+speed=504
+brake=.4
+duration=length/speed+brake/2
+def travel(t):
+    if t>=duration:return length
+    u=max(0,1+(t-duration)/brake)
+    return min(length,speed*(t-brake*u**3*(1-.5*u)))
+assert 3.91<duration<3.93 and 193<speed*60/stride<194
+assert travel(duration)-travel(duration-.001)<.00001
 for hz in (24,30,60,120,165):
-    d=[min(length,t*208/hz) for t in range(hz*11)]
-    assert d[-1]==length and abs(d[hz]*60/110.93333-112.5)<.001
-print('OK · 178 superfici, 188 canali, 8 sezioni, percorsi e riferimenti. Ingresso %.2f s.'%(length/208))
+    for mult in (.5,1,1.5):
+        d=[travel(t*mult/hz) for t in range(math.ceil(duration/mult*hz)+3)]
+        assert d[-1]==length and d[0]==0
+        assert all(0<=b-a<=speed*mult/hz+1e-6 for a,b in zip(d,d[1:]))
+        assert abs(d[hz]-speed*mult)<.001
+        assert abs(d.index(length)/hz-duration/mult)<1/hz
+        for offset in (0,1):
+            contacts={}
+            for x in d:
+                cycle=x/stride+.31+offset
+                k=cycle%2
+                if k<.62 and x<travel(duration-brake):
+                    contacts.setdefault(int(cycle//2),[]).append(x+stride*(.31-k))
+            assert all(max(v)-min(v)<1e-6 for v in contacts.values())
+print('OK · 178 superfici, 188 canali, 8 sezioni, percorsi e riferimenti. Ingresso %.2f s, %.1f passi/min.'%(duration,speed*60/stride))

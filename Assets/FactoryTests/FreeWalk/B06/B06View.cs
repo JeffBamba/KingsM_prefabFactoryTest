@@ -31,7 +31,7 @@ namespace Kings.Factory.FreeWalk
               p.floor.Length<2||p.stops.Length!=1||p.lamps.Length<1||
               JsonUtility.FromJson<World>(geometria.text).faces.Length!=178)
                 throw new InvalidDataException("B06 · Controlla volumi, luce, cast e percorso.");
-            if(p.floor[0].x>=p.stops[0].x || p.floor[p.floor.Length-1].x<p.stops[0].x)
+            if(p.floor[p.floor.Length-2].x>=p.stops[0].x || p.floor[p.floor.Length-1].x<p.stops[0].x)
                 throw new InvalidDataException("B06 · Arrivo fuori percorso.");
             var layers=new LayerPlan(p.layers);
             for(int i=1;i<p.floor.Length;i++)if(p.floor[i-1].x>=p.floor[i].x)
@@ -204,15 +204,22 @@ namespace Kings.Factory.FreeWalk
                 float reply=talk<0?0:Mathf.Pow(Mathf.Sin(Mathf.PI*Mathf.Clamp01((talk-1.18f)/1.44f)),2);
                 for(int i=1;i<6;i++)if(actor[i])actor[i].SetVector("_Pose",new Vector4(i,edits[i].Clock(t),i==1?reply:1,0));
                 if(rig==null)return;
-                float speed=208*owner.scalaA2*edits[800].speed;
-                float end=total/Mathf.Max(speed,.001f);
-                distance=preview?total:Mathf.Min(total,t*speed);
+                // Tempo dell'ingresso in secondi di animazione locali. Il gesto non accelera il paesaggio.
+                var player=edits[800];
+                float speed=504f*owner.scalaA2;
+                float stride=total/Mathf.Max(1,Mathf.RoundToInt(total/(156f*owner.scalaA2)));
+                float brake=Mathf.Min(.4f,total/speed);
+                float elapsed=t*player.speed;
+                float end=total/speed+brake*.5f;
+                float arrival=preview?1f:elapsed-end;
+                float u=Mathf.Clamp01(1+arrival/brake);
+                // Integrale di 1-smoothstep. Velocità continua fino a zero e arrivo esatto.
+                distance=arrival>=0?total:Mathf.Min(total,speed*(elapsed-brake*u*u*u*(1-.5f*u)));
                 int k=1;while(k<length.Length-1&&distance>length[k])k++;
                 float f=Mathf.InverseLerp(length[k-1],length[k],distance);
                 var pos=Vector2.Lerp(Point(k-1),Point(k),f);
-                var loc=edits[800].Map(pos.x,pos.y);
-                float walking=preview?0:Mathf.SmoothStep(0,1,Mathf.Clamp01((end+.165f-t)/.165f));
-                rig.Draw(loc,walking,distance/(110.93333f*owner.scalaA2),t,Mathf.Max(0,t-end),talk,plan.lamps[0],edits[800]);
+                var loc=player.Map(pos.x,pos.y);
+                rig.Draw(loc,distance/stride+.31f,stride,t,arrival,talk,plan.lamps[0],player);
             }
         }
     }
