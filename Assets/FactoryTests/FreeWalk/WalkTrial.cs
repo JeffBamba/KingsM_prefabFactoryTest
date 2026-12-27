@@ -52,9 +52,10 @@ namespace Kings.Factory.FreeWalk
                          ActorProfile outside=null,ActorProfile inside=null)
         {
             streetMap=street??WalkMap.Facade; roomMap=room??WalkMap.Room;
-            streetProfile=outside??WalkLighting.Street;roomProfile=inside??WalkLighting.Hall;
             revised=newCostume;
             tripo=revised && spatial;
+            streetProfile=outside??WalkLighting.For(false,tripo);
+            roomProfile=inside??WalkLighting.For(true,tripo);
             DepthRatio=spatial ? TripoMotion.DepthRatio : 1.9f;
             Reset();
         }

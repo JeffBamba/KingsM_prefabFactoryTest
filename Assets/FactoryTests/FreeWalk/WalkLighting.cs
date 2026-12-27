@@ -7,9 +7,22 @@ namespace Kings.Factory.FreeWalk
     // to which location. A different prefab can supply its own calibration.
     public static class WalkLighting
     {
+        // Mercante 03: B06 measures about 146–151 px walking at 1080p.
+        // Marks are in the 2160p gate, before the rig's pitch correction and
+        // silhouette changes. Keep a little depth without a jump at the door.
+        public static readonly ActorProfile Street03=Facade(
+            new[]{new Mark(1497,268),new Mark(1660,276),new Mark(1810,282),new Mark(2040,290)});
+        public static readonly ActorProfile Hall03=Room(
+            new[]{new Mark(1400,268),new Mark(1466,272),new Mark(1499,274),
+                  new Mark(1618,280),new Mark(1810,290)});
+
+        public static ActorProfile For(bool hall,bool mercante03) =>
+            mercante03 ? (hall ? Hall03 : Street03) : (hall ? Hall : Street);
+
         // B05 was painted at dusk. Lamps 3–8 in the facade tracks, then the windows.
-        public static readonly ActorProfile Street=new ActorProfile(
-            new[]{new Mark(1497,321),new Mark(1660,383),new Mark(1810,419),new Mark(2040,481)},
+        public static readonly ActorProfile Street=Facade(
+            new[]{new Mark(1497,321),new Mark(1660,383),new Mark(1810,419),new Mark(2040,481)});
+        static ActorProfile Facade(Mark[] marks) => new ActorProfile(marks,
             new[]{new Lamp(1554,1218,530,.41f,SourceKind.Lantern),new Lamp(2085,1215,530,.41f,SourceKind.Lantern),
                   new Lamp(1820,1362,480,.46f,SourceKind.Door),new Lamp(1095,1466,380,.39f,SourceKind.Candle),
                   new Lamp(456,1580,310,.27f,SourceKind.Lantern),new Lamp(85,1125,470,.23f,SourceKind.Lantern),
@@ -18,9 +31,10 @@ namespace Kings.Factory.FreeWalk
 
         // Counter (483 px), native seat trajectory and occupied aisle (waitress
         // including hair ~539 px, merchant including hat 565 px) anchor this floor.
-        public static readonly ActorProfile Hall=new ActorProfile(
+        public static readonly ActorProfile Hall=Room(
             new[]{new Mark(1400,407),new Mark(1466,445),new Mark(1499,483),
-                  new Mark(1618,565),new Mark(1810,676)},
+                  new Mark(1618,565),new Mark(1810,676)});
+        static ActorProfile Room(Mark[] marks) => new ActorProfile(marks,
             new[]{new Lamp(361,1221,1410,1.58f,SourceKind.Hearth),new Lamp(770,1228,490,.38f,SourceKind.Candle),
                   new Lamp(1722,484,1200,.65f,SourceKind.Chandelier),new Lamp(851,844,520,.3f,SourceKind.Candle),
                   new Lamp(1296,922,500,.32f,SourceKind.Candle),new Lamp(1462,1098,390,.26f,SourceKind.Candle),

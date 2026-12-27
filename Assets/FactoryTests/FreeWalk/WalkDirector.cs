@@ -91,7 +91,7 @@ namespace Kings.Factory.FreeWalk
             }
             compare=false;
             trial=new WalkTrial(revised,tripo!=null,exterior?.Map(false),interior?.Map(true),
-                exterior?.Profile(outside),interior?.Profile(insideRoom));
+                exterior?.Profile(outside,tripo!=null),interior?.Profile(insideRoom,tripo!=null));
             overlay=new WalkOverlay();
             revision=0;clock=0;helpUntil=8;
             // Keep the original camera and gate. The outdoor rig uses B17 eye coordinates.

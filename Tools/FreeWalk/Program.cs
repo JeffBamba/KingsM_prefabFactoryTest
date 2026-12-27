@@ -91,10 +91,10 @@ static class Program
             int previous=trial.Revision;
             Check(trial.Interact(ActionId.Door),"re-enter");
             for(int i=0;i<fps*(spatial?6:4);i++)trial.Tick(dt);
-            Check(trial.Indoors && trial.Profile==WalkLighting.Hall && !trial.WalkingTo,"switch to room");
+            Check(trial.Indoors && trial.Profile==WalkLighting.For(true,spatial) && !trial.WalkingTo,"switch to room");
             Walk(trial,ActionId.Street,dt);
             for(int i=0;i<fps*3;i++)trial.Tick(dt);
-            Check(!trial.Indoors && trial.Profile==WalkLighting.Street && trial.Received &&
+            Check(!trial.Indoors && trial.Profile==WalkLighting.For(false,spatial) && trial.Received &&
                   trial.Revision==previous+2 && trial.Nearby.Id==ActionId.Door &&
                   trial.Face==A2Facing.S && trial.Fade==0,"repeat visit "+cycle);
         }
@@ -234,6 +234,14 @@ static class Program
     {
         var a=WalkLighting.Hall;
         var b=WalkLighting.Street;
+        var street03=WalkLighting.For(false,true);
+        var hall03=WalkLighting.For(true,true);
+        Check(street03.HeightAt(1660)==276 && hall03.HeightAt(1499)==274,"03 door and counter");
+        Check(hall03.HeightAt(1794)/street03.HeightAt(1497)<1.09f,"03 entry scale jump");
+        foreach(var floor03 in new[]{street03,hall03})
+            for(int y=1400;y<=2040;y++)
+                Check(floor03.HeightAt(y)>=268 && floor03.HeightAt(y)<=290 &&
+                      floor03.HeightAt(y)>=floor03.HeightAt(y-1),"03 depth and scale");
         Check(a.HeightAt(1499)==483 && a.HeightAt(1618)==565 && a.HeightAt(1466)==445,"B17 marks");
         Check(b.HeightAt(1660)==383 && b.HeightAt(1497)==321,"door marks");
         foreach(var floor in new[]{a,b})

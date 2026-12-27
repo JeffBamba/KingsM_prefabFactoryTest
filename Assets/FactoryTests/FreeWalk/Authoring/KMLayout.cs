@@ -47,8 +47,8 @@ namespace Kings.Factory.FreeWalk
                 floor.Select(f=>new WalkMap.Section(f.x,f.back,f.front)).ToArray(),
                 stops.Select(p=>new Place(p.action,p.label,p.x,p.y,p.r,p.face,p.mx,p.my,p.w,p.h)).ToArray());
         }
-        public ActorProfile Profile(KMLayout owner) =>
-            (owner.hall?WalkLighting.Hall:WalkLighting.Street).Customize(
+        public ActorProfile Profile(KMLayout owner,bool mercante03=false) =>
+            WalkLighting.For(owner.hall,mercante03).Customize(
                 lamps.Select(l=>new ActorProfile.Lamp(l.x,l.y,l.r,l.power,l.kind,l.red,l.green,l.blue,l.speed,l.phase)).ToArray(),
                 owner.ambiente,owner.ombra,owner.lunghezzaOmbra,owner.scalaA2);
     }
