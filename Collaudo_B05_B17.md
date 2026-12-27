@@ -8,10 +8,13 @@ Prova del 27 dicembre 2026 in Prefab Factory, branch `codex/b06-fuori-dalle-mura
 
 Apri `Assets/Scenes/Test_Authoring.unity` e premi Play. Controlla la dicitura **Mercante 03 · Walk D**. Nascondi gli indicatori con H. Dopo la camminata verso le scale premi E. In sala raggiungi prima il tavolo a sinistra e poi Tessa al bancone. Controlla i piedi in diagonale, il sorpasso della cameriera, la rotazione al bancone e il rientro. F2 mantiene A2 dipinto per il confronto. In Scene la posa di anteprima resta quella dipinta. Ripeti in `Test_Runtime` e `Test_B05_B17`.
 
+Se compare **Errore 3D · A2 2D**, ferma Play ed esegui **Kings → Factory → Reimporta e verifica Mercante 03**. Il comando riguarda solo l’FBX condiviso con B06 e B17 C4. Ripristina il rig Generic se necessario e verifica la risorsa caricata da Unity, la mesh e i nomi delle ossa. Dopo il messaggio **rig verificato** riprova Play. Il controllo è manuale.
+
 ## Scheda di collaudo · § 10
 
 | Ambito | Esito |
 |---|---|
+| Importazione 03 · base f98ec0d | Il file conservava il rig ma il profilo era None. Configurato Generic con gerarchia esposta e quattro influenze per vertice. Sorgente invariata. In Blender 4.3.2 su Linux verificati una mesh, 10.840 vertici, 67 ossa, 65 gruppi pesati e nessuna clip. Verificati 20 nomi di ossa e il ritorno alla posa iniziale dopo rotazioni di coscia, gamba, braccio, mano e testa. Il numero di vertici Unity può variare. In Editor verificare avvio, F2 due volte e rientro dalla sala. Importazione e Play ancora da confermare. |
 | Riferimento | B05 v48 e B17 v43. Nessun aggiornamento del sito o del gioco. La D deriva dal prototipo 2D KM_Alle_Guardie a 1,2×. Il rig 03 è quello fornito per B06 con abito proprio. Nessuna clip Walk nel suo FBX. |
 | Scala 03 · prima del passaggio al 135% indoor | Revisione sulla base `543d6d5`. Altezza a schermo di B06 come riferimento. In 3D i profili Street03 e Hall03 mantengono una prospettiva leggera e il moltiplicatore del prefab. Il personaggio fa più passi per percorrere la stessa distanza, alla stessa cadenza. Master, NPC, FBX, prefab e B06 invariati in questa revisione. |
 | Misure storiche prima della modifica indoor | Linux x86_64 su AMD EPYC 9V74, Blender 4.3.2. Proiezione verticale della mesh prima delle occlusioni in 1920 × 1080. Mediana durante il cammino laterale circa 150 px in B05 e 144 px in B17. Fra gli ultimi e primi fotogrammi a piena luminosità sulla soglia si passa da 136 a 144 px. Il valore varia con orientamento, profondità e posa. |

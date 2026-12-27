@@ -4,6 +4,39 @@ using static UnityEngine.Mathf;
 using Kings.Factory.Actors;
 namespace Kings.Factory.FreeWalk
 {
+    public static class Merchant03Model {
+        public const string Resource="B06/Mercante03";
+
+        // Usato anche dal controllo manuale in Editor. Nessun accesso ai vertici sulla CPU.
+        public static SkinnedMeshRenderer CheckSkin(GameObject model){
+            const string error="Mercante 03 · ";
+            if(!model)throw new System.InvalidOperationException(error+"risorsa assente: "+Resource);
+            var skins=model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if(skins.Length!=1)
+                throw new System.InvalidOperationException(error+"SkinnedMeshRenderer trovati: "+skins.Length+
+                    ", MeshRenderer statici: "+model.GetComponentsInChildren<MeshRenderer>(true).Length+
+                    ". Esegui Kings > Factory > Reimporta e verifica Mercante 03.");
+            var skin=skins[0];
+            if(!skin.sharedMesh)
+                throw new System.InvalidOperationException(error+"mesh assente su "+skin.name);
+            var bones=skin.bones;
+            if(bones.Length==0 || System.Array.TrueForAll(bones,t=>!t))
+                throw new System.InvalidOperationException(error+"nessun osso collegato a "+skin.name+
+                    ". Verifica Rig Generic e Optimize Game Objects disattivato.");
+            var names=new HashSet<string>();
+            foreach(var t in model.GetComponentsInChildren<Transform>(true))names.Add(t.name);
+            void Require(string name){
+                if(!names.Contains(name))throw new System.InvalidOperationException(error+"osso assente: "+name);
+            }
+            Require("Hips");Require("Chest");Require("UpperChest");Require("Head");
+            foreach(string side in new[]{"Left_","Right_"}){
+                Require(side+"UpperArm");Require(side+"LowerArm");Require(side+"Hand");Require(side+"MiddleProximal");
+                Require(side+"UpperLeg");Require(side+"LowerLeg");Require(side+"Foot");Require(side+"Toes");
+            }
+            return skin;
+        }
+    }
+
     // Movimento in assi anatomici. Nessuna modifica alle pose salvate sul file FBX.
     sealed class Merchant03Rig {
         // Ogni piede resta in appoggio per il 52% del proprio ciclo.
@@ -27,6 +60,7 @@ namespace Kings.Factory.FreeWalk
             }
         }
         internal Transform Heading => root;
+        internal SkinnedMeshRenderer Skin {get;}
         readonly Transform root,hips,head,chest,shadow;
         readonly Material mat;
         readonly KMLayout owner;
@@ -35,6 +69,7 @@ namespace Kings.Factory.FreeWalk
         readonly Quaternion chestRest,headRest,hipRot;
         readonly Color dye;
         public Merchant03Rig(GameObject model,Material material,Transform contact,KMLayout o){
+            Skin=Merchant03Model.CheckSkin(model);
             owner=o;mat=material;shadow=contact;dye=owner?mat.color:Color.white;
             var pivot=new GameObject("Mercante 03 · orientamento");
             pivot.hideFlags=HideFlags.HideAndDontSave;
@@ -50,7 +85,7 @@ namespace Kings.Factory.FreeWalk
             hips=bone["Hips"];head=bone["Head"];chest=bone["Chest"];
             var front=bone["Left_Toes"].position+bone["Right_Toes"].position-bone["Left_Foot"].position-bone["Right_Foot"].position;
             model.transform.rotation=Quaternion.Inverse(Quaternion.LookRotation(Vector3.ProjectOnPlane(front,Vector3.up),Vector3.up))*model.transform.rotation;
-            var skin=model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var skin=Skin;
             skin.sharedMaterial=mat;skin.updateWhenOffscreen=true;
             skin.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             // Bind mesh bounds in model coordinates, independent of Unity animation culling.

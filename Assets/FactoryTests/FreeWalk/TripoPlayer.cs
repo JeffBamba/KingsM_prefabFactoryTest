@@ -10,7 +10,6 @@ namespace Kings.Factory.FreeWalk
     // Un solo Mercante 03 per il percorso continuo fra facciata e sala.
     internal sealed partial class TripoPlayer : ISceneActor,IDisposable
     {
-        const string Resource="B06/Mercante03";
         // B17's opaque floor reaches Z=2.561 near the camera. Reserve a
         // separate depth band for the figure and retain all painted occluders.
         const float Focal=870f*3840/1182,Depth=1.65f,Pitch=TripoMotion.Pitch;
@@ -34,16 +33,13 @@ namespace Kings.Factory.FreeWalk
 
         static GameObject Source(WalkDirector host)
         {
-            var model=Resources.Load<GameObject>(Resource);
+            var model=Resources.Load<GameObject>(Merchant03Model.Resource);
             if(!model || !host.tripoShader || !host.tripoShader.isSupported || !host.tripoColor)
                 throw new InvalidOperationException("Mercante 03 · modello, shader o abito assente.");
-            var skins=model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            if(skins.Length!=1 || !skins[0].sharedMesh || skins[0].bones.Length==0)
-                throw new InvalidOperationException("Mercante 03 · mesh o scheletro non valido.");
             return model;
         }
 
-        public static void Validate(WalkDirector host) => Source(host);
+        public static void Validate(WalkDirector host) => Merchant03Model.CheckSkin(Source(host));
 
         public TripoPlayer(WalkDirector host)
         {
@@ -52,16 +48,16 @@ namespace Kings.Factory.FreeWalk
             try
             {
                 var model=Object.Instantiate(asset,mount,false);
-                skin=model.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 cloth=new Material(host.tripoShader){name="Abito · Mercante 03",mainTexture=host.tripoColor,
                                                     hideFlags=HideFlags.DontSave};
                 cloth.SetFloat("_Depth",Depth);
+                rig=new Merchant03Rig(model,cloth,null,null);
+                skin=rig.Skin;
                 skin.receiveShadows=false;
                 skin.lightProbeUsage=LightProbeUsage.Off;
                 skin.reflectionProbeUsage=ReflectionProbeUsage.Off;
                 skin.allowOcclusionWhenDynamic=false;
                 skin.quality=SkinQuality.Bone4;
-                rig=new Merchant03Rig(model,cloth,null,null);
                 heading=rig.Heading;
                 BindBones(model);
                 mount.localRotation=Quaternion.Euler(-Pitch,0,0);

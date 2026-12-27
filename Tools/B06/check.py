@@ -8,6 +8,12 @@ def verify(f, h):
 verify(source/'fondo.webp','0ed5c455bf9e71e0b0f95ea3349366f85469b1fd0142b0af18e1ec6031de1db1')
 verify(source/'b06.avif','100d934b1b0245437cb70ea2d6c557ad41adb1ec83e77efe2ff0b7b963dbbf05')
 verify(art/'Resources/B06/Mercante03.fbx','6a203878b79e9aa0a2c0a5718aff4fb041e4194e0a2ed6d863d67e1e3c1950b8')
+# Il controller muove direttamente le ossa del rig Generic condiviso con B05 e B17.
+fbx=yaml.safe_load((art/'Resources/B06/Mercante03.fbx.meta').read_text())
+model=fbx['ModelImporter']
+assert model['animationType']==2 and model['importAnimation']==1, 'Mercante 03: richiesto rig Generic'
+assert not model['animations']['optimizeGameObjects'] and not model['meshes']['optimizeBones']
+assert model['meshes']['maxBonesPerVertex']==4
 verify(art/'Abito.jpg','252932a806e61cd34b270da8eb86b266db5426efa3d30534bdd58918a6300869')
 refs={'ded0ad923209d74a2ee0a7e6b6f72cb1','54c818a73d3e3b7b596542085ab19118'}
 for folder in [art,Path('Assets/FactoryTests/FreeWalk/B06')]:
