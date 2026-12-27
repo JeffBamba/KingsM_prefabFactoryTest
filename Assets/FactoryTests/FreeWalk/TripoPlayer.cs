@@ -93,7 +93,7 @@ namespace Kings.Factory.FreeWalk
             // Tilt only the 3D figure. Stage position, props and contacts share
             // the same 3840 x 2160 gate and never depend on the screen aspect.
             mount.localPosition=new Vector3((trial.X-1920)*Depth/Focal,(1080-trial.Y)*Depth/Focal,Depth);
-            size=trial.Profile.HeightAt(trial.Y)*TripoMotion.UnitScale;
+            size=trial.Profile.HeightAt(trial.Y)*TripoMotion.UnitScale*WalkLighting.PlayerScale03(trial.Indoors);
             if(look!=null)
             {
                 var point=look.Map(trial.X,trial.Y);

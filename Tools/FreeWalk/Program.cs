@@ -237,7 +237,9 @@ static class Program
         var street03=WalkLighting.For(false,true);
         var hall03=WalkLighting.For(true,true);
         Check(street03.HeightAt(1660)==276 && hall03.HeightAt(1499)==274,"03 door and counter");
-        Check(hall03.HeightAt(1794)/street03.HeightAt(1497)<1.09f,"03 entry scale jump");
+        Check(hall03.HeightAt(1794)/street03.HeightAt(1497)<1.09f,"03 entry motion calibration");
+        Check(WalkLighting.PlayerScale03(false)==1f && WalkLighting.PlayerScale03(true)==1.15f,
+              "03 display scale outdoors / indoors");
         foreach(var floor03 in new[]{street03,hall03})
             for(int y=1400;y<=2040;y++)
                 Check(floor03.HeightAt(y)>=268 && floor03.HeightAt(y)<=290 &&

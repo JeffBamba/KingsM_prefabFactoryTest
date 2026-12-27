@@ -111,7 +111,8 @@ namespace Kings.Factory.FreeWalk
             var p=Vector2.Lerp(Pixels(partenza),Pixels(arrivo),u);
             pivot.localPosition=new Vector3((p.x-960)*.01f,(540-p.y)*.01f,0);
             pivot.localRotation=Quaternion.AngleAxis(-15,Vector3.right)*Quaternion.AngleAxis(key.yaw,Vector3.up);
-            pivot.localScale=Vector3.one*(key.size*.01f*partenza.localScale.x);
+            float playerScale=partenza.localScale.x*WalkLighting.PlayerScale03(indoors:true);
+            pivot.localScale=Vector3.one*(key.size*.01f*playerScale);
             bones[0].position=pivot.TransformPoint(hipRest+displacement[key.pose]);
             for(int j=0;j<15;j++)
                 bones[j].rotation=pivot.rotation*rotation[15*key.pose+j]*bind[j];
@@ -130,7 +131,7 @@ namespace Kings.Factory.FreeWalk
             back.SetVector("_MugAt",V(Pixels(boccale),boccale.gameObject.activeSelf?1:0));
             back.SetVector("_Fire",V(Pixels(fuoco),fuoco.gameObject.activeSelf?intensita:0));
             back.SetVector("_Clock",new Vector4(t,ritmo,ampiezza,0));
-            back.SetVector("_Feet",V(p));
+            back.SetVector("_Feet",V(p,Mathf.Abs(playerScale)));
             front.SetVector("_Clock",new Vector4(t,ritmo,ampiezza,0));
             front.SetVector("_UI",V(Pixels(hud)-new Vector2(960,540),hud.gameObject.activeSelf?1:0));
             cloth.SetFloat("_Warm",.15f+.55f*Mathf.Exp(-Mathf.Pow((p.x-780)/240,2))+.53f*Mathf.Exp(-Mathf.Pow((p.x-1550)/240,2)));

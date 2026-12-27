@@ -110,7 +110,7 @@ namespace Kings.Factory.FreeWalk.Editor
             }
             Help("1  Sala C4",a.fondale,"Proiezione fissa 16:9. Mantieni il quadro a scala 1. La sala contiene il cast dipinto.");
             Help("2  Quinte",a.primoPiano,"La maschera segue il primo piano. Valuta il tavolo a sinistra a 2 secondi e quello a destra a 9 secondi.");
-            Help("3  Mercante 03",a.partenza,"Scala X 1 per la statura originale della prova. Sposta l’inizio solo insieme all’arrivo per conservare i 141,2 px/s.");
+            Help("3  Mercante 03",a.partenza,"Scala X 1 mantiene il 115% indoor. Per confrontare la statura precedente usa 0,869565. Sposta l’inizio solo insieme all’arrivo per conservare i 141,2 px/s.");
             Help("4  Percorso",a.arrivo,"Un’unità vale 100 px. Trasla entrambi gli estremi di 0,1 in Y per alzare il percorso di 10 px. R ripete, Spazio ferma.");
             Help("5  Avventori",a.boccale,"Ampiezza 0,48 e ritmo 1,38 sulla radice. I 30 controlli indicano il centro del gesto. Il boccale usa un arco breve separato.");
             Help("6  Cameriera",a.servizio,"Percorso indipendente fino a Tavolo. Prova X meno 0,10 sul punto finale e verifica il vassoio vicino ai dadi.");

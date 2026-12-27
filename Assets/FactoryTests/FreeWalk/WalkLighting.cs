@@ -7,6 +7,9 @@ namespace Kings.Factory.FreeWalk
     // to which location. A different prefab can supply its own calibration.
     public static class WalkLighting
     {
+        // Visual only. Keep the floor calibration used by locomotion unchanged.
+        public static float PlayerScale03(bool indoors) => indoors ? 1.15f : 1f;
+
         // Mercante 03: B06 measures about 146–151 px walking at 1080p.
         // Marks are in the 2160p gate, before the rig's pitch correction and
         // silhouette changes. Keep a little depth without a jump at the door.

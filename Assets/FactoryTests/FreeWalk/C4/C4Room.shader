@@ -70,7 +70,8 @@ SubShader {
    q=(q+float2(fmod(_Wait.z,6),floor(_Wait.z/6)))/float2(6,4);
    float4 tray=tex2D(_Tray,float2(q.x,1-q.y));c=lerp(c,tray.rgb,tray.a);
   }
-  c*=1-.63*pool(p-_Feet.xy,float2(51,10))-.24*pool(p-_Feet.xy-float2(14,3),float2(72,16));
+  float2 footDelta=(p-_Feet.xy)/max(_Feet.z,.001);
+  c*=1-.63*pool(footDelta,float2(51,10))-.24*pool(footDelta-float2(14,3),float2(72,16));
   return float4(c,1);
  }
  ENDCG
