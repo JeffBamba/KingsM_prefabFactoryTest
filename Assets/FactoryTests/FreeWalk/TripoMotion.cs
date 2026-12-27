@@ -5,12 +5,13 @@ using Kings.Factory.Actors;
 namespace Kings.Factory.FreeWalk
 {
     // One gait clock across both floors. Units are the height of Tripo's bind mesh.
-    // Prova 03 covers four contacts over 64 intervals at 30 Hz.
+    // Walk D. Circa 11,6 fotogrammi a 30 Hz tra appoggi, poi riproduzione a 1,2×.
     public sealed class TripoMotion
     {
-        public const float Travel=1.476f,Pitch=15;
+        public const float StepRatio=.292f,Pitch=15;
+        public const float Travel=StepRatio*StepsPerCycle;
         public const int StepsPerCycle=4;
-        public const float StepsPerMinute=112.5f;
+        public const float StepsPerMinute=186f;
         public const float CycleSeconds=60f*StepsPerCycle/StepsPerMinute;
         public const float ReferenceHeight=480f;
         // Use the same foreshortening for the motor, legs and cast shadow.

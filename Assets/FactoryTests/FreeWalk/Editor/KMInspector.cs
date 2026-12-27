@@ -130,10 +130,10 @@ namespace Kings.Factory.FreeWalk.Editor
             {
                 case K.Floor:
                     Field("ampiezza","Profondità percorribile (px)");
-                    help="La posizione indica il bordo lontano. Aumenta la profondità di 10 per avvicinare il limite ad A2. Evita sezioni con la stessa X.";
+                    help="La posizione indica il bordo lontano. Aumenta la profondità di 10 per avvicinare il limite al mercante. Evita sezioni con la stessa X.";
                     break;
                 case K.Action:
-                    Field("etichetta","Testo del comando");Field("orientamento","Direzione di A2");
+                    Field("etichetta","Testo del comando");Field("orientamento","Direzione del mercante");
                     Field("raggio","Raggio di azione (px)");Field("areaClic","Area clic (px)");Field("indicatore","Indicatore");
                     if(GUILayout.Button("Seleziona indicatore") && e.indicatore)KMInspector.Select(e.indicatore);
                     help="Posiziona i piedi nel corridoio. Muovi il figlio Indicatore sul bersaglio. Aumenta il raggio di 10 e verifica E e clic, anche vicino agli altri comandi.";
@@ -144,8 +144,8 @@ namespace Kings.Factory.FreeWalk.Editor
                     break;
                 case K.Light:
                     Field("intensita","Intensità");Field("colore","Colore");Field("raggio","Raggio (px)");
-                    Field("potenza","Luce su A2");Field("velocita","Velocità");Field("ritardo","Fase iniziale (s)");
-                    help="Prova 0,7 di intensità. Raggio e posizione spostano bagliore e contributo su A2. Ombra e ambiente si regolano sulla radice. L alterna le luci.";
+                    Field("potenza","Luce sul mercante");Field("velocita","Velocità");Field("ritardo","Fase iniziale (s)");
+                    help="Prova 0,7 di intensità. Raggio e posizione spostano bagliore e contributo sul mercante. Ombra e ambiente si regolano sulla radice. L alterna le luci.";
                     break;
                 default:
                     if(e.kind==K.Actor || e.kind==K.Effect)
@@ -155,9 +155,9 @@ namespace Kings.Factory.FreeWalk.Editor
                     if(e.kind!=K.Projection && e.kind!=K.Player)Field("intensita","Opacità");
                     if(e.kind==K.Occluder)Field("ordine","Ordine (0 = originale)");
                     Field("materiale","Materiale locale");Field("texture","Texture sostitutiva");
-                    help=e.kind==K.Player?"Il movimento in Play segue i punti del pavimento. Per cambiare statura usa Scala A2 sulla radice. La texture usa le UV del modello Tripo. Conserva scheletro e clip.":
+                    help=e.kind==K.Player?"Il movimento in Play segue i punti del pavimento. Per cambiare statura usa Scala A2 sulla radice. La texture usa le UV di Mercante 03. In Play controlla la Walk D, con F2 il confronto A2.":
                          e.kind==K.Projection?"Muovi il volume di 4 px e controlla i bordi. La proiezione conserva la tavola di partenza. Per un nuovo materiale usa lo shader Proiezione modificata.":
-                         e.kind==K.Occluder?"Prova +10 px in X. L’ordine dipende dalla composizione. Verifica A2 e gli altri personaggi su entrambi i lati.":
+                         e.kind==K.Occluder?"Prova +10 px in X. L’ordine dipende dalla composizione. Verifica il mercante e gli altri personaggi su entrambi i lati.":
                          "Muovi con W, ruota con E, scala con R. Prova +10 in X e controlla i figli. Usa una copia del materiale e una texture con le stesse UV. Disattiva Visibile per escludere l’elemento.";
                     break;
             }

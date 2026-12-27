@@ -1,3 +1,27 @@
+# Mercante 03 · Walk D in B05 e B17
+
+Prova del 27 dicembre 2026 in Prefab Factory, branch `codex/b06-fuori-dalle-mura`, base `cb1528dafcdbd1ff7ec2615e294dfe1acaf27fb5`. La prova attuale sostituisce il Mercante 02 nella vista 3D. Le note su A2 in fondo documentano la revisione precedente.
+
+## Prova in Unity
+
+Apri `Assets/Scenes/Test_Authoring.unity` e premi Play. Controlla la dicitura **Mercante 03 · Walk D**. Nascondi gli indicatori con H. Dopo la camminata verso le scale premi E. In sala raggiungi prima il tavolo a sinistra e poi Tessa al bancone. Controlla i piedi in diagonale, il sorpasso della cameriera, la rotazione al bancone e il rientro. F2 mantiene A2 dipinto per il confronto. In Scene la posa di anteprima resta quella dipinta. Ripeti in `Test_Runtime` e `Test_B05_B17`.
+
+## Scheda di collaudo · § 10
+
+| Ambito | Esito |
+|---|---|
+| Riferimento | B05 v48 e B17 v43. Nessun aggiornamento del sito o del gioco. La D deriva dal prototipo 2D KM_Alle_Guardie a 1,2×. Il rig 03 è quello fornito per B06 con abito proprio. Nessuna clip Walk nel suo FBX. |
+| Movimento | Ricostruzione procedurale con IK, circa 11,6 fotogrammi originali a 30 Hz fra appoggi, arrotondati a 186 passi/min a regime dopo la variazione di velocità. Passo pari a 0,292 stature del modello, quattro appoggi per ciclo. Ingresso in camminata in 112 ms, uscita in 165 ms. B06 usa lo stesso campionatore sul proprio percorso. |
+| Attori | Una sola istanza 3D condivisa. La pipa e il foglio usano gli accessori separati della Factory e la presa del 03. Le durate di riposo restano 8 e 16 s. Le animazioni NPC mantengono gli orologi esistenti. |
+| Authoring | `Assets/FactoryTests/Locations/B05/B05_Authoring.prefab` e corrispondente B17. Verificati 99 e 116 oggetti, 125 e 475 canali e otto sezioni in ciascuna guida. Modificati solo nome del riferimento e testi. I dati dei prefab Runtime sono invariati. Le tre scene della prova usano Abito.jpg del 03 senza la mappa normali di A2. |
+| Luce e quinte | Profili di statura e luci locali, ordine 45 in strada e 169 in sala. La scena conserva quinte e ombre. Correzione del rosso del 03 nello shader del test. |
+| Prove esterne | Blender 4.3.2 e renderer esterno, Full HD a 60 fps. Percorso dalla facciata al bancone con tavolo e cameriera. L’anteprima usa gli atlanti Full HD e approssima illuminazione, ombre e gesti di contorno. Verificati riferimenti rispetto alla base, cadenza e appoggio teorico in otto direzioni a 24, 30, 60, 120 e 165 Hz. |
+| Da verificare | Compilazione, Play e Profiler in Unity 6000.6.3f1, seduta, presa, pipa, F2, arresto e ritorno. Ripetere il collaudo in Collaudo_Authoring.md con variazioni su copie e doppio export manuale. Test .NET aggiornati e da eseguire. |
+
+---
+
+## Archivio · Mercante A2
+
 # Mercante A2 · passo 03 e idle 02 in B05 e B17
 
 Apri [Test_B05_B17.unity](Assets/Scenes/Test_B05_B17.unity) nella Factory con Unity 6000.6.3f1. Premi **Play** e dai il focus alla Game view. La scena usa due istanze dei prefab, una sola camera e un solo controller. Le azioni e la pergamena restano in memoria fino al reset.

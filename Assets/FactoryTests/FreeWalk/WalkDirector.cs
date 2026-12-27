@@ -86,7 +86,7 @@ namespace Kings.Factory.FreeWalk
                 catch(System.Exception ex)
                 {
                     // A broken FBX import must be visible to the tester, never a frozen T pose.
-                    Debug.LogError("A2 Tripo non disponibile. Confronto 2D attivo. "+ex,this);
+                    Debug.LogError("Mercante 03 non disponibile. Confronto 2D attivo. "+ex,this);
                 }
             }
             compare=false;
@@ -290,7 +290,7 @@ namespace Kings.Factory.FreeWalk
             bool seated=trial.Mode==Phase.Sit || trial.Mode==Phase.Seated || trial.Mode==Phase.Rise;
             float size=trial.Scale;
             if (seated) size=1;
-            tripo?.Draw(trial,view,scene.RigIdle,dt,!compare);
+            tripo?.Draw(trial,view,scene.MerchantIdle,dt,!compare);
             view.Draw(trial.X,trial.Y,size,trial.Face,dt,clock,
                 trial.Mode==Phase.Letter ? trial.Time : -1,trial.Seat,seated,lights,
                 revised && trial.Mode==Phase.Panel && trial.Selected.Id==ActionId.Tessa,
@@ -316,7 +316,7 @@ namespace Kings.Factory.FreeWalk
 #endif
             if (Event.current.type!=EventType.Repaint || overlay==null || !Ready) return;
             string version=!revised ? null : tripo==null ? "Errore 3D · A2 2D" :
-                compare ? "A2 2D   ·   F2" : "Tripo 03   ·   F2";
+                compare ? "A2 2D   ·   F2" : "Mercante 03 · Walk D   ·   F2";
             overlay.Paint(trial,topLeft,scale,pointer,guide,hud,clock<helpUntil,clock,version);
         }
     }

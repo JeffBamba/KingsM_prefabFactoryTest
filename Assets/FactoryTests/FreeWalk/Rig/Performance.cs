@@ -112,6 +112,25 @@ namespace Kings.Factory.Actors
                 return g;
             }
         }
+        // Il 03 usa i gesti del banco di prova e conserva i tempi di relax e attesa.
+        public Gesture MerchantIdle
+        {
+            get
+            {
+                var g=Idle;
+                if(g.Authored)
+                {
+                    g.TakeTime=elapsed;
+                    if(g.Smoking)
+                    {
+                        var take=RigIdle;
+                        g.Puff=take.Puff;
+                        g.Drift=take.Drift;
+                    }
+                }
+                return g;
+            }
+        }
         float delay=2.2f,elapsed,oldX,oldY;
         int choice,attending;
         bool started;

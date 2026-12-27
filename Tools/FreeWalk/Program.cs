@@ -666,15 +666,15 @@ static class Program
             float initial=pose.Cycle;
             for(int i=0;i<hz;i++)Frame(dx,dy);
             float bpm=(pose.Cycle-initial+1)%1*240;
-            Check(Math.Abs(bpm-112.5f)<.05f,$"cadence {bpm} at {hz} Hz, input {dx}/{dy}");
+            Check(Math.Abs(bpm-186f)<.05f,$"cadence {bpm} at {hz} Hz, input {dx}/{dy}");
         }
-        Check(Math.Abs(trial.Stairs-64f/30)<.00001f,"stairs versus clip");
+        Check(Math.Abs(trial.Stairs-240f/186)<.00001f,"stairs versus clip");
         for(int i=0;i<hz*9;i++)Frame();
         Check(pose.Weight==0 && pose.Yaw==0,"door orientation");
         float before=pose.Cycle;
         Cadence(1,0);
         float cycles=(pose.Cycle-before+1)%1;
-        Check(Math.Abs(cycles-112.5f/240)<.003f && Math.Abs(pose.Yaw-90)<.05f,
+        Check(Math.Abs(cycles-186f/240)<.003f && Math.Abs(pose.Yaw-90)<.05f,
               "stride distance");
         for(int j=0;j<hz/3;j++)Frame(1,.34f);
         Check(pose.Yaw>105 && pose.Yaw<112,"heading snapped to atlas");

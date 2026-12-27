@@ -91,7 +91,7 @@ namespace Kings.Factory.FreeWalk
             Material field;
             readonly Material[] actor=new Material[6];
             readonly LayerEdit[] edits=new LayerEdit[801];
-            B06Rig rig;
+            Merchant03Rig rig;
             float time, talk=-1, total, distance;
             float[] length;
             public bool Ready=>distance>=total && talk<0 && rig!=null && actor[1]!=null;
@@ -190,7 +190,7 @@ namespace Kings.Factory.FreeWalk
                     var model=Obj.Instantiate(b.Model,root.transform,false);
                     model.hideFlags=HideFlags.HideAndDontSave;
                     var m=Mat(b.tessuto,b.abito,edits[800]);
-                    rig=new B06Rig(model,m,Cut(10,"Contatto",1830,1057,0,0,180,46,1,1,.75f),o);
+                    rig=new Merchant03Rig(model,m,Cut(10,"Contatto",1830,1057,0,0,180,46,1,1,.75f),o);
                 }
             }
             Vector2 Point(int i){
@@ -206,8 +206,8 @@ namespace Kings.Factory.FreeWalk
                 if(rig==null)return;
                 // Tempo dell'ingresso in secondi di animazione locali. Il gesto non accelera il paesaggio.
                 var player=edits[800];
-                float speed=370f*owner.scalaA2;
-                float stride=total/Mathf.Max(1,Mathf.RoundToInt(total/(134f*owner.scalaA2)));
+                float stride=total/Mathf.Max(1,Mathf.RoundToInt(total/(TripoMotion.StepRatio*292f*owner.scalaA2)));
+                float speed=stride*TripoMotion.StepsPerMinute/60f;
                 float brake=Mathf.Min(.42f,total/speed);
                 float elapsed=t*player.speed;
                 float end=total/speed+brake*.5f;
@@ -219,7 +219,7 @@ namespace Kings.Factory.FreeWalk
                 float f=Mathf.InverseLerp(length[k-1],length[k],distance);
                 var pos=Vector2.Lerp(Point(k-1),Point(k),f);
                 var loc=player.Map(pos.x,pos.y);
-                rig.Draw(loc,distance/stride+B06Rig.MidContact,stride,t,arrival,talk,plan.lamps[0],player);
+                rig.Draw(loc,distance/stride+Merchant03Rig.MidContact,stride,t,arrival,talk,plan.lamps[0],player);
             }
         }
     }

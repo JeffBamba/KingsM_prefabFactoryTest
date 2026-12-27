@@ -65,21 +65,23 @@ pts=[(f['x'],f['back']+6) for f in floor[:-1]]+[(1685,1550)]
 length=sum(math.dist(x,y) for x,y in zip(pts,pts[1:]))
 view=Path('Assets/FactoryTests/FreeWalk/B06/B06View.cs').read_text()
 rig=Path('Assets/FactoryTests/FreeWalk/B06/B06Rig.cs').read_text()
-assert 'float speed=370f*owner.scalaA2;' in view and 'total/(134f*owner.scalaA2)' in view
-assert 'elapsed-brake*u*u*u*(1-.5f*u)' in view and 'distance/stride+B06Rig.MidContact' in view
+motion=Path('Assets/FactoryTests/FreeWalk/TripoMotion.cs').read_text()
+assert 'StepRatio=.292f' in motion and 'StepsPerMinute=186f' in motion
+assert 'speed=stride*TripoMotion.StepsPerMinute/60f' in view and 'TripoMotion.StepRatio*292f*owner.scalaA2' in view
+assert 'elapsed-brake*u*u*u*(1-.5f*u)' in view and 'distance/stride+Merchant03Rig.MidContact' in view
 assert 'float k=Repeat(step+i,2);' in rig
-steps=round(length/134)
+steps=round(length/(.292*292))
 stride=length/steps
-assert steps==14
-speed=370
+assert steps==22
+speed=stride*186/60
 brake=.42
 assert 'Mathf.Min(.42f,total/speed)' in view
-assert 'Contact=.84f, SwingTime=2-Contact' in rig and 'MidContact=Contact*.5f' in rig
-assert 'MidContact-k+2*Gate(q,.04f,.97f)' in rig
-contact=.84
+assert 'Contact=1.04f, SwingTime=2-Contact' in rig and 'MidContact=Contact*.5f' in rig
+assert 'MidContact-k+2*Gate(q,.024f,.98f)' in rig
+contact=1.04
 def foot(k):
     q=max(0,min(1,(k-contact)/(2-contact)))
-    g=max(0,min(1,(q-.04)/(.97-.04)))
+    g=max(0,min(1,(q-.024)/(.98-.024)))
     return contact/2-k+2*g*g*(3-2*g)
 assert abs(foot(0)-foot(2))<1e-8
 assert abs(foot(contact-1e-6)-foot(contact+1e-6))<3e-6
@@ -88,7 +90,7 @@ def travel(t):
     if t>=duration:return length
     u=max(0,1+(t-duration)/brake)
     return min(length,speed*(t-brake*u**3*(1-.5*u)))
-assert 5.27<duration<5.29 and 165<speed*60/stride<166
+assert 7.30<duration<7.32 and abs(speed*60/stride-186)<.001
 assert travel(duration)-travel(duration-.001)<.00001
 for hz in (24,30,60,120,165):
     for mult in (.5,1,1.5):

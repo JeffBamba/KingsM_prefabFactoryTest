@@ -358,7 +358,7 @@ GameObject:
   - component: {fileID: 5050091}
   - component: {fileID: 5050092}
   m_Layer: 0
-  m_Name: "Mercante A2 · riferimento 3D"
+  m_Name: "Mercante 03 · Walk D"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6365,16 +6365,16 @@ MonoBehaviour:
     istruzioni: "Transform → Position X. Prova +12 px. La candela, gli avventori e le due sezioni vicine seguono il piano. Verifica gli appoggi. KM Element → Materiale o Texture sostituiscono il disegno. Mantieni le UV dell’atlante."
     oggetto: {fileID: 5050321}
   - titolo: "Personaggi e animazioni"
-    istruzioni: "KM Element → Velocità. Prova 0,85 per rallentare la lettrice. Dopo la lettura parte una sola volta. R ripete la prova. Per deviare il tragitto sposta un punto P intermedio. Conserva gli estremi. Il rig di A2 resta condiviso."
+    istruzioni: "KM Element → Velocità. Prova 0,85 per rallentare la lettrice. Dopo la lettura parte una sola volta. R ripete la prova. Per deviare il tragitto sposta un punto P intermedio. Conserva gli estremi. Mercante 03 condivide la Walk D tra facciata e sala. In Play premi F2 per confrontarlo con A2 dipinto."
     oggetto: {fileID: 5050581}
   - titolo: "Illuminazione e ombre"
-    istruzioni: "KM Element → Intensità, Colore, Raggio. Sposta la sorgente di 20 px in X e prova 0,8 di intensità. Anche A2 riceve la variazione. Sulla radice regola Ombra e Lunghezza ombra. L alterna le luci animate. La luce dipinta resta nel fondale."
+    istruzioni: "KM Element → Intensità, Colore, Raggio. Sposta la sorgente di 20 px in X e prova 0,8 di intensità. Anche Mercante 03 riceve la variazione. Sulla radice regola Ombra e Lunghezza ombra. L alterna le luci animate. La luce dipinta resta nel fondale."
     oggetto: {fileID: 5050701}
   - titolo: "Effetti ambientali"
     istruzioni: "KM Element → Intensità e Velocità. Prova 0,7 per spruzzi più lenti. Controlla il contatto con la vasca. Visibile spegne il livello senza eliminarlo."
     oggetto: {fileID: 5050671}
   - titolo: "Profondità e occlusioni"
-    istruzioni: "KM Element → Ordine. Zero mantiene il valore calibrato. Gli stipiti sono a 60, davanti ad A2 a 45. Premi E e controlla salita e discesa. Il bordo della vasca è a 61. Il solo asse Z non decide l’ordine dei trasparenti."
+    istruzioni: "KM Element → Ordine. Zero mantiene il valore calibrato. Gli stipiti sono a 60, davanti al mercante a 45. Premi E e controlla salita e discesa. Il bordo della vasca è a 61. Il solo asse Z non decide l’ordine dei trasparenti."
     oggetto: {fileID: 5050681}
   - titolo: "Percorsi, navigazione e interazioni"
     istruzioni: "Transform → Position Y. Prova +12 sul punto indicato. KM Element → Secondo regola il tempo locale. Per il pavimento modifica X, Y e Ampiezza. Per i comandi sposta il punto dei piedi e il figlio Indicatore, poi regola Raggio e Area clic. Verifica il rombo e premi E. Non incrociare le sezioni."

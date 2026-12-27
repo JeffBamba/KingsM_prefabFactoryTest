@@ -58,7 +58,7 @@ namespace Kings.Factory.FreeWalk.Editor
                 int actors=host.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled);
                 if(linked)
                 {
-                    Check(host.TripoReady,"Avvio del rig Generic. Vedi la Console.");
+                    Check(host.TripoReady,"Avvio del rig 03. Vedi la Console.");
                     int skins=host.eye.GetComponentsInChildren<SkinnedMeshRenderer>().Count(r=>r.enabled);
                     Check(skins==(host.UsingTripo?1:0),"Numero di Mercanti in 3D.");
                 }
@@ -67,7 +67,7 @@ namespace Kings.Factory.FreeWalk.Editor
                 if(host.Inside) Check(host.room.GetComponentsInChildren<MeshRenderer>().Length==(linked ? 13 : 10),
                                       "Gruppi della sala.");
             }
-            Debug.Log(linked ? "B05 e B17 · Tripo 03, relax + wait, 112,5 passi/min e otto punti raggiungibili." :
+            Debug.Log(linked ? "B05 e B17 · Mercante 03, Walk D, 186 passi/min e otto punti raggiungibili." :
                                "Movimento libero · due prefab, un controller, otto direzioni, otto punti raggiungibili.");
         }
     }

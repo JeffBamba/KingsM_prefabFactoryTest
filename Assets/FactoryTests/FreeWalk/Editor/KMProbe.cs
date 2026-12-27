@@ -94,7 +94,7 @@ namespace Kings.Factory.FreeWalk.Editor
         {
             Require(EditorApplication.isPlaying,"Entra in Play nella scena da misurare.");
             var host=SceneManager.GetActiveScene().GetRootGameObjects().Select(o=>o.GetComponent<WalkDirector>()).Single(h=>h);
-            Require(host && host.TripoReady && host.Ready && !host.Probing,"Attendi l’avvio di Tripo 03. Controlla la Console.");
+            Require(host && host.TripoReady && host.Ready && !host.Probing,"Attendi l’avvio di Mercante 03. Controlla la Console.");
             string name=SceneManager.GetActiveScene().name;
             Require(new[]{"Test_B05_B17","Test_Authoring","Test_Runtime","Test_Modifiche"}.Contains(name),"Scena non prevista.");
             host.StartCoroutine(Measure(host,name));

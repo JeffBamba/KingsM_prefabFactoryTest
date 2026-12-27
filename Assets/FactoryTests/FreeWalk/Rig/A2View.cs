@@ -163,7 +163,9 @@ namespace Kings.B17
         {
             bool exchange=letter>=0;
             bool special=model==null && interior && (exchange || seated || atCounter);
-            var items=model==null ? default : scene.RigIdle;
+            var items=model==null ? default : scene.MerchantIdle;
+            // Pipa e foglio sono accessori separati sul modello 03.
+            items.Authored=false;
             actor.enabled=model==null ? !special : items.Visible>0;
             float loop=clock%B17Playback.LoopSeconds;
             B17Walk pose=seated && model==null ?

@@ -362,8 +362,8 @@ MonoBehaviour:
   directions: {fileID: 2800000, guid: a4c6a95fa182df3dc263705f5fa61a11, type: 3}
   revised: 1
   tripoShader: {fileID: 4800000, guid: 3d5e833d894a46379a7e78b8eae9fbc3, type: 3}
-  tripoNormal: {fileID: 2800000, guid: ebeff6a694564f9887fb440a83bd3f33, type: 3}
-  tripoColor: {fileID: 2800000, guid: ffde40ee4793409987e7ed9952bca9b6, type: 3}
+  tripoNormal: {fileID: 0}
+  tripoColor: {fileID: 2800000, guid: 85a11849f28e3c3a36e63158c79edfd6, type: 3}
   streetAtlas: {fileID: 2800000, guid: b97395944ddaaa70414c945e09aa7bcb, type: 3}
   streetMotion: {fileID: 4900000, guid: 53a3d4702cff2e3df9c43501bcaa67dc, type: 3}
   trayAtlas: {fileID: 2800000, guid: 9b800f3c6419a235ec6d3a5563277a4d, type: 3}

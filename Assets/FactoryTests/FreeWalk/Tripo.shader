@@ -67,6 +67,8 @@ Shader "Kings/Factory/Mercante Tripo"
                 #if !defined(UNITY_COLORSPACE_GAMMA)
                     paint=LinearToSRGB(paint);
                 #endif
+                // Il rosso del 03 riceve la stessa luce della scena. Più ombra verso gli stivali.
+                paint=lerp(paint,dot(paint,half3(.299,.587,.114)).xxx,.19)*(.77+.12*smoothstep(0,.66,i.height));
                 half3 key=normalize(half3(_Key.x*1.6,.69,-.61));
                 half lit=smoothstep(-.36,.93,dot(n,key));
                 half3 tint=half3(1+_Grade.x,1-.42*_Grade.x,1-1.6*_Grade.x);

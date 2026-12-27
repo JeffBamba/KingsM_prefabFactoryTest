@@ -11,7 +11,7 @@ namespace Kings.Factory.FreeWalk
         {
             public Transform arm,elbow,wrist,finger,thigh,knee,ankle,toe;
         }
-        Transform hips,chest,head,bowl,pouch;
+        Transform hips,chest,head;
         Side left,right;
         Transform[] edits;
         Quaternion[] rotations;
@@ -26,7 +26,7 @@ namespace Kings.Factory.FreeWalk
             Transform Find(string name)
             {
                 foreach(var t in bones)if(t.name==name)return t;
-                throw new InvalidOperationException("A2 · osso assente "+name);
+                throw new InvalidOperationException("Mercante 03 · osso assente "+name);
             }
             Side Limb(string prefix) => new Side {
                 arm=Find(prefix+"UpperArm"),elbow=Find(prefix+"LowerArm"),
@@ -36,21 +36,12 @@ namespace Kings.Factory.FreeWalk
             };
             hips=Find("Hips");chest=Find("UpperChest");head=Find("Head");
             left=Limb("Left_");right=Limb("Right_");
-            bowl=Find("Pipe");pouch=Find("Pouch");
-            var direction=Local(left.toe)-Local(left.ankle)+Local(right.toe)-Local(right.ankle);
-            direction.y=0;
-            float shin=(Local(left.ankle)-Local(left.knee)).magnitude;
-            if(shin<.00001f || direction.sqrMagnitude<1e-10f)
-                throw new InvalidOperationException("A2 · orientamento FBX non valido.");
-            alignment.localRotation=Quaternion.Inverse(Quaternion.LookRotation(direction,Vector3.up));
-            alignment.localScale=Vector3.one*(.2194f/shin);
             edits=new[]{chest,head,right.wrist,left.arm,left.elbow,left.thigh,left.knee,left.ankle,
                         right.arm,right.elbow,right.thigh,right.knee,right.ankle};
             rotations=new Quaternion[edits.Length];
         }
 
-        // Restore the clean sample before the next manual graph evaluation.
-        // Includes constant channels which Unity may not write every frame.
+        // Ripristina polso, torace e arti prima di campionare il passo successivo.
         void Restore()
         {
             if(!posed)return;
@@ -137,12 +128,7 @@ namespace Kings.Factory.FreeWalk
                 var rotate=Quaternion.FromToRotation(palm,point);
                 right.wrist.rotation=Quaternion.Slerp(right.wrist.rotation,rotate*right.wrist.rotation,take);
             }
-            // Pipe and Pouch are part of the skin. During an interrupted take
-            // do not let the mixer drag the bowl from the mouth through the coat.
-            if(!g.Authored || !g.Smoking)
-                bowl.localScale=pouch.localScale=Vector3.one*.001f;
-            if(g.Authored && g.Smoking)
-                Grip=Pixel(head.position+heading.TransformVector(new Vector3(0,.001f,.069f)));
+            // Il 03 non incorpora la pipa. Gli oggetti della Factory seguono la presa.
             if(g.Reach<=0)return;
             bool west=g.Facing==A2Facing.W;
             var side=west ? left : right;
