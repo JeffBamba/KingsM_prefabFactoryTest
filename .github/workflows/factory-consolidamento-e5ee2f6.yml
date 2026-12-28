@@ -1,0 +1,39 @@
+name: Factory - Rimozione una tantum dei cinque rami integrati
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/factory-consolidamento-e5ee2f6.yml']
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    if: github.repository == 'JeffBamba/KingsM_prefabFactoryTest' && github.event.before == 'e5ee2f6d41c7f838089bfe756c2a38bfc077bc3a' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verifica le cinque revisioni e rimuovi solo i riferimenti invariati
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo='JeffBamba/KingsM_prefabFactoryTest'
+          test "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$repo/commits/$GITHUB_SHA" --jq '.parents[0].sha')" = 'e5ee2f6d41c7f838089bfe756c2a38bfc077bc3a'
+          leases=()
+          removals=()
+          verify_branch() {
+            local name="$1" expected="$2"
+            test "$(gh api "repos/$repo/git/ref/heads/$name" --jq .object.sha)" = "$expected"
+            test "$(gh api "repos/$repo/compare/$expected...$GITHUB_SHA" --jq .merge_base_commit.sha)" = "$expected"
+            leases+=("--force-with-lease=refs/heads/$name:$expected")
+            removals+=(":refs/heads/$name")
+          }
+          verify_branch 'codex/authoring-b05-b17' '5a9552fcb72b14d64a06c9469901bf6a9ef77fe5'
+          verify_branch 'codex/b05-facciata' '02dfad4fc2d4c074241db8000356e6731e71c27c'
+          verify_branch 'codex/b06-fuori-dalle-mura' 'd25aa1063b3fb426824e27c677bea4e3b67d163a'
+          verify_branch 'codex/b17-taverna' '0f328a667a8de810f284ebd198e0bfb25f5d39de'
+          verify_branch 'codex/movimento-libero' '894c288b045ddf9f2dfa31bb05ad3802fd2e6299'
+          git init --bare "$RUNNER_TEMP/factory.git"
+          gh auth setup-git --hostname github.com
+          git -C "$RUNNER_TEMP/factory.git" push --atomic "${leases[@]}" "https://github.com/$repo.git" "${removals[@]}"
