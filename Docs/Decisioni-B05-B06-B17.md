@@ -1,0 +1,89 @@
+# B05, B06 e B17 · Decisioni della Prefab Factory
+
+Aggiornato il 28 dicembre 2026. Base tecnica esaminata `11b409e` di `JeffBamba/KingsM_prefabFactoryTest`. [Versione Unity](../ProjectSettings/ProjectVersion.txt) **6000.6.3f1**.
+
+**Lavora sul solo branch `codex/b06-fuori-dalle-mura` per tutte e tre le location.** Controlla repository, branch e modifiche locali prima di intervenire. Se sei su `main`, fermati prima di scrivere. Preserva i file locali anche se Git li segnala come non tracciati. Non forzare il cambio di branch. Il branch `codex/b05-b17-mercante-3d-test` di `JeffBamba/kingsmarchant` riguarda il gioco. Un intervento sui benchmark della Factory non autorizza modifiche alla mappa del gioco, al sito HUD 3.0, ai pacchetti distribuiti o a `main`.
+
+Questa pagina raccoglie le scelte del designer. Per queste tre location prevale sulle istruzioni storiche in conflitto. Segui [AGENTS.md](../AGENTS.md) e la [guida di produzione](HUD3-Prefab.md) per Authoring, esportazione e collaudo. Aggiorna questa pagina quando cambia una scelta. Distingui sempre la decisione, la versione presente nel branch e il risultato osservato in Unity.
+
+## Dove si trova il lavoro
+
+La Factory è già il progetto di prova separato dal gioco. Usa una sola linea di lavoro. Evita di creare un branch per ogni nuova location. Questa fotografia delle teste remote al 28 dicembre precede il commit della presente guida.
+
+| Branch Factory | Revisione esaminata | Contenuto e relazione con il benchmark |
+| --- | --- | --- |
+| **`codex/b06-fuori-dalle-mura`** | `11b409e` | **Riferimento unico attuale** per B05, B06, B17, Authoring, Runtime, Mercante 03 e Sala A |
+| `codex/authoring-b05-b17` | `5a9552f` | Authoring ed export manuale già inclusi nella storia del riferimento |
+| `codex/movimento-libero` | `894c288` | Collegamento B05 ↔ B17 già incluso nella storia del riferimento |
+| `codex/b05-facciata` | `02dfad4` | Prova B05 isolata. Un commit divergente di sola documentazione |
+| `codex/b17-taverna` | `0f328a6` | Prova B17 storica. Un commit divergente di sola documentazione |
+| `main` | `3bbf709` | Struttura Unity iniziale, antenato del riferimento. Aprendo questo checkout mancano i benchmark |
+
+I due commit divergenti modificano solo `AGENTS.md` e `Docs/HUD3-Prefab.md`. Entrambi i file sono identici a quelli di `894c288`, già incluso. **Non serve unire i vecchi branch per recuperare asset o codice.** Il confronto riguarda i contenuti pubblicati su GitHub. Le modifiche locali non pubblicate vanno controllate a parte.
+
+**Semplificazione proposta, da autorizzare.** Portare la linea di lavoro su `main` della sola Factory con un avanzamento diretto (fast-forward) se la storia lo permette ancora. Prima del passaggio ricontrollare le teste remote e aggiornare le indicazioni di branch qui e in `AGENTS.md`. Nessuna cancellazione di branch o modifica alla repo del gioco è implicita.
+
+## Quale prova aprire
+
+| Obiettivo | In Unity | Risultato atteso in Game |
+| --- | --- | --- |
+| B05 → B17 → B05, movimento libero | [Test_Runtime.unity](../Assets/Scenes/Test_Runtime.unity) → Play | Facciata, ingresso con **E**, Sala A con atmosfera D, ritorno all’esterno |
+| Confronto delle modifiche salvate | [Test_Authoring.unity](../Assets/Scenes/Test_Authoring.unity) | Stesso percorso usando i prefab di lavoro. [Test_B05_B17.unity](../Assets/Scenes/Test_B05_B17.unity) è un confronto aggiuntivo che usa B17 Runtime |
+| B06, incontro con l’Esploratore | **Kings → Factory → B06 → Prova Authoring** oppure **Prova Runtime** | Arrivo guidato da sinistra e dialogo sul posto |
+| B17, camminata guidata verso Tessa | **Kings → Factory → B17 C4 → Prova Runtime** | Il nome C4 è rimasto nel menu. Si vede la Sala A con atmosfera D, HUD Miniatura e **Verso Ostessa** attivo |
+
+Per valutare proporzioni e velocità registra **la scena intera a 16:9**, HUD visibile e stesso percorso tra versioni. Per il dettaglio del master controlla anche a 3840 × 2160 e 1:1. L’anteprima Scene può mostrare A2 dipinto. Giudica il player in Game durante Play. [Test_field descritto in B17.md](../B17.md) mostra la taverna storica. Anche [B05.md](../B05.md) riguarda una prova isolata su un vecchio branch.
+
+## Mercante 03 e camminata comune
+
+**Scelta approvata.** Mercante 03 3D sostituisce Mercante 02. La reference del personaggio è la T-pose ufficiale a quattro viste. Mantieni silhouette, costume, rig e proporzioni. Per la camminata usa **D a 1,2×** rispetto a `KM_Alle_Guardie.mp4`. L’obiettivo è un passo rapido, con appoggi leggibili. La prova a 1,5× dava un effetto di marcia militare. La precedente taratura A2 a 112,5 passi/min è superata.
+
+- **Ritmo e avanzamento.** [TripoMotion.cs](../Assets/FactoryTests/FreeWalk/TripoMotion.cs) contiene già la taratura di 186 passi/min a regime, quattro passi per ciclo e passo pari a 0,292 della statura di riferimento. Evita un secondo moltiplicatore 1,2. Mantieni in fase passo e distanza percorsa, anche in diagonale, in frenata e sui gradini. Confronta il tempo di percorrenza a parità di profondità. La velocità apparente in pixel cambia con la prospettiva.
+- **Tre esecuzioni.** B05 e B17 usano [movimento libero](../Assets/FactoryTests/FreeWalk/WalkTrial.cs) e [player 3D](../Assets/FactoryTests/FreeWalk/TripoPlayer.cs). [B06](../Assets/FactoryTests/FreeWalk/B06/B06View.cs) calibra il tragitto guidato sulla stessa cadenza. La [prova C4](../Assets/FactoryTests/FreeWalk/C4/C4Stage.cs) usa `WalkD.bytes` con 176 pose e 690 fotogrammi. Il riferimento visivo è comune. L’FBX non contiene una clip Walk da riprodurre. Verifica gli appoggi in ciascuna prova.
+- **Scala.** B06 Fuori dalle Mura è il riferimento outdoor, circa 146–151 px di altezza in cammino a 1080p. B05 e B06 **100%**. B17 e futuri interni **135%** della base originale. Il 115% è superato. [WalkLighting.cs](../Assets/FactoryTests/FreeWalk/WalkLighting.cs) separa il fattore ambiente dal profilo di profondità. Applica il fattore una volta, mantieni piedi e ombra aderenti al pavimento e torna al 100% in B05 senza accumulo.
+- **Prospettiva 2,5D.** In Sala A il profilo `SalaA03` passa da 290 alla quota piedi Y 1892 a 290 × 0,745 alla quota Y 1456 del banco, in coordinate del master 4K. Tessa si raggiunge a (2012, 1456). Il 74,5% è il rapporto tra banco e primo piano indoor, già incluso nel profilo. Verifica la riduzione continua all’andata e il recupero al ritorno.
+
+### Se appare ancora il vecchio personaggio
+
+In [WalkDirector.cs](../Assets/FactoryTests/FreeWalk/WalkDirector.cs) **F2** alterna 03 e A2 dipinto nel percorso collegato. Se compare **Errore 3D · A2 2D** o **Mercante 03 non disponibile**, il confronto 2D è un ripiego automatico. Ferma Play, esegui **Kings → Factory → Reimporta e verifica Mercante 03**, attendi la conferma del rig e riprova F2 due volte.
+
+Il [rig condiviso](../Assets/FactoryTests/FreeWalk/B06/B06Rig.cs) carica `B06/Mercante03` da `Assets/FactoryTests/Locations/B06/Resources/B06/Mercante03.fbx`. Il costume usa `Abito.jpg` nella cartella della location B06. Mantieni import Generic, gerarchia esposta e quattro influenze per vertice. Le verifiche esterne sul sorgente riportano una mesh, 67 ossa e 65 gruppi pesati. Se ricompare CS0103 su `KMExport`, controlla il [riferimento assembly di B06](../Assets/FactoryTests/FreeWalk/B06/Editor/Kings.Factory.FreeWalk.Editor.asmref) e la presenza di [KMExport.cs](../Assets/FactoryTests/FreeWalk/Editor/KMExport.cs) nella stessa revisione prima di duplicare codice.
+
+## B05 · Facciata della Taverna
+
+Conserva lo stile pittorico approvato. La variante stagionale D è stata scartata perché appiattiva la scena. La lettera D per la camminata e per l’atmosfera della sala identifica due scelte indipendenti. Mantieni cavallo all’acqua, foglio della bacheca, comparse, passanti, luci e vento con ritmi sfalsati. Una modifica alla velocità del player riguarda solo il player.
+
+Nella [prova collegata](../Collaudo_B05_B17.md) verifica **Entra in Taverna**, **Leggi il Gazzettino** e **Retro della Taverna**. Usa WASD, frecce o clic per muoverti. Vicino al bersaglio usa **E** o **Invio**. Lascia automatica la salita dopo l’interazione alla porta. Controlla gradini, stipiti e ombra in entrambi i sensi. Al rientro deve restare un solo Mercante. I pannelli simulano le interazioni, senza salvataggi di gioco.
+
+## B06 · Fuori dalle Mura
+
+Il [benchmark B06](../B06.md) mette al centro il rapporto fra Mercante ed Esploratore. **Niente pergamena** né mani residue del vecchio personaggio. Le informazioni geografiche sulle zone di ricerca spettano al futuro pannello del gioco. Questa prova non deve spendere oro o iniziare ricerche.
+
+- **Ingresso.** Nel percorso di riferimento il Mercante compie 22 passi, frena negli ultimi 0,42 s, arriva a circa 7,31 s e saluta alla tesa del cappello. Con **E** o clic sull’Esploratore parte uno scambio a mani libere di 3,4 s. Ignora i comandi ripetuti durante ingresso e dialogo. **Spazio** sospende, **R** riparte.
+- **Ambiente.** Pastore e gregge a sinistra e figure lontane a destra animano la scena senza interazioni. Mantieni i movimenti locali di chioma e fronde dell’albero in primo piano, stendardo e ali degli uccelli. Camera fissa. Il passaggio di carro, cavallo e carrettiere resta una proposta separata.
+- **Prima apertura.** La decodifica del WebP richiede Node.js 24 e `sharp`. Da PowerShell nella radice controlla `node --version`. Se manca `sharp`, usa `npm.cmd install --prefix Tools/B17`. Se Unity Hub non vede Node, esegui `node Tools/B06/read.cjs`. Lo [script](../Tools/B06/read.cjs) verifica l’originale e genera `Library/B06/0ed5c455.png` come cache locale. Evita di committarla.
+
+### Prossimo esperimento richiesto · AnimGen AI
+
+**In attesa delle sequenze PNG.** Provare in B06 Idle, Walk e Run del Mercante 03. Il designer ha indicato una direzione disponibile. Per la prima prova laterale si può specchiare il lato opposto, controllando borsa e accessori. Prima di estendere il movimento alla profondità valutare con il designer se servono anche fronte e retro. Conservare trasparenza, inquadratura, luce, dimensioni e pivot ai piedi coerenti. Verificare ordine, fps e continuità del ciclo.
+
+Prevedere corsa tenendo premuto **Shift** oppure con **doppio clic** verso la destinazione. Conservare il 3D come riferimento confrontabile e il comportamento dell’incontro. Questi comandi e le sequenze sono un test futuro. Nessuna sostituzione automatica in B05 o B17.
+
+## B17 · Sala A con atmosfera D
+
+**Direzione artistica.** Taverna medievale inglese più raccolta, camera più bassa, tavoli ravvicinati, disordine e avventori. Mantieni a sinistra la scala con il passaggio laterale aperto e illuminato sotto i gradini, Tessa al bancone centrale, focolare e menestrello a destra. Evita la scritta RETROBOTTEGA dipinta sulla scena. Il punto interattivo resta disponibile. Conserva luci calde, raggi freddi alle finestre, fumo e corrente D. Per le revisioni dell’ambiente mantieni invariati il Mercante, gli NPC e le animazioni approvate.
+
+**Master e provenienza.** Parti dall’originale A conservato in `SourceArt/B17/SalaA_Originale.png` (1670 × 942). L’obiettivo di produzione è 4K nativo. Il file Unity attuale `Assets/FactoryTests/FreeWalk/C4/SalaA_D.jpg` è una ricomposizione 3840 × 2160 di sei sezioni ridipinte e sovrapposte, JPEG qualità 99, 4:4:4. La sorgente A era di risoluzione inferiore. Registra questa distinzione nelle consegne. Evita fotogrammi estratti dai video o un semplice ingrandimento. La [scheda C4](../B17_C4.md) conserva i dettagli della lavorazione. La successiva revisione `11b409e` porta la sala anche nel movimento libero.
+
+**3D e paintover.** [B17SalaA.cs](../Assets/FactoryTests/FreeWalk/B17SalaA.cs) usa 309 volumi, 10 luci e [ProiezioneSalaA.mat](../Assets/FactoryTests/Locations/B17/ProiezioneSalaA.mat) con [C4Room.shader](../Assets/FactoryTests/FreeWalk/C4/C4Room.shader). Camera fissa, parallasse disattivato. Il dettaglio fine dipende dal paintover. Spostare un volume lascia la pittura sulla linea di vista originale. Per cambiare composizione aggiorna insieme volumi, pittura, parti coperte, maschere, luci, piano di cammino e punti di interazione. Preserva l’originale. Controlla la corrispondenza con **F3** dentro la sala.
+
+**Personaggi e quinte.** Lo stile e le proporzioni di ostessa, cameriera e clienti seguono Mercante 03. Gli avventori dipinti hanno 30 punti per gesti rapidi e poco teatrali, ritmo 1,38 e ampiezza 0,48. Non sono 30 rig indipendenti. In `QuinteA_D.png` il rosso governa le quinte, il verde maschera il servizio e il blu ripulisce il braccio dipinto con `FondoBrindisiA.png` prima del brindisi animato. Controlla sorpassi, vassoio, boccale, accessori e ombre. Mantieni la **HUD Miniatura di HUD 3.0** in sovraimpressione sulla scena intera, senza cornice interna. **H** nasconde anche la Miniatura nella sala collegata. Non dare per scontata la stessa HUD in tutte le prove.
+
+**Percorso.** Prova tavolo e seduta a sinistra, avvicinamento a Tessa con clic e **E** all’arrivo, menestrello, retrobottega e uscita in primo piano. Verifica a parte il gesto di consegna al banco. La rimozione della pergamena riguarda B06. Nella prova C4 disattiva **Verso Ostessa** e premi **R** per confrontare la traversata laterale. **Spazio** sospende e riprende la prova.
+
+## Prima di dichiarare conclusa una modifica
+
+1. **Salva la sorgente.** Usa **Kings → Factory → Authoring → Apri B05** o **Apri B17**. Per B06 usa **Kings → Factory → B06 → Apri Authoring**. I prefab in `Assets/FactoryTests/Locations/<ID>/` conservano gerarchia, controlli manuali e guida in otto sezioni. Preserva i GUID e le modifiche del designer. In B17 distingui **Sala A · blocco 3D** dai controlli nel **Quadro 4K**. La prova C4 ha un Authoring separato.
+2. **Esporta a richiesta.** Salva il prefab Authoring, riaprilo, esegui **Genera Runtime** e **Verifica**. Ripeti su copie con modifiche a oggetti, luci e percorsi. Confronta due esportazioni e la stessa inquadratura in Play. Evita rigenerazioni e verifiche pesanti automatiche all’avvio, all’import, in OnValidate, al salvataggio o in Play.
+3. **Distingui le prove.** I controlli esterni [B06](../Tools/B06/check.py), [Sala A](../Tools/B17/check_sala_a.py) e [C4](../Tools/C4Check.py) aiutano a verificare dati e riferimenti. I 230.400 raggi senza buchi riportati nel collaudo di Sala A misurano la copertura della camera. Restano da verificare in Editor la corrispondenza visiva, la compilazione degli shader, il rig e la resa in movimento.
+4. **Registra gli esiti.** Ripeti ingresso e uscita B05 ↔ B17, dialogo B06, pausa e reset. Nel percorso libero controlla **F2**, **F3** in sala, **H**, **L** per le luci e **R** per ricominciare. Annota nel § 10 della guida revisione, dispositivo, errori Console, CPU, GPU e memoria nel Profiler, prove rimaste aperte e approvazioni effettive. L’approvazione B17 1.465 riguarda il pacchetto storico. La Sala A richiede il proprio collaudo.
