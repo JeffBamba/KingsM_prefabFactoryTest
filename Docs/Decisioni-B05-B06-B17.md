@@ -1,6 +1,6 @@
 # B05, B06 e B17 · Decisioni della Prefab Factory
 
-Aggiornato il 28 dicembre 2026. Base tecnica esaminata `11b409e` di `JeffBamba/KingsM_prefabFactoryTest`. [Versione Unity](../ProjectSettings/ProjectVersion.txt) **6000.6.3f1**.
+Aggiornato il 29 dicembre 2026. Giro unico su base `2db1afb` di `JeffBamba/KingsM_prefabFactoryTest`. [Versione Unity](../ProjectSettings/ProjectVersion.txt) **6000.6.3f1**.
 
 **Unica linea di lavoro per tutte le location della Factory · `main`.** Controlla repository, branch e modifiche locali prima di intervenire. Preserva i file non tracciati. Evita cambi di branch forzati. La repository del gioco `JeffBamba/kingsmarchant` ha il proprio flusso di integrazione. Un intervento sui benchmark della Factory non autorizza modifiche alla mappa del gioco, al sito HUD 3.0, ai pacchetti distribuiti o al `main` del gioco.
 
@@ -29,27 +29,21 @@ Il consolidamento comprende il lavoro pubblicato su GitHub. Le modifiche locali 
 
 | Obiettivo | In Unity | Risultato atteso in Game |
 | --- | --- | --- |
-| B05 → B17 → B05, movimento libero | [Test_Runtime.unity](../Assets/Scenes/Test_Runtime.unity) → Play | Facciata, ingresso con **E**, Sala A con atmosfera D, ritorno all’esterno |
+| Giro completo | [Test_Runtime.unity](../Assets/Scenes/Test_Runtime.unity) → Play oppure **Kings → Factory → Prova le tre location** | Fuori le Mura, incontro, Fronte Taverna, ingresso e arrivo al banco. E avvia il dialogo con Tessa |
+| B05 → B17 → B05, movimento libero | Test_Runtime → F7 | Facciata, ingresso con **E**, Sala A con atmosfera D, ritorno all’esterno |
 | Confronto delle modifiche salvate | [Test_Authoring.unity](../Assets/Scenes/Test_Authoring.unity) | Stesso percorso usando i prefab di lavoro |
 | B06, incontro con l’Esploratore | **Kings → Factory → B06** → [Prova Authoring](../Assets/Scenes/Test_B06_Authoring.unity) oppure [Prova Runtime](../Assets/Scenes/Test_B06_Runtime.unity) | Arrivo guidato da sinistra e dialogo sul posto |
 | B17, camminata guidata verso Tessa | **Kings → Factory → B17 Taverna → Prova Runtime** | Sala A con atmosfera D, HUD Miniatura e **Verso Ostessa** attivo |
 
-Per valutare proporzioni e velocità registra **la scena intera a 16:9**, HUD visibile e stesso percorso tra versioni. Per il dettaglio del master controlla anche a 3840 × 2160 e 1:1. L’anteprima Scene può mostrare A2 dipinto. Giudica il player in Game durante Play. Le Build Settings elencano le quattro scene. Solo Test_Runtime è abilitata per la build. Le due sorgenti Authoring servono per l’Editor e B06 legge la cache locale del WebP.
+Per valutare proporzioni e velocità registra **la scena intera a 16:9**, HUD visibile e stesso percorso tra versioni. Per il dettaglio del master controlla anche a 3840 × 2160 e 1:1. L’anteprima Scene può mostrare A2 dipinto. Giudica il player in Game durante Play. Le Build Settings elencano le quattro scene. Solo Test_Runtime è abilitata per la build. B06 è già inclusa nel giro. La scena B06 isolata e le due scene di lavoro servono al collaudo.
 
-### Confronti in Editor
+### Un solo Play
 
-Il vecchio FBX 3D A2 e le sue due texture sono in `SourceArt/FreeWalk/A2` per il collaudo Blender. Il confronto F2 e la prova Movimento A2 usano gli atlanti dipinti. I quattro prefab di confronto restano disponibili dai menu anche se non sono tra le dipendenze dirette delle scene.
+F6 ripete Fuori le Mura isolata con interazione E. F7 apre Fronte Taverna e F8 porta all’interno. F9 avvia il percorso registrabile verso l’ostessa. F10 ripete il giro completo. Nel giro, l’incontro con l’Esploratore parte da solo. B06 ha un percorso guidato e il cambio verso B05 avviene in dissolvenza. Dalla facciata usa WASD, frecce o clic per prendere il controllo. Spazio mette in pausa. A Tessa premi E per parlare. Per uscire raggiungi il rombo in basso e premi E.
 
-**Kings → Factory → Confronti** apre una prova temporanea. Premi Play, poi esci e riapri la scena di lavoro senza salvare il confronto. I prefab di prova conservano i riferimenti alle location, ai controlli e alle camere fuori dai pacchetti di gioco.
+Ogni location ha una sola coppia Authoring e Runtime. F2 usa l’atlante dipinto. Il modello A2 storico resta in `SourceArt/FreeWalk/A2`. I confronti precedenti si trovano nella [revisione archiviata](https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/2db1afbcdf8e866a8701f1bd7118d721bd4b3906).
 
-| Voce | Funzione |
-| --- | --- |
-| [B05 isolata](../B05.md) | Confronto con il master, bacheca, retro e F5 alla soglia per aprire e chiudere la taverna storica |
-| [B17 storica](../B17.md) | Pacchetto 1.465, dialoghi, HUD e prova della pergamena |
-| [Movimento A2](../Movimento.md) | Percorso con il primo rig e i due prefab storici |
-| [Facciata originale e Sala A](../Collaudo_B05_B17.md) | Riferimento aggiuntivo per Mercante 03 e confronto dei fotogrammi |
-
-Dalla radice esegui `python3 Tools/check_scenes.py` con PyYAML. In Edit Mode scegli **Kings → Factory → Verifica quattro scene**. Il comando apre le scene in anteprima e controlla i collegamenti. Per il confronto visivo misura prima Test_Authoring e poi Test_Runtime alla stessa risoluzione. La [prova su copie](../Collaudo_Authoring.md) conserva i prefab modificati localmente e rimuove la scena di appoggio dopo la rilettura. Il comando **Verifica movimento libero** funziona nelle due scene collegate e nei due confronti di movimento. Verifica in Play anche il ritorno F5 e l’incontro B06.
+Per i controlli esterni segui [AGENTS.md](../AGENTS.md). In Edit Mode scegli **Kings → Factory → Verifica quattro scene**. Per confrontare i fotogrammi misura prima Test_Authoring e poi Test_Runtime con F7, alla stessa risoluzione. La [prova su copie](../Collaudo_Authoring.md) usa una cartella locale esclusa da Git.
 
 ## Mercante 03 e camminata comune
 
@@ -78,7 +72,7 @@ Il [benchmark B06](../B06.md) mette al centro il rapporto fra Mercante ed Esplor
 
 - **Ingresso.** Nel percorso di riferimento il Mercante compie 22 passi, frena negli ultimi 0,42 s, arriva a circa 7,31 s e saluta alla tesa del cappello. Con **E** o clic sull’Esploratore parte uno scambio a mani libere di 3,4 s. Ignora i comandi ripetuti durante ingresso e dialogo. **Spazio** sospende, **R** riparte.
 - **Ambiente.** Pastore e gregge a sinistra e figure lontane a destra animano la scena senza interazioni. Mantieni i movimenti locali di chioma e fronde dell’albero in primo piano, stendardo e ali degli uccelli. Camera fissa. Il passaggio di carro, cavallo e carrettiere resta una proposta separata.
-- **Prima apertura.** La decodifica del WebP richiede Node.js 24 e `sharp`. Da PowerShell nella radice controlla `node --version`. Se manca `sharp`, usa `npm.cmd install --prefix Tools/B17`. Se Unity Hub non vede Node, esegui `node Tools/B06/read.cjs`. Lo [script](../Tools/B06/read.cjs) verifica l’originale e genera `Library/B06/0ed5c455.png` come cache locale. Evita di committarla.
+- **Fondale 4K.** I due prefab puntano a `Assets/FactoryTests/Locations/B06/Fondo4K.png`. Riesegui la decodifica di `SourceArt/B06/fondo.webp` soltanto se cambia la sorgente. Verifica i pixel RGB e conserva il GUID del PNG.
 
 ### Prossimo esperimento richiesto · AnimGen AI
 
@@ -100,7 +94,7 @@ Prevedere corsa tenendo premuto **Shift** oppure con **doppio clic** verso la de
 
 ## Prima di dichiarare conclusa una modifica
 
-1. **Salva la sorgente.** Usa **Kings → Factory → Authoring → Apri B05** o **Apri B17**. Per B06 usa **Kings → Factory → B06 → Apri Authoring**. I prefab in `Assets/FactoryTests/Locations/<ID>/` conservano gerarchia, controlli manuali e guida in otto sezioni. Preserva i GUID e le modifiche del designer. In B17 distingui **Sala A · blocco 3D** dai controlli nel **Quadro 4K**. La prova guidata ha un Authoring separato.
+1. **Salva la sorgente.** Usa **Kings → Factory → Authoring → Apri B05** o **Apri B17**. Per B06 usa **Kings → Factory → B06 → Apri Authoring**. I prefab in `Assets/FactoryTests/Locations/<ID>/` conservano gerarchia, controlli manuali e guida in otto sezioni. Preserva i GUID e le modifiche del designer. In B17 distingui **Sala A · blocco 3D** dai controlli nel **Quadro 4K**. La prova guidata è un gruppo inattivo nella stessa coppia di prefab B17.
 2. **Esporta a richiesta.** Salva il prefab Authoring, riaprilo, esegui **Genera Runtime** e **Verifica**. Ripeti su copie con modifiche a oggetti, luci e percorsi. Confronta due esportazioni e la stessa inquadratura in Play. Evita rigenerazioni e verifiche pesanti automatiche all’avvio, all’import, in OnValidate, al salvataggio o in Play.
 3. **Distingui le prove.** I controlli esterni [B06](../Tools/B06/check.py), [Sala A](../Tools/B17/check_sala_a.py) e [prova guidata](../Tools/C4Check.py) aiutano a verificare dati e riferimenti. I 230.400 raggi senza buchi riportati nel collaudo di Sala A misurano la copertura della camera. Restano da verificare in Editor la corrispondenza visiva, la compilazione degli shader, il rig e la resa in movimento.
 4. **Registra gli esiti.** Ripeti ingresso e uscita B05 ↔ B17, dialogo B06, pausa e reset. Nel percorso libero controlla **F2**, **F3** in sala, **H**, **L** per le luci e **R** per ricominciare. Annota nel § 10 della guida revisione, dispositivo, errori Console, CPU, GPU e memoria nel Profiler, prove rimaste aperte e approvazioni effettive. L’approvazione B17 1.465 riguarda il pacchetto storico. La Sala A richiede il proprio collaudo.

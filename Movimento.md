@@ -1,5 +1,7 @@
 # A2 · Movimento libero in Factory
 
+**Archivio storico al commit `2db1afb`.** Le voci Confronti e i prefab indicati sotto appartengono alla [versione archiviata](https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/2db1afbcdf8e866a8701f1bd7118d721bd4b3906/Movimento.md). Per il giro attuale apri [Test_Runtime](Assets/Scenes/Test_Runtime.unity) e premi Play. F7 porta alla facciata, F8 alla sala e F9 alla prova guidata.
+
 Prova storica A2 disponibile su `main`. In Unity 6000.6.3f1 scegli **Kings → Factory → Confronti → Movimento A2**, premi Play e dai il focus alla Game view. Il menu **Kings → Factory → Verifica movimento libero** controlla i collegamenti in Modifica e il disegno di A2 in Play.
 
 ## Giro di prova

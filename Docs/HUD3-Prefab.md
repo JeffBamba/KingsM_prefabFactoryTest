@@ -1,5 +1,7 @@
 # HUD 3.0 → prefab Unity → King's Merchant
 
+**Avvio attuale della Factory.** Apri [Test_Runtime](../Assets/Scenes/Test_Runtime.unity) e premi Play per B06 → B05 → B17. Segui [le istruzioni del giro](Decisioni-B05-B06-B17.md#un-solo-play). Le sezioni sul pacchetto storico descrivono il collaudo precedente. Gli export storici richiedono la cronologia Git fino a `2db1afb` e Python 3.
+
 **Factory · Solo `main` per tutte le location.** Segui [AGENTS.md](../AGENTS.md) e le [decisioni su B05, B06 e B17](Decisioni-B05-B06-B17.md). Le indicazioni sui branch di integrazione del gioco riguardano esclusivamente `JeffBamba/kingsmarchant`.
 
 **Prima di lavorare sulla Factory** leggi [§ 5.1 · Authoring per ogni location](#51-authoring-per-ogni-location). I cinque requisiti valgono anche per gli ambienti futuri.
@@ -20,7 +22,7 @@
 
 **Per replicare il processo**, compila subito la scheda del § 10. Sostituisci `<ID>` con il codice della location e `<id>` con lo stesso codice minuscolo. Usa i nomi già presenti nel progetto. Misura nella nuova scena camera, livelli, percorsi, capienza, azioni e UI. I valori e comandi di B17 descrivono soltanto la Taverna.
 
-[Prova rapida](../B17.md) · [Prefab B17](../Assets/B17/Prefabs/B17_Taverna.prefab) · [Confronto storico](../Assets/FactoryTests/B17/Editor/Taverna.prefab) · [Indice delle sorgenti](../SourceArt/B17/README.md) · [B17 sul sito](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17)
+[Prova rapida](../B17.md) · [Prefab B17](https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/2db1afbcdf8e866a8701f1bd7118d721bd4b3906/Assets/B17/Prefabs/B17_Taverna.prefab) · [Confronto storico](https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/2db1afbcdf8e866a8701f1bd7118d721bd4b3906/Assets/FactoryTests/B17/Editor/Taverna.prefab) · [Indice delle sorgenti](../SourceArt/B17/README.md) · [B17 sul sito](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17)
 
 ## 1. Identifica la consegna
 
@@ -31,7 +33,7 @@
 | Factory | `JeffBamba/KingsM_prefabFactoryTest`, branch `main` |
 | Unity | 6000.6.3f1, URP 17.6.0. B17 storica usa Input System 1.20.0 e uGUI 2.6.0 |
 | Consegna visuale | [Assets/B17](../Assets/B17), pacchetto `com.kingsmerchant.location.b17` versione 0.5.0, assembly `Kings.B17` |
-| Prova locale | [Assets/FactoryTests/B17](../Assets/FactoryTests/B17) e B17 storica. Eventi e dati fittizi valgono solo per la prova |
+| Prova locale | [Assets/FactoryTests/B17](https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/2db1afbcdf8e866a8701f1bd7118d721bd4b3906/Assets/FactoryTests/B17) e B17 storica. Eventi e dati fittizi valgono solo per la prova |
 | Prima prova in Factory | [2d39eed8fb474024bde12c37fb289474c888e36a](https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/2d39eed8fb474024bde12c37fb289474c888e36a/Assets/B17) |
 | Prima prova nel gioco | `JeffBamba/kingsmarchant`, `codex/b17-integration-test`, [45dd448ac31a898ed7e4416262ecdd57e92aedde](https://github.com/JeffBamba/kingsmarchant/commit/45dd448ac31a898ed7e4416262ecdd57e92aedde), DEV0462 · 1.462 |
 | Factory della 1.465 | [Sorgenti e convertitore 132bb72d](https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/132bb72d564462cc98a4c8045086022bfacd80f0), pacchetto 0.5.0 |
@@ -63,7 +65,7 @@ Per ogni nuova location crea una scheda con ID, nome, pagina approvata, revision
 2. Per B17 confronta [Blockout](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/1), [Paintover](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/2), [Livelli](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/3), [Animazioni](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/4), [Luci](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/5), [Unity](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/6) e [Play](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17/7). Sulla B17 il gesto di riferimento è la consegna della pergamena visibile in Play. Una precedente descrizione del boccale è superata.
 3. Tramite l’accesso autorizzato al sito leggi la revisione pubblicata e le sole risorse della location. Mantieni intatti commenti, approvazioni e pubblicazione. Conserva gli originali in `SourceArt/<ID>/` mantenendo i percorsi relativi alla cartella degli asset del sito. Confronta dimensioni effettive e identificativi Git dei file con quelli della revisione. Evita credenziali, indirizzi firmati e dati di altre schermate.
 4. Se l’ambiente di Codex vede solo GitHub, la Factory contiene già gli originali B17 e i dati pronti per Unity. Puoi provare il prefab da Git e generare il pacchetto Full HD direttamente dalla Factory. Per cambiare il rig di origine serve anche l’accesso ai moduli della revisione del sito. Una modifica pubblicata sul sito non cambia da sola un prefab in uso.
-5. Mantieni un solo riferimento di composizione. Per B17 è [uhd/b17.avif](../SourceArt/B17/uhd/b17.avif), 3840 × 2160. La copia PNG di confronto è [Master.png](../Assets/FactoryTests/B17/Art/Master.png). Prima di aggiornare gli asset confronta i pixel RGB decodificati. Due PNG con compressioni diverse possono avere hash diversi e pixel identici.
+5. Mantieni un solo riferimento di composizione. Per B17 è [uhd/b17.avif](../SourceArt/B17/uhd/b17.avif), 3840 × 2160. La copia PNG di confronto è [Master.png](https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/2db1afbcdf8e866a8701f1bd7118d721bd4b3906/Assets/FactoryTests/B17/Art/Master.png). Prima di aggiornare gli asset confronta i pixel RGB decodificati. Due PNG con compressioni diverse possono avere hash diversi e pixel identici.
 
 ### Mappa delle sorgenti B17
 
@@ -205,8 +207,8 @@ Esegui il controllo dei sorgenti del § 4 e i controlli dei §§ 7.1–7.2. Dist
 | [B17Batches.cs](../Assets/B17/Runtime/B17Batches.cs) | Gruppi consecutivi, ordine dei triangoli, visibilità e aggiornamenti selettivi |
 | [B17Contours.cs](../Assets/B17/Runtime/B17Contours.cs) | Rettangoli generati per arredi e quinta inferiore, condivisi fra 4K e Full HD |
 | [Sala.shader](../Assets/B17/Shaders/Sala.shader) e [Livelli.shader](../Assets/B17/Shaders/Livelli.shader) | Proiezione URP a camera fissa o dinamica e composizione dei piani trasparenti |
-| [B17Director.cs](../Assets/FactoryTests/B17/B17Director.cs) | Collega soltanto B17 storica a mouse, tasti, tocco e camera |
-| [B17Hud.cs](../Assets/FactoryTests/B17/B17Hud.cs) e [TavernSession.cs](../Assets/FactoryTests/B17/TavernSession.cs) | Canvas e stato fittizio della prova. Da escludere dalla consegna al gioco |
+| [B17Director.cs](https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/2db1afbcdf8e866a8701f1bd7118d721bd4b3906/Assets/FactoryTests/B17/B17Director.cs) | Collega soltanto B17 storica a mouse, tasti, tocco e camera |
+| [B17Hud.cs](https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/2db1afbcdf8e866a8701f1bd7118d721bd4b3906/Assets/FactoryTests/B17/B17Hud.cs) e [TavernSession.cs](https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/2db1afbcdf8e866a8701f1bd7118d721bd4b3906/Assets/FactoryTests/B17/TavernSession.cs) | Canvas e stato fittizio della prova. Da escludere dalla consegna al gioco |
 
 Gli oggetti che vedi comparire sotto i gruppi durante l’anteprima sono temporanei. Per correggere una posa modifica il dato sorgente o il campionamento. Non salvare quei figli come ulteriori oggetti del prefab.
 
@@ -255,7 +257,7 @@ I controlli di modifica restano nella sorgente. In Play i buffer di disegno e la
 
 - **Fuori da Unity** esegui `python3 Tools/Authoring/check.py` dalla radice con PyYAML e .NET 8. Legge gli asset YAML, controlla i collegamenti, esegue il compilatore con una gerarchia simulata per le traslazioni e confronta le sequenze di vertici, UV e colori. I tempi riguardano il processo di prova. Il test esclude rasterizzazione, ordinamento effettivo della GPU, importazione, rig 3D in Play e serializzazione nativa.
 - **Su copie**, fuori da Play e da Prefab Mode, scegli **Kings → Factory → Authoring → 1 - Prova salvataggio e modifiche su copie**. Crea una cartella separata sotto `Assets/FactoryTests/KM_Prova_…`, cambia tavolo, luce e punto intermedio in entrambe le location, salva e rilegge le sorgenti, esporta due volte, salva e riapre la scena di prova. Il comando rimuove la scena temporanea e seleziona `Modifiche.prefab`. Usa **Authoring → Apri confronto su copie**. Elimina solo la cartella della singola prova quando non serve più.
-- **In Play** misura Test_Authoring, Test_Runtime e la copia. Per includere il riferimento storico, misura prima **Kings → Factory → Confronti → Facciata originale e Sala A**. In ciascuna scena attendi Tripo 03 e scegli **Kings → Factory → Authoring → 2 - In Play misura e confronta la scena attiva**. Tieni visibile Game alla stessa risoluzione. Il giro usa passi di simulazione da 1/60 s, attraversa la porta, misura 240 frame per ambiente, controlla seduta, pergamena e ritorno. Scrive PNG e misure in `Library/KM-Authoring` e stampa lo scarto RGB in Console. Controlla anche i bordi a occhio, l’incrocio e le ombre. Ripeti in ultrawide iniziando dal riferimento. Un contatore non disponibile resta da misurare con il Profiler.
+- **In Play** misura Test_Authoring, Test_Runtime e la copia. In Test_Runtime e sulla copia premi F7 prima della misura. In ciascuna scena attendi Tripo 03 e scegli **Kings → Factory → Authoring → 2 - In Play misura e confronta la scena attiva**. Tieni visibile Game alla stessa risoluzione. Il giro usa passi di simulazione da 1/60 s, attraversa la porta, misura 240 frame per ambiente, controlla seduta, pergamena e ritorno. Scrive PNG e misure in `Library/KM-Authoring` e stampa lo scarto RGB in Console. Controlla anche i bordi a occhio, l’incrocio e le ombre. Ripeti in ultrawide iniziando dal riferimento. Un contatore non disponibile resta da misurare con il Profiler.
 - **Consegna** con il resoconto della [prova Authoring](../Collaudo_Authoring.md). Solo dopo il riscontro del designer può essere autorizzato il passaggio successivo. Il Runtime 4K del laboratorio resta distinto dal pacchetto di gioco Full HD del § 7.1.
 
 ## 6. Distingui idle, azioni e regole del gioco
@@ -370,7 +372,7 @@ Le prove simulano 24, 30, 60 e 144 fps. Verificano continuità del percorso, app
 
 ### Controlli in Unity
 
-Apri **Kings → Factory → Confronti → B17 storica**. Esegui **Kings → Factory → Verifica B17** in modalità Modifica e di nuovo dopo il primo fotogramma in Play. Il [controllo dell’Editor](../Assets/FactoryTests/B17/Editor/B17Validation.cs) esamina prefab, dipendenze, shader, collegamento e riferimenti importati. Completa la [prova manuale](../B17.md).
+Per la prova storica consulta la [procedura originale](https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/2db1afbcdf8e866a8701f1bd7118d721bd4b3906/Docs/HUD3-Prefab.md). Su main usa **Kings → Factory → Verifica quattro scene**, poi Play in Test_Runtime e F8 per la Sala A.
 
 | Prova | Risultato da ottenere |
 | --- | --- |
@@ -682,7 +684,7 @@ Copia questa tabella nella documentazione della location e aggiornala a ogni con
 
 ### 10.1 Collaudo delle quattro scene della Factory · B05, B06 e B17
 
-Le quattro scene e i rispettivi GUID sono invariati rispetto a `e9d10f7`. Le prove storiche si aprono da **Kings → Factory → Confronti** in una scena temporanea. La build parte da `Test_Runtime`.
+Alla revisione `e88a511` le quattro scene e i rispettivi GUID erano invariati rispetto a `e9d10f7`. Le prove storiche si aprono da **Kings → Factory → Confronti** in una scena temporanea. La build parte da `Test_Runtime`.
 
 [Controlli automatici superati su e88a511](https://github.com/JeffBamba/KingsM_prefabFactoryTest/actions/runs/52364841106). Verificati collegamenti di scene e prefab, geometria e percorso B06, Sala A, prova C4, risorse Full HD e confronto Authoring/Runtime. Le simulazioni .NET coprono il passaggio B05 ↔ B17, la camminata a 186 passi/min, le pause e il confronto F2 con la pipa separata di Mercante 03.
 
@@ -697,6 +699,16 @@ Rispetto a `01cf535`, le quattro scene e tutti i 14 prefab conservano contenuti 
 [Collaudo automatico su efe9d65](https://github.com/JeffBamba/KingsM_prefabFactoryTest/actions/runs/52401706633) superato su Linux. Verificati GUID e collegamenti, prove guidate e libere, risorse, simulazioni .NET, confronto Authoring/Runtime, integrità dell’archivio e test Blender su A2. Su una copia completa esegui `python3 Tools/check_assets.py` e `python3 Tools/check_scenes.py`. Il primo segnala file da esaminare senza cancellarli. Gli script e gli assembly vanno esaminati anche nel codice.
 
 **Da verificare in Unity 6000.6.3f1** — Compilazione, comando **Verifica quattro scene**, Play in movimento libero e nella prova guidata, dialogo B06, F2, confronti, registrazione, build e prestazioni.
+
+### 10.3 Giro unico · 29 dicembre 2026
+
+**Avvio** — Apri `Assets/Scenes/Test_Runtime.unity` e premi Play, oppure scegli **Kings → Factory → Prova le tre location**. L’incontro guidato con l’Esploratore termina con una dissolvenza. Dalla facciata, la simulazione percorre le scale e arriva al banco di Tessa, dove attende E. F7 e F8 consentono di provare il movimento libero. Per la ripresa dedicata premi F9. F10 ripete il giro.
+
+**Sei prefab** — Ogni location conserva la sua coppia Authoring e Runtime con i GUID originali. B17 contiene anche il gruppo inattivo della prova guidata. I confronti precedenti sono nella cronologia Git alla revisione `2db1afb`. Il PNG di B06 è derivato direttamente dal WebP 3840 × 2160.
+
+[Verifiche esterne sul commit 3182bdf](https://github.com/JeffBamba/KingsM_prefabFactoryTest/actions/runs/52411141711) su Linux. Verificati collegamenti, pixel RGB del fondale B06, geometria Sala A, 690 campioni della prova guidata, export Full HD storici e confronto Authoring/Runtime. Sui dati Runtime la simulazione .NET percorre B05 → Tessa in 16,42–16,47 s a 24, 30, 60, 120 e 165 Hz. Controllati anche dialogo, ritorno, annullamento e ingresso diretto. B06 è verificata separatamente. La stima complessiva di circa 28 s include l’ingresso, la breve attesa, lo scambio e il cambio di location.
+
+**Da verificare in Unity** — Compilazione, importazione 4K e FBX, avvio senza cache su una copia pulita, passaggio B06 → B05, transizioni, movimento, controlli manuali, un solo Mercante visibile, HUD, registrazione, build, CPU, GPU e memoria. Il simulatore non esegue il ciclo Play dell’Editor.
 
 [trial]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/DEV_REPORT_0465.md
 [render]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/Reports/B17/DEV0465/render.csv

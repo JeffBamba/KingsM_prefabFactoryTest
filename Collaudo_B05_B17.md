@@ -6,9 +6,9 @@ Prova del 27 dicembre 2026 in Prefab Factory. Apri `main`. Provenienza storica `
 
 ## B17 · Sala A con atmosfera D nel movimento libero
 
-Apri **Assets/Scenes/Test_Runtime.unity** e premi Play. Alla porta della facciata premi **E**. La scala e il passaggio illuminato si trovano a sinistra, il bancone al centro e il fuoco a destra. Premi **F3** dentro la taverna per alternare volumi e proiezione. **F2** confronta i mercanti. **H** nasconde anche la Miniatura. Fai clic su Tessa e premi E all’arrivo. Per tornare in B05 usa l’uscita in primo piano.
+Apri **Assets/Scenes/Test_Runtime.unity** e premi Play. Premi F7 per la prova libera. Alla porta della facciata premi **E**. La scala e il passaggio illuminato si trovano a sinistra, il bancone al centro e il fuoco a destra. Premi **F3** dentro la taverna per alternare volumi e proiezione. **F2** confronta i mercanti. **H** nasconde anche la Miniatura. Fai clic su Tessa e premi E all’arrivo. Per tornare in B05 usa l’uscita in primo piano.
 
-**Test_Authoring** legge B17_Authoring. **Test_Runtime** e **Kings → Factory → Confronti → Facciata originale e Sala A** usano B17_Runtime. La prova **Kings → Factory → B17 Taverna → Prova Runtime** conserva il percorso autonomo. La taverna storica è disponibile in **Kings → Factory → Confronti → B17 storica**.
+**Test_Authoring** legge B17_Authoring. **Test_Runtime** usa B17_Runtime. La prova **Kings → Factory → B17 Taverna → Prova Runtime** conserva il percorso autonomo. Le prove storiche restano nella revisione `2db1afb`.
 
 Per l’editing apri Kings → Factory → Authoring → Apri B17. Nel gruppo **Sala A · blocco 3D** seleziona gli elementi architettonici e gli arredi. **Quadro 4K** contiene i controlli in pixel per le azioni, le luci e i percorsi. La proiezione usa una camera fissa. Il dettaglio fine, gli avventori e le superfici nascoste dipendono dalla pittura. Spostare un volume lascia la pittura sulla linea di vista originale. Per cambiare la composizione serve aggiornare anche il master. Salva, genera Runtime e verifica prima di lanciare Test_Runtime.
 
@@ -40,6 +40,8 @@ Se compare **Errore 3D · A2 2D**, ferma Play ed esegui **Kings → Factory → 
 ---
 
 ## Archivio · Mercante A2
+
+I comandi elencati di seguito si riferiscono alla revisione storica, precedente alla riduzione a sei prefab.
 
 # Mercante A2 · passo 03 e idle 02 in B05 e B17
 
