@@ -1,11 +1,11 @@
-"""Verify the shipped source mesh and takes with Blender 4.3 in background mode."""
+"""Verify the archived A2 source mesh and takes with Blender 4.3 in background mode."""
 from pathlib import Path
 import math
 import bpy
 import numpy as np
 
 root = Path(__file__).resolve().parents[2] / "Assets"
-fbx = root / "FactoryTests/FreeWalk/Resources/KM_Factory_MercanteA2.fbx"
+fbx = root.parent / "SourceArt/FreeWalk/A2/KM_Factory_MercanteA2.fbx"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=str(fbx))
 scene = bpy.context.scene

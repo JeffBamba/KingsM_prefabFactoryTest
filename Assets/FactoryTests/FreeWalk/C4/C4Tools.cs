@@ -13,7 +13,7 @@ namespace Kings.Factory.FreeWalk.Editor
     public sealed class C4Tools : UnityEditor.Editor
     {
         const int Width=3840,Height=2160;
-        const string Menu="Kings/Factory/B17 C4/";
+        const string Menu="Kings/Factory/B17 Taverna/";
         const string Folder="Assets/FactoryTests/FreeWalk/C4/";
         const string Source=Folder+"C4_Authoring.prefab",Output=Folder+"C4_Runtime.prefab";
         [MenuItem(Menu+"Apri Authoring")]
@@ -41,13 +41,13 @@ namespace Kings.Factory.FreeWalk.Editor
                     if(!a||!a.fondoBrindisi||!a.finestraOvest||!a.finestraEst||
                         !a.partenza||!a.arrivo||!a.bancoOstessa||!a.walkD||!a.sala||!a.miniatura||!a.vassoio||!a.quinte||!a.brindisi||!a.composizione||
                         !a.mercante||!a.abito||!a.GetComponentInChildren<Camera>()||a.clienti.Length!=30||
-                        Array.Exists(a.clienti,x=>!x))throw new IOException("Riferimenti C4 incompleti.");
+                        Array.Exists(a.clienti,x=>!x))throw new IOException("B17 Taverna · riferimenti incompleti.");
                     if(a.quinte.width!=Width||a.quinte.height!=Height||
                        a.fondoBrindisi.width!=224||a.fondoBrindisi.height!=224||
                        a.sala.width!=Width||a.sala.height!=Height||!a.composizione.isSupported)
                         throw new IOException("B17 A + D · verifica sala e quinte a 3840 × 2160, fondo brindisi a 224 × 224 e compilazione dello shader.");
                 }finally{PrefabUtility.UnloadPrefabContents(go);}
-                Debug.Log("C4 Runtime riletto e verificato.");
+                Debug.Log("B17 Taverna · Runtime riletto e verificato.");
             }catch{File.WriteAllText(Output,backup);AssetDatabase.ImportAsset(Output);throw;}
         }
         [MenuItem(Menu+"Prova Authoring")]

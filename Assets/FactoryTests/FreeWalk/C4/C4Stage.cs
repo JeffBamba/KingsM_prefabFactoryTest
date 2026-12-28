@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace Kings.Factory.FreeWalk
 {
-    // B17 C4. Separate blocking test, leaving the playable B05 <> B17 pair intact.
+    // B17 Taverna. Separate blocking test, leaving the playable B05 <> B17 pair intact.
     public sealed class C4Stage : MonoBehaviour
     {
         public Texture2D sala,quinte,miniatura,vassoio,brindisi,abito;
@@ -82,12 +82,12 @@ namespace Kings.Factory.FreeWalk
             Eye=GetComponentInChildren<Camera>();
             if(!fondoBrindisi || !sala || !quinte || !finestraOvest || !finestraEst)
                 throw new InvalidDataException("B17 A + D · mancano fondale, quinte, fondo del brindisi o finestre");
-            if(!Eye||clienti==null||clienti.Length!=30)throw new InvalidDataException("Camera o gruppi mancanti in C4");
+            if(!Eye||clienti==null||clienti.Length!=30)throw new InvalidDataException("B17 Taverna · camera o gruppi mancanti");
             Eye.orthographic=true;Eye.orthographicSize=5.4f;Eye.nearClipPlane=.1f;Eye.farClipPlane=50;
             Eye.allowHDR=false;Eye.allowMSAA=false;Eye.clearFlags=CameraClearFlags.SolidColor;
             Eye.backgroundColor=Color.black;
             ReadMotion();
-            screen=new Mesh{name="C4 · proiezione fissa"};
+            screen=new Mesh{name="B17 Taverna · proiezione fissa"};
             screen.vertices=new[]{new Vector3(-9.6f,5.4f),new Vector3(9.6f,5.4f),new Vector3(9.6f,-5.4f),new Vector3(-9.6f,-5.4f)};
             screen.uv=new[]{Vector2.zero,Vector2.right,Vector2.one,Vector2.up};
             screen.triangles=new[]{0,1,2,2,3,0};

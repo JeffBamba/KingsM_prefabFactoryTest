@@ -8,7 +8,7 @@ Prova del 27 dicembre 2026 in Prefab Factory. Apri `main`. Provenienza storica `
 
 Apri **Assets/Scenes/Test_Runtime.unity** e premi Play. Alla porta della facciata premi **E**. La scala e il passaggio illuminato si trovano a sinistra, il bancone al centro e il fuoco a destra. Premi **F3** dentro la taverna per alternare volumi e proiezione. **F2** confronta i mercanti. **H** nasconde anche la Miniatura. Fai clic su Tessa e premi E all’arrivo. Per tornare in B05 usa l’uscita in primo piano.
 
-**Test_Authoring** legge B17_Authoring. **Test_Runtime** e **Kings → Factory → Confronti → Facciata originale e Sala A** usano B17_Runtime. La prova cinematica C4 conserva il percorso autonomo. La taverna storica è disponibile in **Kings → Factory → Confronti → B17 storica**.
+**Test_Authoring** legge B17_Authoring. **Test_Runtime** e **Kings → Factory → Confronti → Facciata originale e Sala A** usano B17_Runtime. La prova **Kings → Factory → B17 Taverna → Prova Runtime** conserva il percorso autonomo. La taverna storica è disponibile in **Kings → Factory → Confronti → B17 storica**.
 
 Per l’editing apri Kings → Factory → Authoring → Apri B17. Nel gruppo **Sala A · blocco 3D** seleziona gli elementi architettonici e gli arredi. **Quadro 4K** contiene i controlli in pixel per le azioni, le luci e i percorsi. La proiezione usa una camera fissa. Il dettaglio fine, gli avventori e le superfici nascoste dipendono dalla pittura. Spostare un volume lascia la pittura sulla linea di vista originale. Per cambiare la composizione serve aggiornare anche il master. Salva, genera Runtime e verifica prima di lanciare Test_Runtime.
 
@@ -16,14 +16,14 @@ Per l’editing apri Kings → Factory → Authoring → Apri B17. Nel gruppo **
 
 Apri `Assets/Scenes/Test_Authoring.unity` e premi Play. Controlla la dicitura **Mercante 03 · Walk D**. Nascondi gli indicatori con H. Dopo la camminata verso le scale premi E. In sala raggiungi prima il tavolo a sinistra e poi Tessa al bancone. Controlla i piedi in diagonale, il sorpasso della cameriera, la rotazione al bancone e il rientro. F2 mantiene A2 dipinto per il confronto. In Scene la posa di anteprima resta quella dipinta. Ripeti in `Test_Runtime` e in **Kings → Factory → Confronti → Facciata originale e Sala A**.
 
-Se compare **Errore 3D · A2 2D**, ferma Play ed esegui **Kings → Factory → Reimporta e verifica Mercante 03**. Il comando riguarda solo l’FBX condiviso con B06 e B17 C4. Ripristina il rig Generic se necessario e verifica la risorsa caricata da Unity, la mesh e i nomi delle ossa. Dopo il messaggio **rig verificato** riprova Play. Il controllo è manuale.
+Se compare **Errore 3D · A2 2D**, ferma Play ed esegui **Kings → Factory → Reimporta e verifica Mercante 03**. Il comando riguarda solo l’FBX condiviso con B06 e la prova guidata della taverna. Ripristina il rig Generic se necessario e verifica la risorsa caricata da Unity, la mesh e i nomi delle ossa. Dopo il messaggio **rig verificato** riprova Play. Il controllo è manuale.
 
 ## Scheda di collaudo · § 10
 
 | Ambito | Esito |
 |---|---|
 | Importazione 03 · base f98ec0d | Il file conservava il rig ma il profilo era None. Configurato Generic con gerarchia esposta e quattro influenze per vertice. Sorgente invariata. In Blender 4.3.2 su Linux verificati una mesh, 10.840 vertici, 67 ossa, 65 gruppi pesati e nessuna clip. Verificati 20 nomi di ossa e il ritorno alla posa iniziale dopo rotazioni di coscia, gamba, braccio, mano e testa. Il numero di vertici Unity può variare. In Editor verificare avvio, F2 due volte e rientro dalla sala. Importazione e Play ancora da confermare. |
-| Sala A · base 2798e6b | B17 con 309 volumi, 30 punti per i gesti, servizio, quinte e 10 luci. Il proiettore usa SalaA_D.jpg 3840 × 2160 e lo shader condiviso con C4. Arrivo a Tessa (2012,1456), scala al banco 0,745 della scala indoor al primo piano. Retrobottega e menestrello usano punti di approccio nel corridoio. |
+| Sala A · base 2798e6b | B17 con 309 volumi, 30 punti per i gesti, servizio, quinte e 10 luci. Il proiettore usa SalaA_D.jpg 3840 × 2160 e lo shader condiviso con la prova guidata. Arrivo a Tessa (2012,1456), scala al banco 0,745 della scala indoor al primo piano. Retrobottega e menestrello usano punti di approccio nel corridoio. |
 | Verifica esterna | Linux, Blender 4.3.2. 230.400 raggi dal centro ottico sui volumi senza buchi. La misura controlla la copertura della camera. Il dettaglio delle singole forme resta da esaminare con F3. Dalla radice esegui `python3 Tools/B17/check_sala_a.py` con PyYAML per verificare riferimenti e accessi. |
 | In sospeso per Sala A | Importazione e shader in Unity, giro B05 → tavolo → Tessa → B05, cambio di profondità della cameriera, presa al banco, due esportazioni su copie e misura dei tempi in Play. |
 | Riferimento precedente | B05 v48 e B17 v43. Nessun aggiornamento del sito o del gioco. La D deriva dal prototipo 2D KM_Alle_Guardie a 1,2×. Il rig 03 è quello fornito per B06 con abito proprio. Nessuna clip Walk nel suo FBX. |
@@ -117,9 +117,9 @@ Per una revisione registra ambiente, posizione, direzione e istante da **R**. Va
 
 ## Riproducibilità
 
-L’FBX sotto `Assets/FactoryTests/FreeWalk/Resources` corrisponde a `Mercante_A2_Prova_03.fbx`. È importato come Generic, senza materiali automatici. Il test verifica i nomi e le durate delle tre clip, la presenza di Pipe e Pouch e il movimento della caviglia. La cartella Resources è esclusiva della Factory e il suo contenuto resta nelle build della Factory. Non trasferirla nel pacchetto del gioco.
+Il vecchio modello 3D A2 e le due texture sono conservati in `SourceArt/FreeWalk/A2`, fuori dalle risorse importate da Unity. Il test Blender verifica le tre clip storiche, gli appoggi, Pipe e Pouch. La prova in Play usa Mercante 03 e il confronto F2 usa A2 dipinto.
 
-Dalla radice della Factory esegui `dotnet run --project Tools/FreeWalk/FreeWalkChecks.csproj` con .NET 8 per il collaudo logico. Per verificare mesh, pesi, cicli e distanza dalla geometria opaca esegui `blender --background --factory-startup --python-exit-code 1 --python Tools/FreeWalk/check-tripo.py` dalla radice. Il controllo riguarda l’FBX sorgente. In Unity il comando del menu verifica i riferimenti e la presenza delle clip. All’avvio il controller controlla che l’animazione muova la caviglia rispetto al bacino.
+Dalla radice della Factory esegui `dotnet run --project Tools/FreeWalk/FreeWalkChecks.csproj` con .NET 8 per il collaudo logico. Per verificare mesh, pesi, cicli e distanza dalla geometria opaca esegui `blender --background --factory-startup --python-exit-code 1 --python Tools/FreeWalk/check-tripo.py` dalla radice. Il controllo riguarda solo l’FBX A2 archiviato.
 
 Per i nuovi livelli esegui `node Tools/FreeWalk/bake-life.cjs` dalla radice con Node e sharp 0.35.6. I tagli della facciata e le aree di riferimento vengono da B05. In `SourceArt/FreeWalk`, Arco contiene il fondo ricostruito, Bacheca le due viste della lettrice e Servizio la posa di partenza della cameriera di B17. I dati sono già inclusi nella scena. Le tracce sono state campionate in simulazione per 30 secondi a 120 Hz, compresa l'uscita della lettrice. Controllata la posizione delle maniche in vista frontale e posteriore durante il passo e a riposo. Verificate in proiezione software le otto viste e due fasi del passo per vista. Controllare ancora in Play le giunzioni dei ritagli, il passaggio di profilo e il peso percepito dei passi.
 
@@ -131,9 +131,9 @@ L'atlante e i pivot sono già inclusi. Per rigenerarli usa Node con sharp 0.35.6
 
 | File | SHA-256 |
 |---|---|
-| `Assets/FactoryTests/FreeWalk/Resources/KM_Factory_MercanteA2.fbx` | `1fef03569871ed9e94d7360fe6f2f368b123f739aec0f40a606448b02bb9040d` |
-| `Assets/FactoryTests/FreeWalk/MercanteA2.jpg` | `6c3b23764c2320d77df475f63fd23f00d334a30d519347aaa880e3e8dfb77443` |
-| `Assets/FactoryTests/FreeWalk/MercanteA2_N.jpg` | `9b7a08e45a2e1c7f2b00a2fb370b9d3c453eb2d6eebf5bf5cfa92107e32c8245` |
+| `SourceArt/FreeWalk/A2/KM_Factory_MercanteA2.fbx` | `1fef03569871ed9e94d7360fe6f2f368b123f739aec0f40a606448b02bb9040d` |
+| `SourceArt/FreeWalk/A2/MercanteA2.jpg` | `6c3b23764c2320d77df475f63fd23f00d334a30d519347aaa880e3e8dfb77443` |
+| `SourceArt/FreeWalk/A2/MercanteA2_N.jpg` | `9b7a08e45a2e1c7f2b00a2fb370b9d3c453eb2d6eebf5bf5cfa92107e32c8245` |
 | `SourceArt/FreeWalk/MercanteB17.png` | `318ab47e84537e1fe9692dd4c095279ba568aac8b129e54447dae13e8798323c` |
 | `SourceArt/FreeWalk/Sguardi.png` | `fc1237ce40b3d3cc0ee456b854e00435ddf510be69f8c1351c7486bb79e91935` |
 | `Assets/FactoryTests/FreeWalk/A2_Taverna.png` | `5103e68211fc8793cb301c034540fc01cebfb17cfbc6ef3879515f06ef05be1b` |
