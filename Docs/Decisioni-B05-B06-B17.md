@@ -2,26 +2,28 @@
 
 Aggiornato il 28 dicembre 2026. Base tecnica esaminata `11b409e` di `JeffBamba/KingsM_prefabFactoryTest`. [Versione Unity](../ProjectSettings/ProjectVersion.txt) **6000.6.3f1**.
 
-**Lavora sul solo branch `codex/b06-fuori-dalle-mura` per tutte e tre le location.** Controlla repository, branch e modifiche locali prima di intervenire. Se sei su `main`, fermati prima di scrivere. Preserva i file locali anche se Git li segnala come non tracciati. Non forzare il cambio di branch. Il branch `codex/b05-b17-mercante-3d-test` di `JeffBamba/kingsmarchant` riguarda il gioco. Un intervento sui benchmark della Factory non autorizza modifiche alla mappa del gioco, al sito HUD 3.0, ai pacchetti distribuiti o a `main`.
+**Unica linea di lavoro per tutte le location della Factory · `main`.** Controlla repository, branch e modifiche locali prima di intervenire. Preserva i file non tracciati. Evita cambi di branch forzati. La repository del gioco `JeffBamba/kingsmarchant` ha il proprio flusso di integrazione. Un intervento sui benchmark della Factory non autorizza modifiche alla mappa del gioco, al sito HUD 3.0, ai pacchetti distribuiti o al `main` del gioco.
 
 Questa pagina raccoglie le scelte del designer. Per queste tre location prevale sulle istruzioni storiche in conflitto. Segui [AGENTS.md](../AGENTS.md) e la [guida di produzione](HUD3-Prefab.md) per Authoring, esportazione e collaudo. Aggiorna questa pagina quando cambia una scelta. Distingui sempre la decisione, la versione presente nel branch e il risultato osservato in Unity.
 
 ## Dove si trova il lavoro
 
-La Factory è già il progetto di prova separato dal gioco. Usa una sola linea di lavoro. Evita di creare un branch per ogni nuova location. Questa fotografia delle teste remote al 28 dicembre precede il commit della presente guida.
+Apri `JeffBamba/KingsM_prefabFactoryTest` su **`main`**. B05, B06, B17, Authoring, Runtime, Mercante 03 e Sala A sono insieme. Per recuperare una versione precedente consulta i commit. I nomi dei rami nelle vecchie schede indicano esclusivamente la provenienza delle prove.
 
-| Branch Factory | Revisione esaminata | Contenuto e relazione con il benchmark |
-| --- | --- | --- |
-| **`codex/b06-fuori-dalle-mura`** | `11b409e` | **Riferimento unico attuale** per B05, B06, B17, Authoring, Runtime, Mercante 03 e Sala A |
-| `codex/authoring-b05-b17` | `5a9552f` | Authoring ed export manuale già inclusi nella storia del riferimento |
-| `codex/movimento-libero` | `894c288` | Collegamento B05 ↔ B17 già incluso nella storia del riferimento |
-| `codex/b05-facciata` | `02dfad4` | Prova B05 isolata. Un commit divergente di sola documentazione |
-| `codex/b17-taverna` | `0f328a6` | Prova B17 storica. Un commit divergente di sola documentazione |
-| `main` | `3bbf709` | Struttura Unity iniziale, antenato del riferimento. Aprendo questo checkout mancano i benchmark |
+### Registro del consolidamento del 28 dicembre 2026
 
-I due commit divergenti modificano solo `AGENTS.md` e `Docs/HUD3-Prefab.md`. Entrambi i file sono identici a quelli di `894c288`, già incluso. **Non serve unire i vecchi branch per recuperare asset o codice.** Il confronto riguarda i contenuti pubblicati su GitHub. Le modifiche locali non pubblicate vanno controllate a parte.
+Il [commit di unione 9cb988c](https://github.com/JeffBamba/KingsM_prefabFactoryTest/commit/9cb988cdccbd679110a1f909e2de25e72bf94a36) conserva l’intero contenuto di `d25aa10` e la cronologia dei due commit divergenti di sola documentazione. Il confronto con `d25aa10` ha dato zero file modificati. Le istruzioni per la nuova linea di lavoro sono aggiornate separatamente.
 
-**Semplificazione proposta, da autorizzare.** Portare la linea di lavoro su `main` della sola Factory con un avanzamento diretto (fast-forward) se la storia lo permette ancora. Prima del passaggio ricontrollare le teste remote e aggiornare le indicazioni di branch qui e in `AGENTS.md`. Nessuna cancellazione di branch o modifica alla repo del gioco è implicita.
+| Provenienza storica | Ultima revisione prima del consolidamento |
+| --- | --- |
+| `codex/authoring-b05-b17` | [5a9552f](https://github.com/JeffBamba/KingsM_prefabFactoryTest/commit/5a9552fcb72b14d64a06c9469901bf6a9ef77fe5) |
+| `codex/b05-facciata` | [02dfad4](https://github.com/JeffBamba/KingsM_prefabFactoryTest/commit/02dfad4fc2d4c074241db8000356e6731e71c27c) |
+| `codex/b06-fuori-dalle-mura` | [d25aa10](https://github.com/JeffBamba/KingsM_prefabFactoryTest/commit/d25aa1063b3fb426824e27c677bea4e3b67d163a) |
+| `codex/b17-taverna` | [0f328a6](https://github.com/JeffBamba/KingsM_prefabFactoryTest/commit/0f328a667a8de810f284ebd198e0bfb25f5d39de) |
+| `codex/movimento-libero` | [894c288](https://github.com/JeffBamba/KingsM_prefabFactoryTest/commit/894c288b045ddf9f2dfa31bb05ad3802fd2e6299) |
+| `main` | [3bbf709](https://github.com/JeffBamba/KingsM_prefabFactoryTest/commit/3bbf70909fcc931150fa8e342ba063d915153ad6) |
+
+Il consolidamento comprende il lavoro pubblicato su GitHub. Le modifiche locali non pubblicate restano sui singoli computer.
 
 ## Quale prova aprire
 
@@ -32,7 +34,7 @@ I due commit divergenti modificano solo `AGENTS.md` e `Docs/HUD3-Prefab.md`. Ent
 | B06, incontro con l’Esploratore | **Kings → Factory → B06 → Prova Authoring** oppure **Prova Runtime** | Arrivo guidato da sinistra e dialogo sul posto |
 | B17, camminata guidata verso Tessa | **Kings → Factory → B17 C4 → Prova Runtime** | Il nome C4 è rimasto nel menu. Si vede la Sala A con atmosfera D, HUD Miniatura e **Verso Ostessa** attivo |
 
-Per valutare proporzioni e velocità registra **la scena intera a 16:9**, HUD visibile e stesso percorso tra versioni. Per il dettaglio del master controlla anche a 3840 × 2160 e 1:1. L’anteprima Scene può mostrare A2 dipinto. Giudica il player in Game durante Play. [Test_field descritto in B17.md](../B17.md) mostra la taverna storica. Anche [B05.md](../B05.md) riguarda una prova isolata su un vecchio branch.
+Per valutare proporzioni e velocità registra **la scena intera a 16:9**, HUD visibile e stesso percorso tra versioni. Per il dettaglio del master controlla anche a 3840 × 2160 e 1:1. L’anteprima Scene può mostrare A2 dipinto. Giudica il player in Game durante Play. [Test_field descritto in B17.md](../B17.md) mostra la taverna storica. Anche [B05.md](../B05.md) riguarda una prova isolata precedente.
 
 ## Mercante 03 e camminata comune
 

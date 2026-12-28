@@ -1,5 +1,7 @@
 # HUD 3.0 → prefab Unity → King's Merchant
 
+**Factory · Solo `main` per tutte le location.** Segui [AGENTS.md](../AGENTS.md) e le [decisioni su B05, B06 e B17](Decisioni-B05-B06-B17.md). Le indicazioni sui branch di integrazione del gioco riguardano esclusivamente `JeffBamba/kingsmarchant`.
+
 **Prima di lavorare sulla Factory** leggi [§ 5.1 · Authoring per ogni location](#51-authoring-per-ogni-location). I cinque requisiti valgono anche per gli ambienti futuri.
 
 **Mercante 03 · 27 dicembre 2026.** Per il Mercante 03 nella Factory usa il **100% outdoor** e il **135% indoor**. La prospettiva 2,5D varia la statura lungo il percorso. Segui il [§ 6.1 · Scala del Mercante 03 per ambiente](#scala-del-mercante-03-per-ambiente) e registra le misure nel § 10. Il passaggio al gioco resta separato.
@@ -11,7 +13,7 @@
 | Fase | Cosa deve produrre Codex | Quando fermarsi |
 | --- | --- | --- |
 | HUD 3.0 · §§ 1–2 | Scheda dell’ID, Master approvato e sorgenti verificabili | Se mancano elementi, registra cosa manca e quali parti possono essere prodotte fedelmente |
-| Factory · §§ 3–7 | Prefab autonomo, scena giocabile e verifiche su un branch dedicato | Consegna la prova al designer prima di intervenire sul gioco |
+| Factory · §§ 3–7 | Prefab autonomo, scena giocabile e verifiche su `main` della Factory | Consegna la prova al designer prima di intervenire sul gioco |
 | Ottimizzazione · §§ 7.1–7.2 | Pacchetto di gioco Full HD, prove di equivalenza, profilo delle risorse | Se gli appoggi, le quinte, i riferimenti o le animazioni cambiano, correggi l’esportazione |
 | Consegna · § 8 | Commit effettivamente provato, versione pacchetto ed esito della prova | Per l’integrazione usa la revisione approvata |
 | Repo del gioco · § 9 | Pacchetto incluso, vista collegata ai dati di gioco, checkpoint e rapporto di verifica | Lascia il branch di test disponibile per la prova in Unity. Il merge richiede una decisione separata |
@@ -26,7 +28,7 @@
 | --- | --- |
 | Sito e revisione usata | King's Merchant — Slice MVP 5.0, versione 43, commit `2b2314402a27018688ef0245467326ba482095e3` |
 | Location | **B17, Sala della Taverna**. La facciata B05 e il retro B18 hanno flussi distinti |
-| Factory | `JeffBamba/KingsM_prefabFactoryTest`, branch `codex/b17-taverna` |
+| Factory | `JeffBamba/KingsM_prefabFactoryTest`, branch `main` |
 | Unity | 6000.6.3f1, URP 17.6.0. Test_field usa Input System 1.20.0 e uGUI 2.6.0 |
 | Consegna visuale | [Assets/B17](../Assets/B17), pacchetto `com.kingsmerchant.location.b17` versione 0.5.0, assembly `Kings.B17` |
 | Prova locale | [Assets/FactoryTests/B17](../Assets/FactoryTests/B17) e Test_field. Eventi e dati fittizi valgono solo per la prova |
@@ -41,7 +43,7 @@ Per ogni nuova location crea una scheda con ID, nome, pagina approvata, revision
 
 ### Prima di produrre una nuova location
 
-1. Leggi le istruzioni delle repository coinvolte. Registra base, branch e commit. Crea un branch dedicato nella Factory dalla base concordata. Se la guida aggiornata si trova su un altro branch, leggila dalla revisione indicata nella consegna. Evita di trascinare modifiche estranee nella nuova location.
+1. Leggi le istruzioni delle repository coinvolte. Registra base, branch e commit. Lavora direttamente su `main` della Factory. Per i riferimenti storici consulta il commit indicato nella consegna. Evita di trascinare modifiche estranee nella nuova location.
 2. Leggi nel gioco il percorso che apre la location, gli stati reali, i dati salvati, i comandi già disponibili e i pannelli che dovranno restare. Annota anche gli stati senza personaggi o con più interazioni degli spazi disegnati. In questa fase la lettura del gioco serve a definire i casi di prova.
 3. Disegna una tabella con una riga per azione. Specifica ID stabile, condizione del dominio, esito positivo o rifiuto, oggetto visivo, percorso, segnale di fine, comportamento in caso di interruzione e posa dopo il caricamento. Se la relazione con il gameplay è incerta, esponi il comando visuale e provane l’effetto soltanto nella demo.
 4. Definisci un test minimo riproducibile con ingresso, idle, azione, ritorno, uscita e rientro. Aggiungi i casi propri del luogo. Per un ambiente senza camminata sostituisci il percorso con il cambio di stato previsto dal design.
@@ -168,11 +170,11 @@ Per un ritocco a una location già provata, identifica **la revisione approvata 
 
 Confronta l’elenco e gli hash delle sorgenti della location con l’ultima consegna. A parità di contenuto ignora i salvataggi di soli commenti. Se cambia il codice di un modulo, esamina la differenza prima di aggiornare gli hash attesi dal convertitore. Per un ritocco a ingombri invariati, rigenera in una cartella temporanea e verifica che la differenza compaia nel livello atteso e nella ricomposizione. Se è cambiato soltanto il riferimento, individua il livello mancante prima di consegnare. Se cambiano sagoma, camera, profondità, percorsi o rig, ricontrolla maschere, parti nascoste, articolazioni, quinte e pose coinvolte. Conserva i ritocchi specifici della Factory, inclusi il percorso di A2 e il taglio del tavolo.
 
-Esegui il controllo dei sorgenti del § 4 e i controlli dei §§ 7.1–7.2. Distingui la verifica della revisione di partenza dal confronto con le variazioni intenzionali. Registra la revisione del sito, il commit Factory e l’albero del pacchetto del gioco. Il pilota della B17 passa automaticamente dalla scheda approvata ai due branch di prova. Per le altre location rimane il flusso di consegna esplicito.
+Esegui il controllo dei sorgenti del § 4 e i controlli dei §§ 7.1–7.2. Distingui la verifica della revisione di partenza dal confronto con le variazioni intenzionali. Registra la revisione del sito, il commit Factory e l’albero del pacchetto del gioco. Usa il flusso di consegna esplicito. La procedura storica sotto descrive il pilota precedente al consolidamento.
 
 #### Sincronizzazione delle modifiche grafiche B17
 
-Il designer ha già provato la 1.465. L'autorizzazione per questo pilota copre le successive variazioni di texture della B17 a struttura invariata. Il designer proverà il risultato nel gioco prima di un eventuale merge. Per modifiche strutturali torna alla prova in Factory.
+**Archivio del pilota 1.465.** La procedura in sette passi descrive la configurazione precedente. L’autorizzazione di allora copriva le sole variazioni di texture sui rami di prova. Non ricreare il branch della Factory e non reindirizzare automaticamente il pilota su `main`.
 
 1. Nel progetto **Slice MVP 5.0** aggiorna il particolare del Master 4K e i livelli di produzione che lo rappresentano. Lavora sullo stesso allineamento e controlla la prova in pagina. Usa la tabella qui sopra e le istruzioni della B17 nel progetto del sito. Non pubblicare un riferimento isolato come se bastasse a cambiare la parete del gioco.
 2. La build del sito calcola un identificatore SHA-256 sui 128 file originali e i cinque moduli, in ordine di percorso. Confrontalo con quello visualizzato in **Sincronizzazione Unity**. Bozze, note e commenti non creano una consegna. Per un nuovo contenuto serve **Approva** e poi **Salva modifiche**, anche se la precedente tavola era approvata. Vale anche l'approvazione salvata da TODO. Il server lega la decisione a quella revisione. La riapertura interrompe una consegna ancora in coda.
@@ -314,7 +316,7 @@ Nella [prova B17 C4](../B17_C4.md) il Mercante parte al 135% e raggiunge il banc
 
 **Confronto storico A2.** I dati della revisione A2 che seguono servono a riprodurre la prova precedente. Per il Mercante 03 usa la tabella sopra e il [collaudo B05 ↔ B17](../Collaudo_B05_B17.md).
 
-**Scena di riferimento A2.** Apri `Assets/Scenes/Test_B05_B17.unity` sul ramo `codex/movimento-libero`. Segui il [collaudo B05 ↔ B17][a2-test]. Per riprodurre esattamente il movimento del Mercante usa i [sorgenti FreeWalk della revisione 1daa8c7][a2-code]. In Play verifica la dicitura **Tripo 03**. Con **F2** confronta il rig dipinto nella stessa posizione. **Errore 3D** indica un problema di importazione o di configurazione. Risolvilo prima di valutare il passo.
+**Scena di riferimento A2.** La prova storica usava `Assets/Scenes/Test_B05_B17.unity` alla revisione `894c288`. Segui il [collaudo B05 ↔ B17][a2-test]. Per riprodurre esattamente il movimento del Mercante usa i [sorgenti FreeWalk della revisione 1daa8c7][a2-code]. In Play verifica la dicitura **Tripo 03**. Con **F2** confronta il rig dipinto nella stessa posizione. **Errore 3D** indica un problema di importazione o di configurazione. Risolvilo prima di valutare il passo.
 
 #### Cosa riusare per A2
 
@@ -350,7 +352,7 @@ In questa prova il ciclo percorre 1,476 unità del rig. Con inclinazione di 15°
 - **In Play.** Ripeti ingresso, otto direzioni, arresto, idle interrotto, interazione, uscita e rientro. Osserva per almeno 30 s ogni ambiente con luci attive e confronta la stessa posizione con **L**. Usa **R** per ripetere e **Spazio** per esaminare appoggio e presa. Controlla il quadro intero e il dettaglio a 1:1, in 16:9 e ultrawide. Annota posizione, direzione e tempo dal reset per ogni difetto.
 - **Prima della consegna.** Registra separatamente controlli automatici, riscontro del designer, misure CPU/GPU, memoria e build nel [§ 10](#10-scheda-da-allegare-a-ogni-location). Riusa rig, materiali e grafo tra gli ingressi. Verifica che dopo più passaggi resti una sola istanza del player e che le risorse vengano rilasciate all’uscita dal test. Mantieni `Assets/FactoryTests/FreeWalk/Resources`, comandi e confronto F2 nella Factory. L’integrazione nel gioco richiede una decisione separata.
 
-[a2-test]: https://github.com/JeffBamba/KingsM_prefabFactoryTest/blob/codex/movimento-libero/Collaudo_B05_B17.md
+[a2-test]: ../Collaudo_B05_B17.md
 [a2-code]: https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/1daa8c760293789dccd1eca86247d8e1c168548a/Assets/FactoryTests/FreeWalk
 
 ## 7. Collauda in Factory
@@ -523,8 +525,8 @@ A 1920 × 1080 e camera centrale il conteggio somma le posizioni evitate nei due
 
 ## 8. Consegna della Factory e prova del designer
 
-1. Prima di pubblicare il branch verifica il diff rispetto alla base, gli asset aggiunti, i GUID e l’assenza di dati temporanei, credenziali, cache o modifiche ad altre location. Controlla che il prefab funzioni senza risorse collocate nella cartella di test. Salva e verifica il commit remoto.
-2. Consegna il link al branch e alla scena, la versione Unity, i comandi e il risultato visivo atteso. In GitHub Desktop il designer seleziona la Factory, esegue **Fetch origin**, seleziona il branch e fa **Pull origin** se necessario. In Unity apre la radice della Factory e la scena indicata, quindi preme **Play**. La B17 usa [Test_field](../Assets/Scenes/Test_field.unity) e la [prova rapida](../B17.md).
+1. Prima di pubblicare su `main` della Factory verifica il diff rispetto alla base, gli asset aggiunti, i GUID e l’assenza di dati temporanei, credenziali, cache o modifiche ad altre location. Controlla che il prefab funzioni senza risorse collocate nella cartella di test. Salva e verifica il commit remoto.
+2. Consegna il link al branch e alla scena, la versione Unity, i comandi e il risultato visivo atteso. In GitHub Desktop il designer seleziona la Factory, esegue **Fetch origin**, seleziona `main` e fa **Pull origin** se necessario. In Unity apre la radice della Factory e la scena indicata, quindi preme **Play**. Per B05 ↔ B17 usa [Test_Runtime](../Assets/Scenes/Test_Runtime.unity). [Test_field](../Assets/Scenes/Test_field.unity) e la [prova rapida](../B17.md) riguardano la B17 storica.
 3. Registra eventuali difetti con posa, comando e risoluzione. Correggi l’arte e il comportamento del prefab nella Factory. Ripeti i controlli sulle parti cambiate e annota il commit effettivamente provato. Un aggiornamento della documentazione può cambiare il commit senza cambiare l’albero del pacchetto.
 4. **Fermati alla prova in Factory** se il designer deve ancora provarla o ha chiesto di parlarne. Per l’integrazione autorizzata usa il commit provato. Il passaggio avviene fra repository senza ZIP, esportazioni manuali di Unity o copie locali da consegnare a Cursor.
 

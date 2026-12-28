@@ -1,6 +1,6 @@
 # Mercante 03 · Walk D in B05 e B17
 
-Prova del 27 dicembre 2026 in Prefab Factory, branch `codex/b06-fuori-dalle-mura`, base `cb1528dafcdbd1ff7ec2615e294dfe1acaf27fb5`. La prova attuale sostituisce il Mercante 02 nella vista 3D. Le note su A2 in fondo documentano la revisione precedente.
+Prova del 27 dicembre 2026 in Prefab Factory. Apri `main`. Provenienza storica `codex/b06-fuori-dalle-mura`, base `cb1528dafcdbd1ff7ec2615e294dfe1acaf27fb5`. La prova attuale sostituisce il Mercante 02 nella vista 3D. Le note su A2 in fondo documentano la revisione precedente.
 
 **Scala di riferimento.** B05 outdoor al 100% e B17 indoor al 135%. La prospettiva dipende dalla posizione sul pavimento. Segui la [guida della Factory, § 6.1](Docs/HUD3-Prefab.md#scala-del-mercante-03-per-ambiente) e verifica il ritorno al 100% uscendo dalla taverna.
 
