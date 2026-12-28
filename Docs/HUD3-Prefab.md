@@ -680,6 +680,14 @@ Copia questa tabella nella documentazione della location e aggiornala a ogni con
 | Prestazioni | Dispositivo, risoluzione, tempi CPU e GPU, memoria, confronto con vista precedente, interventi da valutare |
 | Decisioni | Esito del designer in gioco, rifiniture specifiche, metodo di ripristino e decisione separata sul merge |
 
+### 10.1 Collaudo delle quattro scene della Factory · B05, B06 e B17
+
+Le quattro scene e i rispettivi GUID sono invariati rispetto a `e9d10f7`. Le prove storiche si aprono da **Kings → Factory → Confronti** in una scena temporanea. La build parte da `Test_Runtime`.
+
+[Controlli automatici superati su e88a511](https://github.com/JeffBamba/KingsM_prefabFactoryTest/actions/runs/52364841106). Verificati collegamenti di scene e prefab, geometria e percorso B06, Sala A, prova C4, risorse Full HD e confronto Authoring/Runtime. Le simulazioni .NET coprono il passaggio B05 ↔ B17, la camminata a 186 passi/min, le pause e il confronto F2 con la pipa separata di Mercante 03.
+
+**Prova in Unity** — Dopo l’importazione eseguire **Kings → Factory → Verifica quattro scene** e provare in Play il percorso di andata e ritorno, l’incontro B06, il passaggio F5 nel confronto B05 e la resa visiva. Compilazione in Editor, build e prestazioni su hardware reale restano da verificare.
+
 [trial]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/DEV_REPORT_0465.md
 [render]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/Reports/B17/DEV0465/render.csv
 [timer]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/KingsMarchant/Assets/Presentation/TavernRenderTrial.cs
