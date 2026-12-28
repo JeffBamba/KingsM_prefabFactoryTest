@@ -48,7 +48,7 @@ def check(path,prefabs):
     else:
         controller, = controllers
         assert controller['eye']['fileID'] in items('Camera')
-        fields = ['street','room'] if len(prefabs)==2 else ['location']
+        fields = ['street','room'] if len(prefabs)>=2 else ['location']
         for field,prefab in zip(fields,prefabs):
             component = scripts[controller[field]['fileID']]
             link = component['m_CorrespondingSourceObject']
@@ -61,27 +61,22 @@ def check(path,prefabs):
         for key,value in controller.items():
             if isinstance(value,dict) and 'guid' in value:
                 assert value['guid'] in guids,(path,key)
-    if path.suffix=='.prefab':
-        assert not items('SceneRoots')
-        transforms = items('Transform')
-        parent, = [k for k,t in transforms.items() if t.get('m_Father',{}).get('fileID')==0]
-        children = {c['fileID'] for c in transforms[parent]['m_Children']}
-        assert children == set(transforms)-{parent}
-        for k,inst in instances.items():
-            assert inst['m_Modification']['m_TransformParent']['fileID'] == parent
-            child, = [t for t in transforms.values() if t['m_PrefabInstance']['fileID']==k]
-            ref = child['m_CorrespondingSourceObject']
-            assert ref['guid']==inst['m_SourcePrefab']['guid']
-            assert f"--- !u!4 &{ref['fileID']}\n" in guids[ref['guid']].read_text()
+    if path.name=='Test_Runtime.unity':
+        tour, = [o for o in scripts.values() if 'gates' in o]
+        assert tour['automatic'] and tour['m_Enabled'] and not controller['m_Enabled']
+        assert scripts[tour['walk']['fileID']]==controller
+        gates=scripts[tour['gates']['fileID']]
+        field=instances[gates['m_PrefabInstance']['fileID']]
+        target=field['m_SourcePrefab']['guid']
+        assert guids[target]==prefabs[2] and gates['m_CorrespondingSourceObject']['guid']==target
+        assert gates['m_CorrespondingSourceObject']['fileID']==6060003
+        assert any(o['propertyPath']=='m_IsActive' and o['value']==0 for o in field['m_Modification']['m_Modifications'])
+        assert guids[tour['m_Script']['guid']]==tests/'FreeWalk/FactoryTour.cs'
+        assert guids[gates['m_Script']['guid']]==tests/'FreeWalk/B06/B06View.cs'
     print(path.name, 'OK', ', '.join(p.name for p in prefabs))
 
 for scene in expected:
     mode=scene.stem.split('_')[-1]
     ids=['B06'] if '_B06_' in scene.name else ['B05','B17']
+    if scene.name=="Test_Runtime.unity": ids.append("B06")
     check(scene, [locations/i/f'{i}_{mode}.prefab' for i in ids])
-street=assets/'B05/Prefabs/B05_Facciata.prefab'
-hall=assets/'B17/Prefabs/B17_Taverna.prefab'
-check(tests/'B05/Editor/Facciata.prefab',[street])
-check(tests/'B17/Editor/Taverna.prefab',[hall])
-check(tests/'FreeWalk/Editor/MovimentoA2.prefab',[street,hall])
-check(tests/'FreeWalk/Editor/Confronto03.prefab',[street,locations/'B17/B17_Runtime.prefab'])

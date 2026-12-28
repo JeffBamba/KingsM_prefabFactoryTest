@@ -17,7 +17,7 @@ namespace Kings.Factory.FreeWalk
         public Shader composizione,mercante;
         public TextAsset walkD;
         public Transform fondale,primoPiano,partenza,arrivo,servizio,tavolo,fuoco,boccale,hud;
-        public Transform bancoOstessa;
+        public Transform bancoOstessa, cameraPoint;
         public bool versoOstessa=true;
         [Min(1)] public float raggioSvolta=200f;
         public Transform[] clienti;
@@ -79,7 +79,7 @@ namespace Kings.Factory.FreeWalk
 
         void Awake()
         {
-            Eye=GetComponentInChildren<Camera>();
+            Eye=cameraPoint.gameObject.AddComponent<Camera>();
             if(!fondoBrindisi || !sala || !quinte || !finestraOvest || !finestraEst)
                 throw new InvalidDataException("B17 A + D · mancano fondale, quinte, fondo del brindisi o finestre");
             if(!Eye||clienti==null||clienti.Length!=30)throw new InvalidDataException("B17 Taverna · camera o gruppi mancanti");

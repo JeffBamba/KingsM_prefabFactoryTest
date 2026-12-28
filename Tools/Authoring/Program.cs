@@ -115,7 +115,44 @@ static class Program
 
     static void Main(string[] args)
     {
-        foreach(var f in JsonSerializer.Deserialize<Fixture[]>(File.ReadAllText(args[0]),Options))
+        var fixtures=JsonSerializer.Deserialize<Fixture[]>(File.ReadAllText(args[0]),Options);
+        var streetPlan=fixtures.Single(f=>f.id=="B05").baked;
+        var hallPlan=fixtures.Single(f=>f.id=="B17").baked;
+        foreach(int hz in new[]{24,30,60,120,165})
+        {
+            var walk=new WalkTrial(true,true,streetPlan.Map(false),hallPlan.Map(true),
+                                    WalkLighting.For(false,true),WalkLighting.SalaA03);
+            var route=new TourRoute();
+            float dt=1f/hz;
+            route.Start();
+            int frames=0;
+            while(route.Active && frames<30*hz)
+            {
+                route.Tick(walk,dt);
+                walk.Tick(dt);
+                frames++;
+            }
+            Check(!route.Active && walk.Indoors && !walk.WalkingTo && walk.Mode==Phase.Free &&
+                walk.Nearby.Id==ActionId.Tessa && walk.AtMarker,"tour failed at "+hz);
+            Check(walk.Interact(ActionId.Tessa),"Tessa not interactive");
+            walk.Tick(dt);
+            Check(walk.Mode==Phase.Panel,"dialogue");
+            walk.Back();
+            var exit=walk.Map.Find(ActionId.Street);
+            walk.Point(exit.MarkX,exit.MarkY);
+            for(int i=0;i<10*hz && walk.WalkingTo;i++)walk.Tick(dt);
+            Check(walk.Interact(ActionId.Street),"exit not interactive");
+            for(int i=0;i<5*hz;i++)walk.Tick(dt);
+            Check(!walk.Indoors && walk.Mode==Phase.Free,"return");
+            walk.Reset();route.Start();route.Cancel();
+            for(int i=0;i<12*hz;i++){route.Tick(walk,dt);walk.Tick(dt);}
+            Check(!walk.Indoors && walk.Nearby.Id==ActionId.Door,"manual override");
+            walk.EnterHall();
+            for(int i=0;i<4*hz;i++)walk.Tick(dt);
+            Check(walk.Indoors && !walk.WalkingTo,"direct entry");
+            Console.WriteLine($"Tour OK · {hz} Hz, door, Tessa, return, manual, direct · {frames*dt:F2}s");
+        }
+        foreach(var f in fixtures)
         {
             var l=Read(f);
             Position(l.frame);

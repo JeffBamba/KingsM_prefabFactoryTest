@@ -36,6 +36,7 @@ namespace Kings.Factory.FreeWalk
         B05Stage facade;
         KMDraw design;
         public WalkTrial Trial => trial;
+        public TourRoute Route { get; } = new TourRoute();
 #if UNITY_EDITOR
         // Explicit Play probe only. No hooks or validation at Editor startup.
         public bool Probing { get; private set; }
@@ -94,7 +95,7 @@ namespace Kings.Factory.FreeWalk
                     Debug.LogError("Mercante 03 non disponibile. Confronto 2D attivo. "+ex,this);
                 }
             }
-            compare=false;
+            compare=false;guide=false;hud=lights=true;Route.Cancel();
             trial=new WalkTrial(revised,tripo!=null,exterior?.Map(false),interior?.Map(true),
                 exterior?.Profile(outside,tripo!=null),interior?.Profile(insideRoom,tripo!=null));
             overlay=new WalkOverlay();
@@ -165,6 +166,7 @@ namespace Kings.Factory.FreeWalk
             scene=null;
             if(revised && street && !outside){street.Locals=true;street.Lighting=true;street.Playback.Paused=false;}
             overlay?.Dispose();overlay=null;
+            trial=null;Route.Cancel();
         }
         void ResetTrial()
         {
@@ -272,7 +274,12 @@ namespace Kings.Factory.FreeWalk
                     if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) dy++;
                 }
             }
+            if(click || dx!=0 || dy!=0 || (keyboard!=null &&
+               (keyboard.rKey.wasPressedThisFrame || keyboard.eKey.wasPressedThisFrame ||
+                keyboard.enterKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame)))
+                Route.Cancel();
             if (click) {Click();dx=dy=0;}
+            Route.Tick(trial,Mathf.Min(.08f,Time.unscaledDeltaTime));
             Present(trial.Paused ? 0 : Mathf.Min(.08f,Time.unscaledDeltaTime),dx,dy);
         }
         void Present(float dt,float dx,float dy)
@@ -331,7 +338,7 @@ namespace Kings.Factory.FreeWalk
             if (Event.current.type!=EventType.Repaint || overlay==null || !Ready) return;
             string version=!revised ? null : tripo==null ? "Errore 3D · A2 2D" :
                 compare ? "A2 2D   ·   F2" : "Mercante 03 · Walk D   ·   F2";
-            overlay.Paint(trial,topLeft,scale,pointer,guide,hud,clock<helpUntil,clock,version);
+            overlay.Paint(trial,topLeft,scale,pointer,guide,hud && !Route.Active,clock<helpUntil,clock,version);
         }
     }
 }

@@ -2,10 +2,11 @@
 const pkg=require('../../Assets/B05/package.json')
 const output='Temp/B05-FullHD-'+pkg.version+'/'+pkg.name+'/'
 const fs=require('node:fs'),sharp=require('sharp'),assert=require('node:assert/strict'),crypto=require('node:crypto')
-const prefab='Assets/B05/Prefabs/B05_Facciata.prefab',scene='Assets/FactoryTests/B05/Editor/Facciata.prefab'
+const legacy=require('../legacy.cjs')('B05')+'/'
+const prefab=legacy+'Assets/B05/Prefabs/B05_Facciata.prefab',scene=legacy+'Assets/FactoryTests/B05/Editor/Facciata.prefab'
 const guid=new Map(),read=p=>fs.readFileSync(p,'utf8')
 function verifyLinks(){
-  for(const p of ['Assets/B05','Assets/FactoryTests/B05']){
+  for(const p of [legacy+'Assets/B05',legacy+'Assets/FactoryTests/B05']){
     const files=[p,...fs.readdirSync(p,{recursive:true}).map(f=>p+'/'+f)]
     for(const f of files.filter(x=>!x.endsWith('.meta'))){
       const meta=read(f+'.meta'),id=meta.match(/^guid: ([a-f0-9]{32})$/m)[1]
@@ -20,7 +21,7 @@ function verifyLinks(){
     for(const [,id] of text.matchAll(/guid: ([a-f0-9]{32})/g)){
       if(p===scene&&(id.startsWith('00000000')||id==='a79441f348de89743a2939f4d699eac1'))continue
       assert(guid.has(id),id)
-      if(p===prefab)assert(guid.get(id).startsWith('Assets/B05/'))
+      if(p===prefab)assert(guid.get(id).startsWith(legacy+'Assets/B05/'))
     }
   }
   assert.equal((read(scene).match(/^PrefabInstance:/gm)||[]).length,1)
@@ -33,7 +34,7 @@ function verifyLinks(){
 }
 async function run(){
   verifyLinks()
-  const src='SourceArt/B05/',master='Assets/FactoryTests/B05/Art/'
+  const src='SourceArt/B05/',master=legacy+'Assets/FactoryTests/B05/Art/'
   for(const asset of require('../../SourceArt/B05/index.json').files)
     assert.equal(crypto.createHash('sha256').update(fs.readFileSync(src+asset.path)).digest('hex'),asset.sha256)
   const expected=await sharp(src+'uhd/b05.avif').composite([{input:src+'pareri/b05.webp'}]).raw().toBuffer({resolveWithObject:true})

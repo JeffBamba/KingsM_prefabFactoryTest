@@ -1,5 +1,0 @@
-{
-  "name":"Kings.B05.Factory",
-  "rootNamespace":"Kings.B05.Factory",
-  "references":["Kings.B05","Unity.InputSystem"]
-}

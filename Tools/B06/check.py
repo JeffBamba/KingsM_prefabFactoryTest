@@ -36,6 +36,11 @@ def parse(kind):
     return objects
 A=parse('Authoring');R=parse('Runtime')
 a=A[6060002];r=R[6060002]
+bg=art/'Fondo4K.png'
+assert struct.unpack('>II',bg.read_bytes()[16:24])==(3840,2160)
+info=yaml.safe_load((art/'Fondo4K.png.meta').read_text())
+assert info['guid']==A[6060003]['fondo']['guid']
+assert info['TextureImporter']['maxTextureSize']>=3840
 assert A[6060003]==R[6060003] and r['runtime'] and not a['runtime']
 assert len(a['guida'])==8 and len(R)==4
 def slots(x):

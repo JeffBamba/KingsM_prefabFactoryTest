@@ -9,7 +9,7 @@ const {encode,contours}=require('./compact.cjs');
 const shapes='Runtime/B17Contours.cs';
 
 const root = path.resolve(__dirname, '../..');
-const source = path.join(root, 'Assets/B17');
+const source = path.join(fs.existsSync(path.join(root,'Assets/B17/Prefabs/B17_Taverna.prefab')) ? root : require('../legacy.cjs')('B17'), 'Assets/B17');
 const name = 'com.kingsmerchant.location.b17';
 const guid = '8f941cce2a1f4fa596c75537638cf451';
 const png = { compressionLevel: 9, adaptiveFiltering: true };

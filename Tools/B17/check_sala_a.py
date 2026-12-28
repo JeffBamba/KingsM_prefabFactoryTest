@@ -56,8 +56,7 @@ textures={k:v['m_Texture']['guid'] for t in material['m_SavedProperties']['m_Tex
 for name,filename in [('_MainTex','SalaA_D.jpg'),('_Mask','QuinteA_D.png'),('_Hud','Miniatura.png'),
                       ('_Tray','Vassoio.png'),('_Mug','Brindisi.png'),('_Clean','FondoBrindisiA.png')]:
     assert guid(fw/'C4'/filename)==textures[name]
-for scene,mode in [(fw/'Editor/Confronto03.prefab','Runtime'),
-                   (Path('Assets/Scenes/Test_Runtime.unity'),'Runtime'),
+for scene,mode in [(Path('Assets/Scenes/Test_Runtime.unity'),'Runtime'),
                    (Path('Assets/Scenes/Test_Authoring.unity'),'Authoring')]:
     text=scene.read_text()
     assert 'm_SourcePrefab: {fileID: 100100000, guid: '+guid(folder/('B17_'+mode+'.prefab')) in text
@@ -99,4 +98,4 @@ for e,x,y in controls:
     def edge(key):return lo[key]+(hi[key]-lo[key])*(x-lo['x'])/(hi['x']-lo['x'])
     assert edge('back')<=y<=edge('front'),p
 assert all(l['x']<h['x'] for l,h in zip(floor,floor[1:])) and all(row['back']<row['front'] for row in floor)
-print('B17 A OK · %s volumi, 30 punti, 5 interazioni, 2 scene e confronto'%volume_count)
+print('B17 A OK · %s volumi, 30 punti, 5 interazioni, 2 scene'%volume_count)

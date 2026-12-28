@@ -11,12 +11,13 @@ namespace Kings.Factory.FreeWalk
     [RequireComponent(typeof(KMLayout))]
     public sealed class B06View : MonoBehaviour, IKMView
     {
-        public Texture2D figure, abito;
+        public Texture2D figure, abito, fondo;
+        public bool Ready => !paused && live!=null && live.Ready;
+        public bool Paused => paused;
         public GameObject mercante;
         GameObject Model => mercante ? mercante : Resources.Load<GameObject>("B06/Mercante03");
         public Shader proiezione, sagome, tessuto;
         public TextAsset geometria;
-        public const string Cache="Library/B06/0ed5c455.png";
         public event Action Dialogo;
         public event Action FineDialogo;
         Stage live;
@@ -27,7 +28,7 @@ namespace Kings.Factory.FreeWalk
             return true;
         }
         public void Check(KMLayout owner,KMPlan p) {
-            if(!figure||!abito||!Model||!proiezione||!sagome||!tessuto||!geometria||
+            if(!fondo || fondo.width!=3840 || fondo.height!=2160 || !figure||!abito||!Model||!proiezione||!sagome||!tessuto||!geometria||
               p.floor.Length<2||p.stops.Length!=1||p.lamps.Length<1||
               JsonUtility.FromJson<World>(geometria.text).faces.Length!=178)
                 throw new InvalidDataException("B06 · Controlla volumi, luce, cast e percorso.");
@@ -49,7 +50,6 @@ namespace Kings.Factory.FreeWalk
         }
         void OnEnable() {
             if(!Application.isPlaying)return;
-            if(!File.Exists(Cache)) {Debug.LogWarning("B06 · Kings > Factory > B06 > Prepara originale 4K");return;}
             live=Build();live.Draw(0,false);
         }
         void OnDisable(){live?.Dispose();live=null;paused=false;}
@@ -63,9 +63,11 @@ namespace Kings.Factory.FreeWalk
             }
             var cam=Camera.main;
             if(cam){
+                cam.rect=Kings.B17.B17Location.Viewport(Screen.width,Screen.height);
+                cam.aspect=16f/9;
                 float scale=cam.pixelWidth/(float)cam.pixelHeight;
                 cam.fieldOfView=2*Mathf.Rad2Deg*Mathf.Atan(Mathf.Max(1080,1920/scale)/Stage.F);
-                if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame){
+                if(Mouse.current!=null && Mouse.current.leftButton.wasPressedThisFrame && cam.pixelRect.Contains(Mouse.current.position.ReadValue())){
                     var ray=cam.ScreenPointToRay(Mouse.current.position.ReadValue());
                     var pos=ray.GetPoint((Stage.Z-ray.origin.z)/ray.direction.z);
                     if(live.Hit(1920+pos.x*500,1080-pos.y*500))Interagisci();
@@ -74,7 +76,7 @@ namespace Kings.Factory.FreeWalk
             if(!paused && live.Advance(Time.deltaTime))FineDialogo?.Invoke();
         }
         void OnGUI(){
-            if(live==null) GUI.Label(new Rect(22,20,660,30),"B06   |   Esci da Play e scegli Kings → Factory → B06 → Prepara originale 4K");
+            if(live==null) GUI.Label(new Rect(22,20,660,30),"B06 · Verifica il fondale 4K e i riferimenti in Console");
             else if(live.Ready) GUI.Label(new Rect(Screen.width/2-79,Screen.height-58,250,32),"[ E ]   Parla con l’esploratore");
         }
         [Serializable] class Face {public string name;public Vector3[] p;}
@@ -127,11 +129,7 @@ namespace Kings.Factory.FreeWalk
                 return o.transform;
             }
             void Landscape(){
-                if(!File.Exists(Cache))throw new FileNotFoundException("Kings → Factory → B06 → Prepara originale 4K");
-                var tex=Keep(new Texture2D(2,2,TextureFormat.RGB24,false){wrapMode=TextureWrapMode.Clamp});
-                if(!ImageConversion.LoadImage(tex,File.ReadAllBytes(Cache),true)||tex.width!=3840||tex.height!=2160)
-                    throw new InvalidDataException("Cache 4K non valida");
-                field=Mat(view.proiezione,tex,new LayerEdit());
+                field=Mat(view.proiezione,view.fondo,new LayerEdit());
                 var faces=JsonUtility.FromJson<World>(view.geometria.text).faces;
                 var v=new List<Vector3>();var rays=new List<Vector3>();
                 var colors=new List<Color>();var tri=new List<int>();

@@ -71,6 +71,7 @@ namespace Kings.Factory.FreeWalk.Editor
             if(owner.id=="B17"){
                 if(!owner.TryGetComponent<B17SalaA>(out var sala))throw new InvalidDataException("B17 · manca Sala A.");
                 sala.Check();
+                C4Tools.Check(owner.gameObject);
                 return;
             }
             var clip=new Actors.LifeClip(owner.vita.bytes,owner.atlanteVita.width,owner.atlanteVita.height);
@@ -103,7 +104,12 @@ namespace Kings.Factory.FreeWalk.Editor
                actual.lunghezzaOmbra!=input.lunghezzaOmbra || actual.scalaA2!=input.scalaA2 ||
                JsonUtility.ToJson(expected)!=JsonUtility.ToJson(actual.baked))
                 throw new InvalidDataException("Runtime diverso dalla sorgente. Controlla i riferimenti e rigenera.");
-            if(!actual.Benchmark){actual.Adapter.Check(actual,actual.baked);return;}
+            if(!actual.Benchmark){
+                actual.Adapter.Check(actual,actual.baked);
+                if(input.id=="B06" && input.GetComponent<B06View>().fondo!=actual.GetComponent<B06View>().fondo)
+                    throw new InvalidDataException("B06 · fondale diverso dalla sorgente.");
+                return;
+            }
             if(input.id=="B17")
                 input.GetComponent<B17SalaA>().Verify(actual.GetComponent<B17SalaA>());
             actual.baked.Map(actual.hall);

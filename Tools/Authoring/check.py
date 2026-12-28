@@ -87,7 +87,7 @@ for meta in Path('Assets').rglob('*.meta'):
         guids.add(m[1])
 for mode in ('Authoring', 'Runtime'):
     scene = read(Path(f"Assets/Scenes/Test_{mode}.unity"))
-    assert len([o for o in scene.values() if 'PrefabInstance' in o]) == 2
+    assert len([o for o in scene.values() if 'PrefabInstance' in o]) == (3 if mode=='Runtime' else 2)
 data = [benchmark(code) for code in ('B05', 'B17')]
 with tempfile.TemporaryDirectory() as directory:
     fixture = Path(directory) / 'source.json'

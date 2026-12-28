@@ -62,7 +62,7 @@ namespace Kings.Factory.FreeWalk.Editor
             T Only<T>() where T:Component =>
                 roots.SelectMany(g=>g.GetComponentsInChildren<T>(true)).Single();
             Check(roots.SelectMany(r=>r.GetComponentsInChildren<WalkDirector>(true)).Count()==1,
-                  "Apri Test_Authoring, Test_Runtime o un confronto di movimento.");
+                  "Apri Test_Authoring o Test_Runtime.");
             var host=Only<WalkDirector>();
             Check(host.eye && host.room && host.street,"Riferimenti del movimento libero.");
             var exterior=host.street.GetComponent<KMLayout>();
@@ -70,11 +70,27 @@ namespace Kings.Factory.FreeWalk.Editor
             bool linked=interior!=null;
             bool author=path=="Assets/Scenes/Test_Authoring.unity";
             bool current=author || path=="Assets/Scenes/Test_Runtime.unity";
-            Check(current ? exterior && interior && exterior.runtime!=author && interior.runtime!=author :
-                !exterior && string.IsNullOrEmpty(path) && (!linked || interior.runtime),
-                "Apri Test_Authoring, Test_Runtime o un confronto di movimento.");
-            if(current)Check(exterior.id=="B05" && interior.id=="B17" && !host.street.enabled,"Regia B05 e B17.");
-            Check(host.revised==linked && (!linked || host.actorShader && host.actorShader.isSupported),"Shader del personaggio.");
+            Check(exterior && interior && exterior.runtime!=author && interior.runtime!=author &&
+                  (current || string.IsNullOrEmpty(path)), "Apri Test_Authoring, Test_Runtime o Modifiche.");
+            Check(exterior.id=="B05" && interior.id=="B17" && !host.street.enabled,"Regia B05 e B17.");
+            Check(host.revised && host.actorShader && host.actorShader.isSupported,"Shader del personaggio.");
+            C4Tools.Check(host.room.gameObject);
+            var tour=host.GetComponent<FactoryTour>();
+            if(!author)
+            {
+                Check(tour && tour.walk==host && tour.gates && Only<B06View>()==tour.gates,"Regia del giro B06, B05, B17.");
+                var gates=tour.gates.GetComponent<KMLayout>();
+                Check(gates && gates.runtime && gates.id=="B06" &&
+                    PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(gates)==KMExport.Output("B06"),"Prefab B06 Runtime.");
+                gates.Adapter.Check(gates,gates.Read());
+                if(!Application.isPlaying)Check(!host.enabled && !gates.gameObject.activeSelf,"La regia avvia le location.");
+                if(Application.isPlaying && (tour.AtGates || tour.Guided)){
+                    Check(!host.enabled && !host.room.gameObject.activeSelf && !host.street.gameObject.activeSelf &&
+                        tour.AtGates!=tour.Guided,"Due location attive.");
+                    Debug.Log("Giro · una sola location attiva. Usa F7 o F8 per verificare il movimento libero.");
+                    return;
+                }
+            }
             if(linked)
             {
                 WalkDirector.CheckTripo(host);
@@ -92,8 +108,7 @@ namespace Kings.Factory.FreeWalk.Editor
             {
                 string Source(Component c)=>AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromOriginalSource(c));
                 string Expected(string id)=>author ? KMExport.Source(id) : KMExport.Output(id);
-                Check(Source(host.street)==(current ? Expected("B05") : "Assets/B05/Prefabs/B05_Facciata.prefab") &&
-                      Source(host.room)==(linked ? Expected("B17") : "Assets/B17/Prefabs/B17_Taverna.prefab"),
+                Check(!current || (Source(host.street)==Expected("B05") && Source(host.room)==Expected("B17")),
                       "Collegamenti ai prefab.");
             }
             Check(!host.room.enabled && !host.street.Hero && host.street.Ready,

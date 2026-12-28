@@ -10,7 +10,7 @@
     <Compile Include="../../Assets/B17/Runtime/B17*.cs" Exclude="../../Assets/B17/Runtime/B17Location.cs"/>
     <Compile Include="../../Assets/B05/Runtime/B05*.cs" Exclude="../../Assets/B05/Runtime/B05Location.cs"/>
     <Compile Include="$(Factory)/Rig/*.cs;$(Factory)/Authoring/KMDraw.cs;$(Factory)/Authoring/KMLayout.cs;$(Factory)/Authoring/KMElement.cs;$(Factory)/FacadeLife.cs"/>
-    <Compile Include="$(Factory)/WalkMap.cs;$(Factory)/WalkTrial.cs;$(Factory)/WalkLighting.cs;$(Factory)/TripoMotion.cs"/>
+    <Compile Include="$(Factory)/WalkMap.cs;$(Factory)/WalkTrial.cs;$(Factory)/TourRoute.cs;$(Factory)/WalkLighting.cs;$(Factory)/TripoMotion.cs"/>
     <None Include="../../Assets/B17/Data/*.bytes;$(Factory)/*.bytes" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

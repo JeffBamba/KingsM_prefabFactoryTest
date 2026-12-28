@@ -20,18 +20,19 @@ objects = {p for p in files if p.suffix != '.meta'}
 missing = objects - set(by_guid.values())
 assert not missing, f'Missing metadata: {missing}'
 
-# Menu commands instantiate these independently of the scenes in Build Settings.
-entries = {
-    tests/'B05/Editor/Facciata.prefab', tests/'B17/Editor/Taverna.prefab',
-    walk/'Editor/MovimentoA2.prefab', walk/'Editor/Confronto03.prefab',
-    guided/'C4_Authoring.prefab', guided/'C4_Runtime.prefab',
-}
+expected = {tests/f'Locations/{code}/{code}_{mode}.prefab'
+            for code in ('B05','B06','B17') for mode in ('Authoring','Runtime')}
+actual = {p for p in objects if p.suffix=='.prefab'}
+assert actual==expected, actual ^ expected
+# The frozen Full HD package and the .NET raster tests read these directly.
+entries={assets/'B17'/name for name in ('Art/Atlante0.png','Art/Sala.png',
+        'Data/Movimenti.bytes','Data/Proiezione.bytes','Shaders/Sala.shader')}
 rig = tests/'Locations/B06/Resources/B06/Mercante03.fbx'
 entries.add(rig)
 assert entries <= objects, f'Missing dynamic dependencies: {entries - objects}'
 assert 'B06/Mercante03' in (walk/'B06/B06Rig.cs').read_text(encoding='utf-8')
 assert 'B06/Mercante03' in (guided/'C4Stage.cs').read_text(encoding='utf-8')
-menu = (guided/'C4Tools.cs').read_text(encoding='utf-8')
+menu = (walk/'Editor/C4Tools.cs').read_text(encoding='utf-8')
 assert '"Kings/Factory/B17 Taverna/"' in menu
 for action in ('Apri Authoring','Genera e verifica Runtime','Prova Authoring','Prova Runtime','Registra MP4 in Play'):
     assert f'[MenuItem(Menu+"{action}")]' in menu, action
@@ -62,4 +63,5 @@ print(f'{len(objects)} files in Assets, {len(by_guid)} unique GUIDs, '
       f'{sum(p.suffix == ".prefab" for p in seen)} reachable prefabs.')
 for p in review:
     print('Check dynamic usage:', p)
+assert expected <= seen
 assert not review, 'Review files outside the known benchmark dependencies.'

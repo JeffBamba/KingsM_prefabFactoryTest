@@ -8,6 +8,12 @@ import struct
 import yaml
 
 root = Path(__file__).resolve().parents[2]
+if not (root/'Assets/B17/Prefabs/B17_Taverna.prefab').is_file():
+    import sys, atexit, shutil
+    sys.path.insert(0, str(root/'Tools'))
+    from legacy import stage
+    root = stage('B17')
+    atexit.register(shutil.rmtree, root)
 prod = root / 'Assets/B17'
 demo = root / 'Assets/FactoryTests/B17'
 prefab = prod / 'Prefabs/B17_Taverna.prefab'

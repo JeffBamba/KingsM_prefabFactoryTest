@@ -2,10 +2,17 @@ import re,struct,math
 from pathlib import Path
 from statistics import mean
 d=Path('Assets/FactoryTests/FreeWalk/C4')
-a=(d/'C4_Authoring.prefab').read_text()
-runtime=(d/'C4_Runtime.prefab').read_text()
-def export(raw):return raw.replace('m_Name: C4_Authoring','m_Name: C4_Runtime')
-assert export(a)==runtime==export(a)
+def guided(mode):
+ raw=Path(f'Assets/FactoryTests/Locations/B17/B17_{mode}.prefab').read_text()
+ assert '  - {fileID: 170001}\n' in raw
+ stage=raw[raw.index('--- !u!1 &170000\n'):]
+ assert '  m_IsActive: 0' in stage.split('--- !u!4 &170001')[0]
+ assert '  cameraPoint: {fileID: 170011}' in stage
+ assert '--- !u!20 ' not in stage
+ return stage.replace('m_Father: {fileID: 1717000001}','m_Father: {fileID: 0}',1)
+a=guided('Authoring')
+runtime=guided('Runtime')
+assert a==runtime
 refs=set(re.findall(r'guid: (\w+)',a))
 guids=[re.search('guid: (\\w+)',p.read_text())[1] for p in d.glob('*.meta')]
 assert len(guids)==len(set(guids))
@@ -42,13 +49,13 @@ for window in ['finestraOvest','finestraEst']:
  assert '--- !u!4 &'+ref+'\n' in a and ref!='0'
 for raw in [a,runtime]:
  ids=re.findall('--- !u!\\d+ &(\\d+)',raw)
- assert len(set(ids))==len(ids)==90
+ assert len(set(ids))==len(ids)==89
  assert set(re.findall(r'\{fileID: (\d+)\}',raw))==set(ids)|{'0'}
  assert len(re.findall(r'  - \{fileID:',raw.split('  clienti:')[1].split('  ampiezza:')[0]))==30
 for name in ['Tavoli e sgabelli','Focolare','Mercante 03 - arrivo','Mercante 03 - banco ostessa','Luce D - finestra ovest','Luce D - finestra est']:
  p=a.index('  m_LocalPosition:',a.index('  m_Name: '+name));q=a.index('\n',p)
  change=a[:p]+'  m_LocalPosition: {x: 2, y: 1.4, z: -1}'+a[q:]
- assert export(change)!=runtime and export(change)==export(change)
+ assert change!=runtime and guided("Authoring")==a
 data=(d/'WalkD.bytes').read_bytes()
 n,b=struct.unpack_from('<ii',data)
 assert b==690 and len(data)==8+n*252+b*20

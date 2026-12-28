@@ -2,11 +2,11 @@
 const pkg=require('../../Assets/B05/package.json')
 const output='Temp/B05-FullHD-'+pkg.version+'/'+pkg.name+'/'
 const fs=require('node:fs'),sharp=require('sharp'),assert=require('node:assert/strict'),crypto=require('node:crypto')
-const base='Assets/B05/',out=output
+const base=require('../legacy.cjs')('B05')+'/Assets/B05/',out=output
 const data=require('./regions.json')
 const refresh=process.argv.includes('--refresh')
 function verify(name,buffer){
-  const file=base+'Data/'+name
+  const file='Assets/B05/Data/'+name
   if(refresh)fs.writeFileSync(file,buffer)
   assert(fs.readFileSync(file).equals(buffer),'Stale '+file)
 }

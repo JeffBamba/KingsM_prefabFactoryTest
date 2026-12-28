@@ -104,11 +104,11 @@ namespace Kings.Factory.FreeWalk.Editor
             Require(EditorApplication.isPlaying,"Entra in Play nella scena da misurare.");
             var scene=SceneManager.GetActiveScene();
             var host=scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<WalkDirector>(true)).SingleOrDefault();
-            Require(host && host.TripoReady && host.Ready && !host.Probing,"Attendi l’avvio di Mercante 03. Controlla la Console.");
+            Require(host && host.TripoReady && host.Ready && !host.Probing,"Per misurare il movimento libero premi F7 in Test_Runtime e attendi Mercante 03.");
             string name=scene.name;
             if(string.IsNullOrEmpty(scene.path) && host.transform.parent)
                 name=host.transform.root.name;
-            Require(new[]{"Confronto03","Test_Authoring","Test_Runtime","Modifiche"}.Contains(name),"Scena non prevista.");
+            Require(new[]{"Test_Authoring","Test_Runtime","Modifiche"}.Contains(name),"Scena non prevista.");
             host.StartCoroutine(Measure(host,name));
         }
 
@@ -121,9 +121,7 @@ namespace Kings.Factory.FreeWalk.Editor
             {
                 var png=image.EncodeToPNG();
                 File.WriteAllBytes($"{LogFolder}/{scene}_{id}.png",png);
-                if(scene=="Confronto03")return;
                 if(scene!="Test_Authoring")Compare("Test_Authoring",true);
-                Compare("Confronto03",false);
 
                 void Compare(string baseline,bool required)
                 {

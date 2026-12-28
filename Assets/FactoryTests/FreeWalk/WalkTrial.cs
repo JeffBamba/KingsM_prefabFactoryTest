@@ -220,16 +220,7 @@ namespace Kings.Factory.FreeWalk
                 case Phase.Climb:
                     if (Time>=Stairs)
                     {
-                        if(!revised)Spawn(roomMap,1800,1595,A2Facing.S);
-                        else
-                        {
-                            // Walk away from the viewer, in line with the street stairs.
-                            // The first stance settles under the fade. Input can steer immediately.
-                            var entry=roomMap.Find(ActionId.Street);
-                            Spawn(roomMap,entry.X,roomMap.ClampY(entry.X,entry.Y+24),A2Facing.N);
-                            Entering=true;
-                            Aim(entry.X,entry.Y-220,A2Facing.N);
-                        }
+                        EnterHall();
                     }
                     else Stair(Time/Stairs);
                     break;
@@ -255,6 +246,27 @@ namespace Kings.Factory.FreeWalk
                     if (Time>=ExchangeAt) Received=true;
                     if (Time>=LetterTime) Switch(Phase.Panel);
                     break;
+            }
+        }
+
+        public void WalkToCounter()
+        {
+            if(!Indoors || Mode!=Phase.Free || Paused)return;
+            var tessa=Map.Find(ActionId.Tessa);
+            Aim(tessa.X,tessa.Y,tessa.Look);
+        }
+
+        public void EnterHall()
+        {
+            if(!revised)Spawn(roomMap,1800,1595,A2Facing.S);
+            else
+            {
+                // Walk away from the viewer, in line with the street stairs.
+                // The first stance settles under the fade. Input can steer immediately.
+                var entry=roomMap.Find(ActionId.Street);
+                Spawn(roomMap,entry.X,roomMap.ClampY(entry.X,entry.Y+24),A2Facing.N);
+                Entering=true;
+                Aim(entry.X,entry.Y-220,A2Facing.N);
             }
         }
 

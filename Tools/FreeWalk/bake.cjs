@@ -4,6 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp');
 const root=path.resolve(__dirname,'../..');
 const dst=path.join(root,'Assets/FactoryTests/FreeWalk');
+fs.mkdirSync(path.join(root,'Temp'),{recursive:true});
 const input=path.join(root,'SourceArt/FreeWalk');
 const W=540,H=700,raw={width:W,height:H,channels:4};
 const pieces=[];
@@ -200,7 +201,7 @@ async function split([name,cx,divide,left,right,armL,armR],index){
  }
  images.push({input:shadow,raw:{width:192,height:40,channels:4},left:4,top:height-44});
  const png=await sharp({create:{width,height,channels:4,background:'#00000000'}})
-  .composite(images).png({compressionLevel:9}).toFile(path.join(dst,'A2.png'));
+  .composite(images).png({compressionLevel:9}).toFile(path.join(root,'Temp/A2.png'));
  const rect=p=>[p.x,p.y,p.w,p.h,p.l/2,p.t/2,p.r/2,p.b/2].map(n=>n+'f').join(',');
  const limb=p=>'new Cut('+rect(p.piece)+','+[p.x,p.y,p.r].map(n=>n+'f').join(',')+')';
  const data=cuts.map(({cx,torso,joints},i)=>'            // '+views[i][0]+'\n            new Skin('+cx+',new Cut('+rect(torso)+'),\n                '+joints.flat().map(limb).join(',\n                ')+'),').join('\n');

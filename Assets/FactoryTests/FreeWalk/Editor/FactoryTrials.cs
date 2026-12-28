@@ -8,17 +8,16 @@ namespace Kings.Factory.FreeWalk.Editor
     // These controls are Editor-only. Keep the location prefab links intact.
     public static class FactoryTrials
     {
-        const string Menu="Kings/Factory/Confronti/";
         const string Folder="Assets/FactoryTests/";
 
-        [MenuItem(Menu+"B05 isolata")]
-        static void Street()=>Open("B05/Editor/Facciata");
-        [MenuItem(Menu+"B17 storica")]
-        static void Hall()=>Open("B17/Editor/Taverna");
-        [MenuItem(Menu+"Movimento A2")]
-        static void Movement()=>Open("FreeWalk/Editor/MovimentoA2");
-        [MenuItem(Menu+"Facciata originale e Sala A")]
-        static void Reference()=>Open("FreeWalk/Editor/Confronto03");
+        [MenuItem("Kings/Factory/Prova le tre location")]
+        static void Tour()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+            StageUtility.GoToMainStage();
+            EditorSceneManager.OpenScene("Assets/Scenes/Test_Runtime.unity");
+            EditorApplication.isPlaying=true;
+        }
 
         [MenuItem(KMExport.Menu+"Apri confronto su copie")]
         static void Copies()
@@ -30,7 +29,6 @@ namespace Kings.Factory.FreeWalk.Editor
             OpenPrefab(path);
         }
 
-        static void Open(string name)=>OpenPrefab(Folder+name+".prefab");
 
         static void OpenPrefab(string path)
         {

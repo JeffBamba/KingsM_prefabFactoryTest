@@ -14,41 +14,37 @@ namespace Kings.Factory.FreeWalk.Editor
     {
         const int Width=3840,Height=2160;
         const string Menu="Kings/Factory/B17 Taverna/";
-        const string Folder="Assets/FactoryTests/FreeWalk/C4/";
-        const string Source=Folder+"C4_Authoring.prefab",Output=Folder+"C4_Runtime.prefab";
+        static string Source=>KMExport.Source("B17");
+        static string Output=>KMExport.Output("B17");
         [MenuItem(Menu+"Apri Authoring")]
-        static void Edit()=>PrefabStageUtility.OpenPrefab(Source);
+        static void Edit(){
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            KMInspector.Clear();
+            var stage=PrefabStageUtility.OpenPrefab(Source);
+            if(stage!=null)Selection.activeGameObject=Check(stage.prefabContentsRoot).gameObject;
+        }
+
+        internal static C4Stage Check(GameObject root){
+            var a=root.GetComponentInChildren<C4Stage>(true);
+            if(!a || a.gameObject.activeSelf || !a.cameraPoint || !a.fondoBrindisi || !a.finestraOvest || !a.finestraEst ||
+               !a.partenza || !a.arrivo || !a.bancoOstessa || !a.walkD || !a.sala || !a.miniatura || !a.vassoio ||
+               !a.quinte || !a.brindisi || !a.composizione || !a.mercante || !a.abito || !a.fondale || !a.primoPiano ||
+               !a.servizio || !a.tavolo || !a.fuoco || !a.hud || !a.boccale || a.clienti==null || a.clienti.Length!=30 ||
+               Array.Exists(a.clienti,x=>!x))throw new IOException("B17 Taverna · controlla il gruppo disattivato Prova guidata e i riferimenti.");
+            if(a.quinte.width!=Width || a.quinte.height!=Height || a.fondoBrindisi.width!=224 || a.fondoBrindisi.height!=224 ||
+               a.sala.width!=Width || a.sala.height!=Height || !a.composizione.isSupported)
+                throw new IOException("B17 · verifica sala, quinte, fondo del brindisi e shader.");
+            return a;
+        }
 
         [MenuItem(Menu+"Genera e verifica Runtime")]
         static void Export(){
             if(EditorApplication.isPlayingOrWillChangePlaymode)return;
             var stage=PrefabStageUtility.GetCurrentPrefabStage();
-            if(stage!=null&&stage.scene.isDirty)throw new IOException("Salva prima il prefab in modifica.");
-            string data=File.ReadAllText(Source);
-            if(!data.Contains("m_Name: C4_Authoring")||!data.StartsWith("%YAML"))
-                throw new IOException("Atteso C4_Authoring in testo Unity.");
-            string derived=data.Replace("m_Name: C4_Authoring","m_Name: C4_Runtime");
-            string backup=File.ReadAllText(Output);
-            string guid=AssetDatabase.AssetPathToGUID(Output);
-            try{
-                if(backup!=derived)File.WriteAllText(Output,derived);
-                AssetDatabase.ImportAsset(Output,ImportAssetOptions.ForceSynchronousImport);
-                if(File.ReadAllText(Output)!=derived || guid!=AssetDatabase.AssetPathToGUID(Output))
-                    throw new IOException("Contenuto o GUID diverso.");
-                var go=PrefabUtility.LoadPrefabContents(Output);
-                try{
-                    var a=go.GetComponent<C4Stage>();
-                    if(!a||!a.fondoBrindisi||!a.finestraOvest||!a.finestraEst||
-                        !a.partenza||!a.arrivo||!a.bancoOstessa||!a.walkD||!a.sala||!a.miniatura||!a.vassoio||!a.quinte||!a.brindisi||!a.composizione||
-                        !a.mercante||!a.abito||!a.GetComponentInChildren<Camera>()||a.clienti.Length!=30||
-                        Array.Exists(a.clienti,x=>!x))throw new IOException("B17 Taverna · riferimenti incompleti.");
-                    if(a.quinte.width!=Width||a.quinte.height!=Height||
-                       a.fondoBrindisi.width!=224||a.fondoBrindisi.height!=224||
-                       a.sala.width!=Width||a.sala.height!=Height||!a.composizione.isSupported)
-                        throw new IOException("B17 A + D · verifica sala e quinte a 3840 × 2160, fondo brindisi a 224 × 224 e compilazione dello shader.");
-                }finally{PrefabUtility.UnloadPrefabContents(go);}
-                Debug.Log("B17 Taverna · Runtime riletto e verificato.");
-            }catch{File.WriteAllText(Output,backup);AssetDatabase.ImportAsset(Output);throw;}
+            if(stage!=null && stage.scene.isDirty)throw new IOException("Salva prima il prefab in modifica.");
+            KMInspector.Clear();
+            KMExport.Process(Source,Output,true);
+            Debug.Log("B17 · verificati movimento libero e prova guidata.");
         }
         [MenuItem(Menu+"Prova Authoring")]
         static void Author()=>Test(Source);
@@ -57,15 +53,18 @@ namespace Kings.Factory.FreeWalk.Editor
         static void Test(string path){
             if(EditorApplication.isPlayingOrWillChangePlaymode||!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             StageUtility.GoToMainStage();
-            var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
-            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(path),scene);
+            var source=Check(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+            var view=UnityEngine.Object.Instantiate(source);
+            view.gameObject.SetActive(true);
             EditorApplication.isPlaying=true;
         }
         [MenuItem(Menu+"Registra MP4 in Play")]
         static void Record(){
             if(!Application.isPlaying)return;
             var s=UnityEngine.Object.FindFirstObjectByType<C4Stage>();
-            if(s&&!s.Recording)s.StartCoroutine(Capture(s));
+            if(!s){Debug.LogWarning("Premi F9 nel giro o avvia B17 Taverna → Prova Runtime.");return;}
+            if(!s.Recording)s.StartCoroutine(Capture(s));
         }
         static IEnumerator Capture(C4Stage s){
             string dir=Path.GetFullPath("Recordings");

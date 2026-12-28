@@ -1,5 +1,0 @@
-{
-  "name":"Kings.B05.Validation",
-  "references":["Kings.B05","Kings.B05.Factory"],
-  "includePlatforms":["Editor"]
-}
