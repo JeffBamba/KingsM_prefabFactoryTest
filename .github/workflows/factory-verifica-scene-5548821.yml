@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: github.repository == 'JeffBamba/KingsM_prefabFactoryTest' && github.event.before == '55488211d9eebf81d6720e292e650abc49738e2e'
+    if: github.repository == 'JeffBamba/KingsM_prefabFactoryTest' && github.event.before == '191672204d51d2036e161ee4a51f7eb94a55527d'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

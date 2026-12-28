@@ -593,13 +593,17 @@ static class Program
         outside.Step(.02f,0,1650,1714,A2Facing.W,true,true);
         outside.Preview(Performance.Action.Pipe);
         for(int i=1;i<=450;i++)outside.Step(.02f,i*.02f,1650,1714,A2Facing.W,true,true);
+        // Mercante 03 holds one separate painted pipe. Only pipe and mist
+        // should be submitted over the 3D model, including after toggling F2.
+        bool PipeAndMistOnly() => overlay.renderer.enabled &&
+            sprite.ids.SequenceEqual(new[]{86,87,89,86,89,88,90,91,93,90,93,92}) &&
+            sprite.tint[86].rgba>>24>0 && sprite.tint[90].rgba>>24>0;
         Render(false);
-        Check(overlay.renderer.enabled && sprite.ids.Length==12 &&
-              sprite.tint[86].rgba>>24==0 && sprite.tint[90].rgba>>24>0,"3D needs only mist");
+        Check(PipeAndMistOnly(),"03 needs one pipe and mist");
         Render(true);
-        Check(sprite.ids.Length>12 && sprite.tint[86].rgba>>24>0,"F2 needs painted pipe");
+        Check(sprite.ids.Length>12 && sprite.ids.Any(v=>v<86) && sprite.tint[86].rgba>>24>0,"F2 needs painted body and pipe");
         Render(false);
-        Check(sprite.ids.Length==12 && sprite.tint[86].rgba>>24==0,"F2 double pipe");
+        Check(PipeAndMistOnly(),"F2 must restore one pipe and mist on 03");
         Console.WriteLine("OK · Tripo bridge, F2, B17 hand, visible scroll, seat and single pipe");
     }
 
