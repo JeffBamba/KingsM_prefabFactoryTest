@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[2]
 prod = root / 'Assets/B17'
 demo = root / 'Assets/FactoryTests/B17'
 prefab = prod / 'Prefabs/B17_Taverna.prefab'
-scene = root / 'Assets/Scenes/Test_field.unity'
+scene = demo / 'Editor/Taverna.prefab'
 
 
 def check(ok, reason):
@@ -53,11 +53,15 @@ model = documents(prefab)
 field = documents(scene)
 component = single(model, 'MonoBehaviour')
 instance = single(field, 'PrefabInstance')
-roots = single(field, 'SceneRoots')['m_Roots']
+parent = instance['m_Modification']['m_TransformParent']['fileID']
+container = field[parent]['Transform']
+check(container['m_Father']['fileID'] == 0, 'Invalid comparison root')
 check(guids[instance['m_SourcePrefab']['guid']] == prefab, 'Wrong prefab')
 check(instance['m_SourcePrefab']['fileID'] == 100100000, 'Invalid prefab main object')
 check(not instance['m_Modification']['m_Modifications'], 'Unexpected instance overrides')
-check(any('PrefabInstance' in field[r['fileID']] for r in roots), 'Prefab not a scene root')
+check(any(field[r['fileID']]['Transform'].get('m_PrefabInstance',{}).get('fileID') in field and
+          field[field[r['fileID']]['Transform']['m_PrefabInstance']['fileID']].get('PrefabInstance') == instance
+          for r in container['m_Children']), 'Missing nested B17 prefab')
 check({obj['class'] for obj in model.values()} == {1, 4, 114}, 'Only groups and B17Location belong here')
 for key, obj in model.items():
     for ref in re.findall(r"'fileID': (\d+)(?:, 'guid': '([0-9a-f]{32})')?", str(obj)):
@@ -149,5 +153,5 @@ for i, vals in enumerate(struct.iter_unpack('<11f', data[start:])):
             check(alpha == 0, 'Letter appears outside exchange')
         if frame == 159:
             check(alpha > .99, 'Letter absent at 5.3 s')
-print('OK Test_field -> B17_Taverna, isolated package, 97 tracks, 301 samples, 168 regions, 368 quads')
+print('OK Taverna -> B17_Taverna, isolated package, 97 tracks, 301 samples, 168 regions, 368 quads')
 print('Movimenti.bytes SHA256',hashlib.sha256(data).hexdigest())

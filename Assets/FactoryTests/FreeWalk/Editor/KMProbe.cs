@@ -63,12 +63,14 @@ namespace Kings.Factory.FreeWalk.Editor
                 Require(first==JsonUtility.ToJson(again),"Seconda generazione diversa.");
                 sceneText=sceneText.Replace(AssetDatabase.AssetPathToGUID(KMExport.Output(id)),AssetDatabase.AssetPathToGUID(r));
             }
-            File.WriteAllText(scenePath,sceneText);
-            AssetDatabase.ImportAsset(scenePath,ImportAssetOptions.ForceSynchronousImport);
             var prior=SceneManager.GetActiveScene();
-            var scene=EditorSceneManager.OpenScene(scenePath,OpenSceneMode.Additive);
+            var scene=default(Scene);
+            string test=folder+"/Modifiche.prefab";
             try
             {
+                File.WriteAllText(scenePath,sceneText);
+                AssetDatabase.ImportAsset(scenePath,ImportAssetOptions.ForceSynchronousImport);
+                scene=EditorSceneManager.OpenScene(scenePath,OpenSceneMode.Additive);
                 Require(EditorSceneManager.SaveScene(scene,scenePath),"Scena di prova non salvata.");
                 EditorSceneManager.CloseScene(scene,true);
                 scene=EditorSceneManager.OpenScene(scenePath,OpenSceneMode.Additive);
@@ -79,24 +81,34 @@ namespace Kings.Factory.FreeWalk.Editor
                     var copy=component.GetComponent<KMLayout>();
                     Require(copy.runtime && copy.baked.layers.Any(e=>e.path!=null && e.path.Length>0),"Percorso perso dopo la riapertura.");
                 }
+                var roots=scene.GetRootGameObjects();
+                var container=new GameObject("Modifiche");
+                SceneManager.MoveGameObjectToScene(container,scene);
+                foreach(var go in roots)go.transform.SetParent(container.transform,false);
+                var result=PrefabUtility.SaveAsPrefabAsset(container,test,out bool ok);
+                Require(ok && result && result.GetComponentInChildren<WalkDirector>(true),"Copia di confronto incompleta.");
             }
             finally
             {
                 if(scene.IsValid() && scene.isLoaded)EditorSceneManager.CloseScene(scene,true);
                 if(prior.IsValid())SceneManager.SetActiveScene(prior);
+                if(File.Exists(scenePath))Require(AssetDatabase.DeleteAsset(scenePath),"Rimuovi la scena temporanea "+scenePath);
             }
-            Selection.activeObject=AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath);
-            Debug.Log("Copia salvata, riaperta ed esportata due volte. Apri la scena selezionata e prova in Play. Per eliminare la prova cancella solo "+folder);
+            Selection.activeObject=AssetDatabase.LoadAssetAtPath<GameObject>(test);
+            Debug.Log("Copia salvata, riaperta ed esportata due volte. Usa Authoring → Apri confronto su copie con il prefab selezionato. Per eliminare la prova cancella solo "+folder);
         }
 
         [MenuItem(KMExport.Menu+"2 - In Play misura e confronta la scena attiva")]
         static void Play()
         {
             Require(EditorApplication.isPlaying,"Entra in Play nella scena da misurare.");
-            var host=SceneManager.GetActiveScene().GetRootGameObjects().Select(o=>o.GetComponent<WalkDirector>()).Single(h=>h);
+            var scene=SceneManager.GetActiveScene();
+            var host=scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<WalkDirector>(true)).SingleOrDefault();
             Require(host && host.TripoReady && host.Ready && !host.Probing,"Attendi l’avvio di Mercante 03. Controlla la Console.");
-            string name=SceneManager.GetActiveScene().name;
-            Require(new[]{"Test_B05_B17","Test_Authoring","Test_Runtime","Test_Modifiche"}.Contains(name),"Scena non prevista.");
+            string name=scene.name;
+            if(string.IsNullOrEmpty(scene.path) && host.transform.parent)
+                name=host.transform.root.name;
+            Require(new[]{"Confronto03","Test_Authoring","Test_Runtime","Modifiche"}.Contains(name),"Scena non prevista.");
             host.StartCoroutine(Measure(host,name));
         }
 
@@ -109,20 +121,33 @@ namespace Kings.Factory.FreeWalk.Editor
             {
                 var png=image.EncodeToPNG();
                 File.WriteAllBytes($"{LogFolder}/{scene}_{id}.png",png);
-                string master=$"{LogFolder}/Test_B05_B17_{id}.png";
-                if(scene=="Test_B05_B17")return;
-                if(!File.Exists(master)){Debug.LogWarning("Misura prima Test_B05_B17.");return;}
-                Require(reference.LoadImage(File.ReadAllBytes(master)) && reference.width==image.width && reference.height==image.height,"Risoluzione del confronto diversa.");
-                var original=reference.GetPixels32();var current=image.GetPixels32();
-                long sum=0;int peak=0,different=0;
-                for(int i=0;i<original.Length;i++)
+                if(scene=="Confronto03")return;
+                if(scene!="Test_Authoring")Compare("Test_Authoring",true);
+                Compare("Confronto03",false);
+
+                void Compare(string baseline,bool required)
                 {
-                    var a=original[i];var b=current[i];
-                    int r=Math.Abs(a.r-b.r),g=Math.Abs(a.g-b.g),blue=Math.Abs(a.b-b.b);
-                    int high=Math.Max(Math.Max(r,g),blue);
-                    sum+=r+g+blue;peak=Math.Max(peak,high);if(high>0)different++;
+                    string master=$"{LogFolder}/{baseline}_{id}.png";
+                    if(!File.Exists(master)){
+                        if(required)Debug.LogWarning("Per il confronto diretto misura prima Test_Authoring.");
+                        return;
+                    }
+                    if(!reference.LoadImage(File.ReadAllBytes(master)) || reference.width!=image.width || reference.height!=image.height)
+                    {
+                        Debug.LogWarning("Ripeti "+baseline+" alla stessa risoluzione per confrontare "+id+".");
+                        return;
+                    }
+                    var original=reference.GetPixels32();var current=image.GetPixels32();
+                    long sum=0;int peak=0,different=0;
+                    for(int i=0;i<original.Length;i++)
+                    {
+                        var a=original[i];var b=current[i];
+                        int r=Math.Abs(a.r-b.r),g=Math.Abs(a.g-b.g),blue=Math.Abs(a.b-b.b);
+                        int high=Math.Max(Math.Max(r,g),blue);
+                        sum+=r+g+blue;peak=Math.Max(peak,high);if(high>0)different++;
+                    }
+                    Debug.Log($"{scene} vs {baseline} {id} · scarto RGB medio {sum/(3.0*original.Length):F4}/255, massimo {peak}, pixel diversi {different}/{original.Length}. Esamina i PNG a 1:1.");
                 }
-                Debug.Log($"{scene} {id} · scarto RGB medio {sum/(3.0*original.Length):F4}/255, massimo {peak}, pixel diversi {different}/{original.Length}. Esamina i PNG a 1:1.");
             }
             finally {Object.Destroy(image);Object.Destroy(reference);}
         }

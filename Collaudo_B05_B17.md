@@ -8,13 +8,13 @@ Prova del 27 dicembre 2026 in Prefab Factory. Apri `main`. Provenienza storica `
 
 Apri **Assets/Scenes/Test_Runtime.unity** e premi Play. Alla porta della facciata premi **E**. La scala e il passaggio illuminato si trovano a sinistra, il bancone al centro e il fuoco a destra. Premi **F3** dentro la taverna per alternare volumi e proiezione. **F2** confronta i mercanti. **H** nasconde anche la Miniatura. Fai clic su Tessa e premi E all’arrivo. Per tornare in B05 usa l’uscita in primo piano.
 
-**Test_Authoring** legge B17_Authoring. **Test_Runtime** e **Test_B05_B17** usano B17_Runtime. La prova cinematica C4 conserva il percorso autonomo. La scena storica Test_field e il prefab del pacchetto di gioco rimangono separati.
+**Test_Authoring** legge B17_Authoring. **Test_Runtime** e **Kings → Factory → Confronti → Facciata originale e Sala A** usano B17_Runtime. La prova cinematica C4 conserva il percorso autonomo. La taverna storica è disponibile in **Kings → Factory → Confronti → B17 storica**.
 
 Per l’editing apri Kings → Factory → Authoring → Apri B17. Nel gruppo **Sala A · blocco 3D** seleziona gli elementi architettonici e gli arredi. **Quadro 4K** contiene i controlli in pixel per le azioni, le luci e i percorsi. La proiezione usa una camera fissa. Il dettaglio fine, gli avventori e le superfici nascoste dipendono dalla pittura. Spostare un volume lascia la pittura sulla linea di vista originale. Per cambiare la composizione serve aggiornare anche il master. Salva, genera Runtime e verifica prima di lanciare Test_Runtime.
 
 ## Prova in Unity
 
-Apri `Assets/Scenes/Test_Authoring.unity` e premi Play. Controlla la dicitura **Mercante 03 · Walk D**. Nascondi gli indicatori con H. Dopo la camminata verso le scale premi E. In sala raggiungi prima il tavolo a sinistra e poi Tessa al bancone. Controlla i piedi in diagonale, il sorpasso della cameriera, la rotazione al bancone e il rientro. F2 mantiene A2 dipinto per il confronto. In Scene la posa di anteprima resta quella dipinta. Ripeti in `Test_Runtime` e `Test_B05_B17`.
+Apri `Assets/Scenes/Test_Authoring.unity` e premi Play. Controlla la dicitura **Mercante 03 · Walk D**. Nascondi gli indicatori con H. Dopo la camminata verso le scale premi E. In sala raggiungi prima il tavolo a sinistra e poi Tessa al bancone. Controlla i piedi in diagonale, il sorpasso della cameriera, la rotazione al bancone e il rientro. F2 mantiene A2 dipinto per il confronto. In Scene la posa di anteprima resta quella dipinta. Ripeti in `Test_Runtime` e in **Kings → Factory → Confronti → Facciata originale e Sala A**.
 
 Se compare **Errore 3D · A2 2D**, ferma Play ed esegui **Kings → Factory → Reimporta e verifica Mercante 03**. Il comando riguarda solo l’FBX condiviso con B06 e B17 C4. Ripristina il rig Generic se necessario e verifica la risorsa caricata da Unity, la mesh e i nomi delle ossa. Dopo il messaggio **rig verificato** riprova Play. Il controllo è manuale.
 
@@ -43,7 +43,7 @@ Se compare **Errore 3D · A2 2D**, ferma Play ed esegui **Kings → Factory → 
 
 # Mercante A2 · passo 03 e idle 02 in B05 e B17
 
-Apri [Test_B05_B17.unity](Assets/Scenes/Test_B05_B17.unity) nella Factory con Unity 6000.6.3f1. Premi **Play** e dai il focus alla Game view. La scena usa due istanze dei prefab, una sola camera e un solo controller. Le azioni e la pergamena restano in memoria fino al reset.
+Apri **Kings → Factory → Confronti → Facciata originale e Sala A** nella Factory con Unity 6000.6.3f1. Premi **Play** e dai il focus alla Game view. La scena usa due istanze dei prefab, una sola camera e un solo controller. Le azioni e la pergamena restano in memoria fino al reset.
 
 ## Prova del modello 3D
 
@@ -66,7 +66,7 @@ Il documento e la pergamena restano legati alle rispettive interazioni. La pipa 
 4. Clicca il rombo di Tessa da lontano. All'arrivo A2 attende. Premi **E** per parlarle e di nuovo **E** per chiedere la pergamena. Confronta la posa libera con quella originale al bancone, soprattutto borsa, spalle e stivali. Il contatto avviene a 5,3 secondi. Chiudi con **Esc**. Prova anche la seduta al tavolo di sinistra e alzati con **E**.
 5. Con gli indicatori visibili, clicca il rombo **Torna alla facciata** in basso al centro della sala. Da vicino premi **E** o clicca il suggerimento. A2 scende gli scalini. Rientra subito per controllare che rimanga un solo Mercante. Puoi provare anche il Gazzettino e il retro, che restano interazioni simulate.
 
-**F1** apre i comandi, **Spazio** mette in pausa, **R** riparte dalla strada. Ripeti in 16:9 e ultrawide. In Modifica e in Play usa **Kings → Factory → Verifica movimento libero**. Per confrontare la versione precedente apri [Test_Movimento.unity](Assets/Scenes/Test_Movimento.unity).
+**F1** apre i comandi, **Spazio** mette in pausa, **R** riparte dalla strada. Ripeti in 16:9 e ultrawide. In Modifica e in Play usa **Kings → Factory → Verifica movimento libero**. Per confrontare la versione precedente apri **Kings → Factory → Confronti → Movimento A2**.
 
 ## Regia di prova e riferimento per le nuove location
 
@@ -113,7 +113,7 @@ Per una revisione registra ambiente, posizione, direzione e istante da **R**. Va
 | Verifica Tripo | FBX controllato in Blender 4.3.2 su 241 campioni di relax, 481 di wait e 65 di walk. Spostamento di walk 1,476. Controllati il raccordo degli idle, i quattro appoggi e i controlli Pipe e Pouch. I due idle coincidono con la geometria della prova 02. Il motore compensa lo spostamento importato, conservando le oscillazioni. Simulati rotazione, distanza, accessori, cambio di modello, ingresso, seduta e visibilità della pergamena al contatto. Da verificare in Unity il risultato sul rig, gli appoggi e le prese |
 | Collaudo | Simulati cinque giri per frequenza a 24, 30, 60, 120 e 165 Hz, mantenendo la pergamena nei rientri. Verificati 112,5 passi/min a pieno input orizzontale, in profondità e in diagonale nei due ambienti, le due espirazioni, l’arresto e il passaggio F2 con una sola pipa. Testati input logici, prossimità, reset, otto direzioni, ordine della cameriera, sorgenti e ombre. Controllate le mesh per 1200 fotogrammi in ciascun ambiente e un profilo sintetico senza istanza di B17. Altri 30 s per ambiente con gesti, sguardi ai tre tavoli e interruzioni, più 90 s di eventi luminosi |
 | Prestazioni | Un renderer con skinning e un passaggio per le ombre, più gli accessori quando visibili. Il renderer degli sguardi resta disattivato a riposo. Due gruppi sostituiscono le comparse e le luci esterne, 140 e 18 triangoli. In sala sono predisposti tredici renderer, incluso quello degli sguardi. I due atlanti aggiuntivi 2048 × 928 e 512 × 352 richiedono circa 7,94 MiB in RGBA32. Tempi CPU/GPU, memoria effettiva, import, compilazione URP, Play e build da verificare in Unity |
-| Decisioni | Passo 03 e idle 02 adottati come riferimento di lavoro nella guida della Factory. Restano da valutare le singole interazioni e l’eventuale passaggio al gioco. Per il confronto sono disponibili anche Test_B05 e Test_field |
+| Decisioni | Passo 03 e idle 02 adottati come riferimento di lavoro nella guida della Factory. Restano da valutare le singole interazioni e l’eventuale passaggio al gioco. Per il confronto sono disponibili anche B05 isolata e B17 storica |
 
 ## Riproducibilità
 

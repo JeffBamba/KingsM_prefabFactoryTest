@@ -65,7 +65,7 @@ function preflight(dir,version){
   assert.equal(m.name,name)
   if(m.version!==version)write(manifest,JSON.stringify({...m,version},null,2)+'\n')
   const result=call(dir,'python3',tools+'verify.py')
-  assert(result.some(s=>s.includes('OK Test_field')))
+  assert(result.some(s=>s.includes('OK Taverna')))
   const game=call(dir,node,tools+'build-fhd.cjs').find(p=>p.endsWith(name))
   assert(game&&path.isAbsolute(game)&&game.startsWith(dir+path.sep),'FHD export')
   const list=files(game)
@@ -105,7 +105,7 @@ async function run(site,snap,file){
   const temp=path.join(root,'Temp');fs.mkdirSync(temp,{recursive:true})
   const stage=fs.mkdtempSync(path.join(temp,'B17-sync-'))
   const template=Object.keys(old).filter(p=>(b17(p)&&(!p.startsWith(sources)||p===sources+'README.md')&&!generated.includes(p))||
-    [prod.slice(0,-1)+'.meta',test.slice(0,-1)+'.meta','Assets/Scenes/Test_field.unity'].includes(p))
+    [prod.slice(0,-1)+'.meta',test.slice(0,-1)+'.meta'].includes(p))
   function prepare(folder,commit){
     const dir=path.join(stage,folder)
     for(const p of [...template,...['export.cjs','verify.py','compact.cjs','build-fhd.cjs'].map(p=>tools+p)]){

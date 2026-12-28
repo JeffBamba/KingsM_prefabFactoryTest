@@ -30,11 +30,24 @@ Il consolidamento comprende il lavoro pubblicato su GitHub. Le modifiche locali 
 | Obiettivo | In Unity | Risultato atteso in Game |
 | --- | --- | --- |
 | B05 → B17 → B05, movimento libero | [Test_Runtime.unity](../Assets/Scenes/Test_Runtime.unity) → Play | Facciata, ingresso con **E**, Sala A con atmosfera D, ritorno all’esterno |
-| Confronto delle modifiche salvate | [Test_Authoring.unity](../Assets/Scenes/Test_Authoring.unity) | Stesso percorso usando i prefab di lavoro. [Test_B05_B17.unity](../Assets/Scenes/Test_B05_B17.unity) è un confronto aggiuntivo che usa B17 Runtime |
-| B06, incontro con l’Esploratore | **Kings → Factory → B06 → Prova Authoring** oppure **Prova Runtime** | Arrivo guidato da sinistra e dialogo sul posto |
+| Confronto delle modifiche salvate | [Test_Authoring.unity](../Assets/Scenes/Test_Authoring.unity) | Stesso percorso usando i prefab di lavoro |
+| B06, incontro con l’Esploratore | **Kings → Factory → B06** → [Prova Authoring](../Assets/Scenes/Test_B06_Authoring.unity) oppure [Prova Runtime](../Assets/Scenes/Test_B06_Runtime.unity) | Arrivo guidato da sinistra e dialogo sul posto |
 | B17, camminata guidata verso Tessa | **Kings → Factory → B17 C4 → Prova Runtime** | Il nome C4 è rimasto nel menu. Si vede la Sala A con atmosfera D, HUD Miniatura e **Verso Ostessa** attivo |
 
-Per valutare proporzioni e velocità registra **la scena intera a 16:9**, HUD visibile e stesso percorso tra versioni. Per il dettaglio del master controlla anche a 3840 × 2160 e 1:1. L’anteprima Scene può mostrare A2 dipinto. Giudica il player in Game durante Play. [Test_field descritto in B17.md](../B17.md) mostra la taverna storica. Anche [B05.md](../B05.md) riguarda una prova isolata precedente.
+Per valutare proporzioni e velocità registra **la scena intera a 16:9**, HUD visibile e stesso percorso tra versioni. Per il dettaglio del master controlla anche a 3840 × 2160 e 1:1. L’anteprima Scene può mostrare A2 dipinto. Giudica il player in Game durante Play. Le Build Settings elencano le quattro scene. Solo Test_Runtime è abilitata per la build. Le due sorgenti Authoring servono per l’Editor e B06 legge la cache locale del WebP.
+
+### Confronti in Editor
+
+**Kings → Factory → Confronti** apre una prova temporanea. Premi Play, poi esci e riapri la scena di lavoro senza salvare il confronto. I prefab di prova conservano i riferimenti alle location, ai controlli e alle camere fuori dai pacchetti di gioco.
+
+| Voce | Funzione |
+| --- | --- |
+| [B05 isolata](../B05.md) | Confronto con il master, bacheca, retro e F5 alla soglia per aprire e chiudere la taverna storica |
+| [B17 storica](../B17.md) | Pacchetto 1.465, dialoghi, HUD e prova della pergamena |
+| [Movimento A2](../Movimento.md) | Percorso con il primo rig e i due prefab storici |
+| [Facciata originale e Sala A](../Collaudo_B05_B17.md) | Riferimento aggiuntivo per Mercante 03 e confronto dei fotogrammi |
+
+Dalla radice esegui `python3 Tools/check_scenes.py` con PyYAML. In Edit Mode scegli **Kings → Factory → Verifica quattro scene**. Il comando apre le scene in anteprima e controlla i collegamenti. Per il confronto visivo misura prima Test_Authoring e poi Test_Runtime alla stessa risoluzione. La [prova su copie](../Collaudo_Authoring.md) conserva i prefab modificati localmente e rimuove la scena di appoggio dopo la rilettura. Il comando **Verifica movimento libero** funziona nelle due scene collegate e nei due confronti di movimento. Verifica in Play anche il ritorno F5 e l’incontro B06.
 
 ## Mercante 03 e camminata comune
 

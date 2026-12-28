@@ -2,7 +2,7 @@
 
 Questa cartella raccoglie i 128 file originali dedicati alla B17 nella versione 43 di [Slice MVP 5.0](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17). I percorsi corrispondono alla cartella degli asset del sito. La copia è datata 24 dicembre 2026 e non si aggiorna automaticamente.
 
-Per giocare apri [Test_field.unity](../../Assets/Scenes/Test_field.unity) e premi **Play**. La scena legge le [risorse del prefab](../../Assets/B17) già presenti nel progetto. Puoi consultare la [guida per Codex](../../Docs/HUD3-Prefab.md) e i [comandi](../../B17.md) per fermare lo scambio della pergamena o confrontare la scena con il Master.
+Per giocare scegli **Kings → Factory → Confronti → B17 storica** e premi **Play**. La scena legge le [risorse del prefab](../../Assets/B17) già presenti nel progetto. Puoi consultare la [guida per Codex](../../Docs/HUD3-Prefab.md) e i [comandi](../../B17.md) per fermare lo scambio della pergamena o confrontare la scena con il Master.
 
 ## Riferimenti da usare
 

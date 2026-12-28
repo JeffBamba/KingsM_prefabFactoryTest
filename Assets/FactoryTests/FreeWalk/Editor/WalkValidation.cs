@@ -2,6 +2,7 @@ using Kings.Factory.Actors;
 using System;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Kings.B05;
@@ -17,15 +18,62 @@ namespace Kings.Factory.FreeWalk.Editor
         }
 
         [MenuItem("Kings/Factory/Verifica movimento libero")]
-        public static void Verify()
+        public static void Verify()=>CheckWalk(SceneManager.GetActiveScene());
+
+        [MenuItem("Kings/Factory/Verifica quattro scene")]
+        public static void VerifyScenes()
         {
-            var scene=SceneManager.GetActiveScene();
-            bool linked=scene.path=="Assets/Scenes/Test_B05_B17.unity";
-            Check(linked || scene.path=="Assets/Scenes/Test_Movimento.unity","Apri Test_B05_B17 o Test_Movimento.");
+            Check(!EditorApplication.isPlayingOrWillChangePlaymode && PrefabStageUtility.GetCurrentPrefabStage()==null,
+                  "Esci da Play e dal Prefab Mode.");
+            var paths=new[]{"Test_Runtime","Test_B06_Runtime","Test_Authoring","Test_B06_Authoring"}
+                .Select(s=>"Assets/Scenes/"+s+".unity").ToArray();
+            var build=EditorBuildSettings.scenes;
+            Check(build.Select(s=>s.path).SequenceEqual(paths) && build[0].enabled && build.Skip(1).All(s=>!s.enabled),
+                  "Controlla le quattro voci delle Build Settings e la scena iniziale.");
+            foreach(var path in paths)
+            {
+                var scene=EditorSceneManager.OpenPreviewScene(path);
+                try
+                {
+                    var all=scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<Transform>(true)).ToArray();
+                    Check(all.All(t=>GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject)==0),
+                          "Script mancante in "+path);
+                    Check(all.Count(t=>t.GetComponent<Camera>()!=null)==1,"Camera in "+path);
+                    if(path.Contains("Test_B06_"))
+                    {
+                        var layout=all.Select(t=>t.GetComponent<KMLayout>()).Single(l=>l);
+                        bool runtime=path.EndsWith("_Runtime.unity",StringComparison.Ordinal);
+                        string expected=runtime ? KMExport.Output("B06") : KMExport.Source("B06");
+                        Check(layout.id=="B06" && layout.runtime==runtime &&
+                              PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(layout)==expected,"Collegamento "+path);
+                        layout.Adapter.Check(layout,layout.Read());
+                    }
+                    else CheckWalk(scene,path);
+                }
+                finally{EditorSceneManager.ClosePreviewScene(scene);}
+            }
+            Debug.Log("Factory · quattro scene verificate in Edit Mode. Prova interazioni e resa in Play.");
+        }
+
+        static void CheckWalk(Scene scene,string path=null)
+        {
+            path??=scene.path;
             var roots=scene.GetRootGameObjects();
             T Only<T>() where T:Component =>
                 roots.SelectMany(g=>g.GetComponentsInChildren<T>(true)).Single();
+            Check(roots.SelectMany(r=>r.GetComponentsInChildren<WalkDirector>(true)).Count()==1,
+                  "Apri Test_Authoring, Test_Runtime o un confronto di movimento.");
             var host=Only<WalkDirector>();
+            Check(host.eye && host.room && host.street,"Riferimenti del movimento libero.");
+            var exterior=host.street.GetComponent<KMLayout>();
+            var interior=host.room.GetComponent<KMLayout>();
+            bool linked=interior!=null;
+            bool author=path=="Assets/Scenes/Test_Authoring.unity";
+            bool current=author || path=="Assets/Scenes/Test_Runtime.unity";
+            Check(current ? exterior && interior && exterior.runtime!=author && interior.runtime!=author :
+                !exterior && string.IsNullOrEmpty(path) && (!linked || interior.runtime),
+                "Apri Test_Authoring, Test_Runtime o un confronto di movimento.");
+            if(current)Check(exterior.id=="B05" && interior.id=="B17" && !host.street.enabled,"Regia B05 e B17.");
             Check(host.revised==linked && (!linked || host.actorShader && host.actorShader.isSupported),"Shader del personaggio.");
             if(linked)
             {
@@ -40,14 +88,21 @@ namespace Kings.Factory.FreeWalk.Editor
             Check(A2View.Valid(host.directions,linked),"Atlante del Mercante A2.");
             Check(Only<Camera>()==host.eye && Only<B05Location>()==host.street &&
                   Only<B17Location>()==host.room,"Riferimenti della prova.");
-            Check(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(host.street)=="Assets/B05/Prefabs/B05_Facciata.prefab" &&
-                  PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(host.room)==(linked ? KMExport.Output("B17") : "Assets/B17/Prefabs/B17_Taverna.prefab"),
-                  "Collegamenti ai prefab.");
+            if(!Application.isPlaying)
+            {
+                string Source(Component c)=>AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromOriginalSource(c));
+                string Expected(string id)=>author ? KMExport.Source(id) : KMExport.Output(id);
+                Check(Source(host.street)==(current ? Expected("B05") : "Assets/B05/Prefabs/B05_Facciata.prefab") &&
+                      Source(host.room)==(linked ? Expected("B17") : "Assets/B17/Prefabs/B17_Taverna.prefab"),
+                      "Collegamenti ai prefab.");
+            }
             Check(!host.room.enabled && !host.street.Hero && host.street.Ready,
-                  "La prova deve controllare un solo A2.");
-            var hall=linked ? host.room.GetComponent<KMLayout>().Read().Map(true) : WalkMap.Room;
+                  "La prova deve controllare un solo Mercante.");
+            var hall=linked ? interior.Read().Map(true) : WalkMap.Room;
+            var street=exterior ? exterior.Read().Map(false) : WalkMap.Facade;
+            Check(street.Places.Length==3 && hall.Places.Length==5,"Punti di interazione.");
             if(linked)host.room.GetComponent<B17SalaA>().Check();
-            foreach(var map in new[]{WalkMap.Facade,hall})
+            foreach(var map in new[]{street,hall})
                 foreach(var p in map.Places)
                 {
                     Check(map.Nearest(p.X,p.Y).Id==p.Id,"Distanza per "+p.Name);

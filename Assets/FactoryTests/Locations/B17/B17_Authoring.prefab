@@ -3289,7 +3289,7 @@ MonoBehaviour:
     istruzioni: "Correggi il punto dei piedi e il figlio Indicatore per il clic. Regola Ampiezza sulle 13 sezioni del pavimento. Prova il banco, il tavolo a ovest, il retrobottega sotto la scala, il menestrello a destra e il ritorno alla facciata."
     oggetto: {fileID: 1717001101}
   - titolo: "Esportazione del prefab Runtime"
-    istruzioni: "Salva il prefab con Ctrl+S. Premi Genera Runtime e poi Verifica. Apri Test_Runtime e premi Play. Confronta la stessa posizione in Test_Authoring e Test_B05_B17. Usa R per ripartire, H per nascondere la guida, Spazio per fermarti. Correggi sempre la sorgente Authoring."
+    istruzioni: "Salva il prefab con Ctrl+S. Premi Genera Runtime e poi Verifica. Apri Test_Runtime e premi Play. Confronta la stessa posizione in Test_Authoring e, se serve, in Kings → Factory → Confronti → Facciata originale e Sala A. Usa R per ripartire, H per nascondere la guida, Spazio per fermarti. Correggi sempre la sorgente Authoring."
     oggetto: {fileID: 1717000001}
   requiredSlots: 270000003a0000003e000000460000004700000048000000490000004a0000004b00000052000000530000005400000055000000560000005700000058000000590000005a0000005b0000005c0000005d0000005e0000005f00000061000000a8010000a9010000aa010000ab010000ac010000ad010000ae010000af010000b0010000b1010000b2010000b3010000b4010000b5010000b6010000b7010000b801000095020000960200009702000098020000990200009a0200009b02000020030000
   figure: {fileID: 2800000, guid: a4c6a95fa182df3dc263705f5fa61a11, type: 3}

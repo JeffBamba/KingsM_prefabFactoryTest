@@ -4,7 +4,7 @@ using Sheet = Kings.B17.TavernSession.Sheet;
 
 namespace Kings.B17
 {
-    // Test_field adapter. This is the only owner of the input devices and fake session.
+    // Isolated tavern adapter. This is the only owner of the input devices and fake session.
     // Update delivers commands before B17Location samples the rig. The host poses its camera last.
     [ExecuteAlways, DefaultExecutionOrder(100), DisallowMultipleComponent]
     public sealed class B17Director : MonoBehaviour
@@ -33,7 +33,7 @@ namespace Kings.B17
             if (!location || !eye || !master || !hudMask || !hudShader ||
                 master.width!=3840 || master.height!=2160 || hudMask.width!=3840 || hudMask.height!=2160)
             {
-                Debug.LogError("Test_field · controlla prefab, camera, Master 4K e maschera HUD.",this);
+                Debug.LogError("B17 storica · controlla prefab, camera, Master 4K e maschera HUD.",this);
                 enabled=false;
                 return;
             }

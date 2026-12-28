@@ -8,6 +8,8 @@ Prima di modificare file controlla `git remote -v`, `git branch --show-current` 
 
 **Prima di lavorare su B05, B06 o B17** leggi [Decisioni e collaudo dei tre benchmark](Docs/Decisioni-B05-B06-B17.md). In caso di conflitto con istruzioni storiche su queste scene, segui le decisioni correnti del documento. Aggiornalo quando cambia una decisione, indicando cosa è implementato e cosa resta da provare.
 
+**Scene della Factory.** Mantieni in `Assets/Scenes` le coppie Test_Runtime e Test_Authoring per B05 ↔ B17, Test_B06_Runtime e Test_B06_Authoring per B06. Il percorso iniziale è Test_Runtime. Conserva le prove storiche in **Kings → Factory → Confronti** come prefab Editor temporanei. Non salvare i confronti come scene aggiuntive. Controlla riferimenti e Build Settings con `python3 Tools/check_scenes.py` e, manualmente in Unity, **Kings → Factory → Verifica quattro scene**. Ripeti il controllo in Play prima di dichiarare la resa verificata.
+
 **Regola permanente · Authoring obbligatorio per ogni location della Factory.** Segui [§ 5.1](Docs/HUD3-Prefab.md#51-authoring-per-ogni-location) prima di iniziare. Per ogni nuova location e per ogni revisione di una location migrata consegna insieme i cinque elementi seguenti.
 
 1. Un prefab Authoring con GameObject persistenti e controlli Unity modificabili a mano. È l’unica sorgente delle scelte di scena. Leggi la versione su disco e conserva le modifiche del designer, i riferimenti e i GUID.

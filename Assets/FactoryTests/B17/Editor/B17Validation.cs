@@ -10,7 +10,6 @@ namespace Kings.B17.Editor
     public static class B17Validation
     {
         const string PrefabPath="Assets/B17/Prefabs/B17_Taverna.prefab";
-        const string ScenePath="Assets/Scenes/Test_field.unity";
 
         static void Require(bool ok, string detail)
         {
@@ -45,16 +44,17 @@ namespace Kings.B17.Editor
                 Require(!ShaderUtil.ShaderHasError(shader),"Errore shader: "+shader.name);
             }
 
-            var scene=SceneManager.GetSceneByPath(ScenePath);
-            Require(scene.IsValid() && scene.isLoaded,"Apri Test_field prima della verifica.");
-            var roots=scene.GetRootGameObjects();
-            var view=roots.SelectMany(r=>r.GetComponentsInChildren<B17Location>(true)).Single();
-            var test=roots.SelectMany(r=>r.GetComponentsInChildren<B17Director>(true)).Single();
-            Require(test.location==view && test.eye && test.master && test.hudMask && test.hudShader,
-                "Riferimenti di Test_field incompleti.");
+            var live=SceneManager.GetActiveScene().GetRootGameObjects()
+                .SelectMany(r=>r.GetComponentsInChildren<B17Director>(true)).SingleOrDefault();
+            var fixture=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/FactoryTests/B17/Editor/Taverna.prefab");
+            Require(fixture,"Prova B17 mancante.");
+            var test=live ? live : fixture.GetComponentsInChildren<B17Director>(true).Single();
+            var view=test.location;
+            Require(view && test.eye && test.master && test.hudMask && test.hudShader,
+                "Riferimenti della prova B17 incompleti.");
             Require(!test.transform.IsChildOf(view.transform),"Il banco di prova è dentro al prefab.");
-            if (!Application.isPlaying)
-                Require(PrefabUtility.GetCorrespondingObjectFromSource(view)==model,"Istanza scollegata dal prefab.");
+            if (!Application.isPlaying || !live)
+                Require(PrefabUtility.GetCorrespondingObjectFromOriginalSource(view)==model,"Istanza scollegata dal prefab.");
             else
             {
                 Require(view.Ready,"Apri la sala e attendi il primo fotogramma.");
@@ -63,7 +63,7 @@ namespace Kings.B17.Editor
                 Require(view.GetComponentsInChildren<MeshRenderer>().Length==8,
                     "Attesi i volumi e sette gruppi di elementi.");
             }
-            Debug.Log("B17 · prefab, dipendenze, 97 tracce e riferimenti di Test_field verificati.",view);
+            Debug.Log("B17 · prefab, dipendenze, 97 tracce e riferimenti verificati. Per la resa in Play usa Confronti → B17 storica.",view);
         }
     }
 }

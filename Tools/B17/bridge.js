@@ -11,8 +11,8 @@
     'build-fhd.cjs':'adfce2e50cdeafc6b6e17d2b4ee19dd1f324f670',
     'compact.cjs':'032cfacdb0cf6b486a395cb218eeade627aa8fa4',
     'export.cjs':'466aff07709d44725a416e6765d09c35c06efbb4',
-    'verify.py':'6267e37c42731d7e9fff1b010d1016c979bb231d',
-    'sync.cjs':'e2f93248cc38777aa7f0021aba73fcbc0f66f396'
+    'verify.py':'984e4a8e5fc12795a140edafac4e9eeb6a5459d9',
+    'sync.cjs':'774568447022b816e47a8772ad4229a0e80a9879'
   }
   const id=v=>{assert(/^[a-f0-9]{40}$/.test(v),'Invalid Git id');return v}
   const safe=p=>{assert(/^[A-Za-z0-9_./-]+$/.test(p)&&!p.includes('..'),'Invalid path');return p}
@@ -47,7 +47,7 @@
     const out={}
     for(const entry of await tree(repo,root,true)){
       if(entry.type==='tree')continue
-      if(repo===factory&&!/^(Assets\/(B17[/.]|FactoryTests\/B17[/.]|Scenes\/Test_field\.unity$)|SourceArt\/B17\/|Tools\/B17\/[^/]+$)/.test(entry.path))continue
+      if(repo===factory&&!/^(Assets\/(B17[/.]|FactoryTests\/B17[/.])|SourceArt\/B17\/|Tools\/B17\/[^/]+$)/.test(entry.path))continue
       assert(entry.type==='blob'&&['100644','100755'].includes(entry.mode),'Unexpected Git entry')
       out[safe(entry.path)]=id(entry.sha)
     }
@@ -76,7 +76,7 @@
     await command('cd '+work+" && python3 -c '"+code+"' <<'B17_FILE_DATA'\n"+JSON.stringify(values)+"\nB17_FILE_DATA")
   }
   const paths=Object.keys(fac).filter(p=>
-    /^(Assets\/(B17[/.]|FactoryTests\/B17[/.]|Scenes\/Test_field\.unity$)|SourceArt\/B17\/README\.md$)/.test(p)&&!/\.(png|bytes)$/.test(p))
+    /^(Assets\/(B17[/.]|FactoryTests\/B17[/.])|SourceArt\/B17\/README\.md$)/.test(p)&&!/\.(png|bytes)$/.test(p))
   for(const [key,oid] of Object.entries(fixed)){
     const p='Tools/B17/'+key
     assert(fac[p]===oid,'Exporter changed. Review '+p)

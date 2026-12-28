@@ -2,11 +2,11 @@
 const pkg=require('../../Assets/B05/package.json')
 const output='Temp/B05-FullHD-'+pkg.version+'/'+pkg.name+'/'
 const fs=require('node:fs'),sharp=require('sharp'),assert=require('node:assert/strict'),crypto=require('node:crypto')
-const prefab='Assets/B05/Prefabs/B05_Facciata.prefab',scene='Assets/Scenes/Test_B05.unity'
+const prefab='Assets/B05/Prefabs/B05_Facciata.prefab',scene='Assets/FactoryTests/B05/Editor/Facciata.prefab'
 const guid=new Map(),read=p=>fs.readFileSync(p,'utf8')
 function verifyLinks(){
-  for(const p of ['Assets/B05','Assets/FactoryTests/B05',scene]){
-    const files=[p,...(p===scene?[]:fs.readdirSync(p,{recursive:true}).map(f=>p+'/'+f))]
+  for(const p of ['Assets/B05','Assets/FactoryTests/B05']){
+    const files=[p,...fs.readdirSync(p,{recursive:true}).map(f=>p+'/'+f)]
     for(const f of files.filter(x=>!x.endsWith('.meta'))){
       const meta=read(f+'.meta'),id=meta.match(/^guid: ([a-f0-9]{32})$/m)[1]
       assert(!guid.has(id));guid.set(id,f)
@@ -29,7 +29,7 @@ function verifyLinks(){
   assert(!/B17|Camera:|AudioListener:|Canvas:|FactoryTests/.test(read(prefab)))
   for(const f of fs.readdirSync('Assets/B05/Runtime').filter(x=>x.endsWith('.cs')))
     assert(!/UnityEditor|InputSystem|B17|SceneManager|Resources\.Load/.test(read('Assets/B05/Runtime/'+f)))
-  console.log('GUIDs, isolation and linked scene OK',guid.size)
+  console.log('GUIDs, isolation and linked comparison OK',guid.size)
 }
 async function run(){
   verifyLinks()

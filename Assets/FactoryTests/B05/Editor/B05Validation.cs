@@ -28,14 +28,16 @@ namespace Kings.B05.Factory.Editor
                 Check(!p.StartsWith("Assets/") || p.StartsWith("Assets/B05/"),p);
             Check(location.projector.isSupported && location.layers.isSupported && location.screen.isSupported,
                   "Shader non disponibile.");
-            var scene=SceneManager.GetActiveScene();
-            Check(scene.path=="Assets/Scenes/Test_B05.unity","Apri Test_B05.");
-            var roots=scene.GetRootGameObjects();
-            var view=roots.SelectMany(r=>r.GetComponentsInChildren<B05Location>(true)).Single();
-            var director=roots.SelectMany(r=>r.GetComponentsInChildren<B05Director>(true)).Single();
-            Check(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(view)==Prefab &&
-                  director.location==view && director.eye && director.hudShader && director.hudShader.isSupported,
+            var roots=SceneManager.GetActiveScene().GetRootGameObjects();
+            var live=roots.SelectMany(r=>r.GetComponentsInChildren<B05Director>(true)).SingleOrDefault();
+            var fixture=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/FactoryTests/B05/Editor/Facciata.prefab");
+            Check(fixture,"Prova B05 mancante.");
+            var director=live ? live : fixture.GetComponentsInChildren<B05Director>(true).Single();
+            var view=director.location;
+            Check(view && director.eye && director.hudShader && director.hudShader.isSupported,
                   "Controlla collegamento, camera e HUD.");
+            if (!Application.isPlaying || !live)
+                Check(PrefabUtility.GetCorrespondingObjectFromOriginalSource(view)==location,"Collegamento B05.");
             void Texture(Texture2D t,int w,int h)
             {
                 Check(t && t.width==w && t.height==h && !t.isReadable && t.mipmapCount==1,
@@ -49,9 +51,9 @@ namespace Kings.B05.Factory.Editor
             Texture(view.atlas,2048,1088);Texture(director.masterLeft,1924,2160);
             Texture(director.masterRight,1924,2160);Texture(director.hudMask,3840,2160);
             Check(view.movement.bytes.Length==14676,"Tracce V3.");
-            if (Application.isPlaying)
+            if (Application.isPlaying && live && view.isActiveAndEnabled)
                 Check(view.GetComponentsInChildren<MeshRenderer>(true).Length==9,"Controlla le superfici della vista.");
-            Debug.Log("B05 · prefab isolato, sorgenti 4K e scena di prova verificati.");
+            Debug.Log("B05 · prefab isolato, sorgenti 4K e collegamenti verificati. Per la resa in Play usa Confronti → B05 isolata.");
         }
     }
 }

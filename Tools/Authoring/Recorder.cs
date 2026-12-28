@@ -18,6 +18,9 @@ namespace UnityEngine
     {
         public Transform transform;
         public bool enabled=true;
+        public T GetComponent<T>() where T:class =>
+            this is Kings.Factory.FreeWalk.KMLayout layout && layout.hall
+                ? new Kings.Factory.FreeWalk.B17SalaA() as T : null;
     }
     public partial struct Vector3
     {
@@ -103,3 +106,6 @@ namespace Kings.B05
         public B05Location(){house=props=crowd=merchant=front=effects=new GameObject("Street").transform;}
     }
 }
+
+// Presence marker for the indoor height profile. Meshes are checked in check_sala_a.py.
+namespace Kings.Factory.FreeWalk { public sealed class B17SalaA : UnityEngine.Object {} }

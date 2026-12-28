@@ -1,6 +1,6 @@
 # A2 · Movimento libero in Factory
 
-Prova su **codex/movimento-libero**, dalla revisione `a91dac3e98539e0f518874881f4f7ebd302f8bee` della Prefab Factory. Apri **[Assets/Scenes/Test_Movimento.unity](Assets/Scenes/Test_Movimento.unity)** in Unity 6000.6.3f1 e premi Play. Dai il focus alla Game view. Il menu **Kings → Factory → Verifica movimento libero** controlla i collegamenti in Modifica e il disegno di A2 in Play.
+Prova storica A2 disponibile su `main`. In Unity 6000.6.3f1 scegli **Kings → Factory → Confronti → Movimento A2**, premi Play e dai il focus alla Game view. Il menu **Kings → Factory → Verifica movimento libero** controlla i collegamenti in Modifica e il disegno di A2 in Play.
 
 ## Giro di prova
 
@@ -47,7 +47,7 @@ Nella parte ampia della strada o al centro della sala premi **W** per vedere il 
 
 | Campo | Valore |
 |---|---|
-| ID e ambito | B05 e B17, cammino e riposo del Mercante A2 nella scena Test_Movimento. Ingresso, otto punti e ritorno |
+| ID e ambito | B05 e B17, cammino e riposo del Mercante A2 nel confronto Movimento A2. Ingresso, otto punti e ritorno |
 | Sito HUD 3.0 | Personaggi → Mercante A2 → Blueprint, revisione 48, `6240dec3102b20fc0b7b7e5c53150ff3c8ab6999`. Otto originali 640 × 887 copiati da `public/mercante/blueprint` in [SourceArt/FreeWalk](SourceArt/FreeWalk) con SHA-256. Master, pareri e approvazioni invariati |
 | Ricostruzione | Cinque parti per vista con pivot calibrati. Nei profili l'arto coperto deriva dall'arto visibile in ombra. Per le zone dietro le maniche si usano le pieghe della veste, il dorso e la borsa. Controllare queste zone da vicino |
 | Comportamento | Un solo A2. Selezione a settori con isteresi e correzione della profondità. Fase del passo legata alla distanza percorsa, oscillazione contrapposta di braccia e gambe, ritorno al respiro. Il bordo del camminamento ferma il passo quando blocca il personaggio |
@@ -59,7 +59,7 @@ Nella parte ampia della strada o al centro della sala premi **W** per vedere il 
 | Compressione | Nessuna sequenza di fotogrammi precalcolati. PNG da 1.679.819 byte. Nessuna modifica alle tracce delle location |
 | Proiezione | Camera originale, parallasse disattivato. Lo shader Kings/B17/Livelli applica la trasparenza |
 | Prestazioni | Il simulatore conta un gruppo aggiuntivo per A2 in strada. In sala sono predisposti dieci gruppi invece di otto, inclusi il nuovo materiale e il tavolo separato. CPU, GPU e memoria effettive da misurare in Unity |
-| Collaudo e decisioni | Controlli automatici sotto. Prova del designer in Editor e build da verificare. Test_B05 e Test_field rimangono disponibili. Per tornare al rig laterale usare il commit di partenza della prova. Integrazione e merge richiedono una decisione successiva |
+| Collaudo e decisioni | Controlli automatici sotto. Prova del designer in Editor e build da verificare. B05 isolata e B17 storica rimangono disponibili. Per tornare al rig laterale usare il commit di partenza della prova. Integrazione e merge richiedono una decisione successiva |
 
 ## Verifiche
 

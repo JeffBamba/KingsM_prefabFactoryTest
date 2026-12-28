@@ -139,7 +139,7 @@ static class Program
             Check(reread.lamps[0].x==unedited.lamps[0].x+20,"light not moved");
             var map=reread.Map(l.hall);
             foreach(var p in map.Places)Check(map.Hit(p.MarkX,p.MarkY).Id==p.Id && map.Nearest(p.X,p.Y).Id==p.Id,"hit "+p.Id);
-            if(l.hall)Check(map.Find(ActionId.Table).X==911 && layers[97].dx==12 && layers[83].path!=null,"seating/shadow");
+            if(l.hall)Check(map.Find(ActionId.Table).X==unedited.Map(true).Find(ActionId.Table).X+12 && layers[97].dx==12 && layers[83].path!=null,"seating/shadow");
             var changedStreet=l.hall?null:map;
             var changedRoom=l.hall?map:null;
             var trial=new WalkTrial(true,true,changedStreet,changedRoom);
@@ -162,11 +162,11 @@ static class Program
             var packed=Record(l,f.baked,"Runtime");
             var edited=Record(l,reread,"Modified");
             var editAuthor=Record(l,modified,"EditSource");
-            Check(original.SequenceEqual(packed),"legacy vs runtime");
-            Check(original.SequenceEqual(author),"legacy vs authoring");
-            Check(!original.SequenceEqual(edited),"no visible geometry change");
+            Check(author.SequenceEqual(packed),"authoring vs runtime");
+            if(!l.hall)Check(original.SequenceEqual(packed),"legacy street vs runtime");
+            Check(!packed.SequenceEqual(edited),"no visible geometry change");
             Check(editAuthor.SequenceEqual(edited),"edits lost during packing");
-            var island=Find(l.hall?120:170);
+            var island=Find(l.hall?70:170);
             Shift(island.transform,-10,0);
             Position(l.frame);
             var extra=l.Compile(true);

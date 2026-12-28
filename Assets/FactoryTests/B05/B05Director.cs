@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace Kings.B05.Factory
 {
-    // All session state, hit testing, comparison and mock UI belong to Test_B05.
+    // All session state, hit testing, comparison and mock UI belong to the isolated comparison.
     public sealed class B05Director : MonoBehaviour
     {
         public B05Location location;
@@ -48,6 +48,15 @@ namespace Kings.B05.Factory
         }
         void OnDisable()
         {
+#if UNITY_EDITOR
+            if (room)
+            {
+                room.SetActive(false);Destroy(room);room=null;
+                if (eye) eye.gameObject.SetActive(true);
+                if (location) location.gameObject.SetActive(true);
+            }
+            visiting=false;
+#endif
             if (location) Clock.Reached-=OnCue;
             if (overlay) Destroy(overlay);
             if (mesh) Destroy(mesh);
@@ -146,41 +155,29 @@ namespace Kings.B05.Factory
         }
 
 #if UNITY_EDITOR
-        // Only the Editor host opens the existing independent room. Build Settings stay intact.
-        const string RoomPath="Assets/Scenes/Test_field.unity";
-        UnityEngine.SceneManagement.Scene room;
-        bool loading,visiting;
+        // F5 uses the same isolated B17 controls as the Editor comparison menu.
+        const string RoomPath="Assets/FactoryTests/B17/Editor/Taverna.prefab";
+        GameObject room;
+        bool visiting;
 
         void VisitRoom()
         {
-            if (page!=Sheet.Threshold || loading || visiting || master || wipe) return;
-            if (UnityEngine.SceneManagement.SceneManager.GetSceneByPath(RoomPath).isLoaded)
-            {
-                Debug.LogWarning("B17 è già aperta. Avvia la prova dalla sola Test_B05.",this);
-                return;
-            }
-            loading=true;
+            if (page!=Sheet.Threshold || visiting || master || wipe) return;
+            var source=UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(RoomPath);
+            if (!source) {Debug.LogError("Prova B17 mancante.",this);return;}
+            eye.gameObject.SetActive(false);
+            location.gameObject.SetActive(false);
             try
             {
-                var parameters=new UnityEngine.SceneManagement.LoadSceneParameters(
-                    UnityEngine.SceneManagement.LoadSceneMode.Additive);
-                var operation=UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(RoomPath,parameters);
-                operation.completed+=_=>{
-                    if (!this) return;
-                    loading=false;
-                    room=UnityEngine.SceneManagement.SceneManager.GetSceneByPath(RoomPath);
-                    if (!room.isLoaded) return;
-                    visiting=true;
-                    eye.gameObject.SetActive(false);
-                    location.gameObject.SetActive(false);
-                };
+                room=Instantiate(source);
+                visiting=true;
             }
-            catch (System.Exception ex) {loading=false;Debug.LogException(ex,this);}
+            catch (System.Exception ex) {ResumeStreet();Debug.LogException(ex,this);}
         }
 
         void ResumeStreet()
         {
-            loading=visiting=false;
+            visiting=false;
             eye.gameObject.SetActive(true);
             location.gameObject.SetActive(true);
             page=Sheet.None;
@@ -189,22 +186,16 @@ namespace Kings.B05.Factory
 
         bool RoomControls(Keyboard keyboard)
         {
-            if (loading) return true;
             bool toggle=keyboard!=null && keyboard.f5Key.wasPressedThisFrame;
             if (!visiting)
             {
                 if (toggle) VisitRoom();
-                return loading;
+                return visiting;
             }
-            if (!room.isLoaded) {ResumeStreet();return true;}
-            if (toggle)
+            if (!room || toggle)
             {
-                var unload=UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(room);
-                if (unload!=null)
-                {
-                    loading=true;
-                    unload.completed+=_=>{if(this) ResumeStreet();};
-                }
+                if (room) {room.SetActive(false);Destroy(room);room=null;}
+                ResumeStreet();
             }
             return true;
         }
@@ -256,7 +247,7 @@ namespace Kings.B05.Factory
         void OnGUI()
         {
 #if UNITY_EDITOR
-            if (visiting || loading) return;
+            if (visiting) return;
 #endif
             if (Event.current.type!=EventType.Repaint || scale<=0 || master || wipe) return;
             if (heading==null) {heading=Text(26,Gold);body=Text(19,Color.white);caption=Text(15,Gold);}

@@ -20,7 +20,7 @@
 
 **Per replicare il processo**, compila subito la scheda del § 10. Sostituisci `<ID>` con il codice della location e `<id>` con lo stesso codice minuscolo. Usa i nomi già presenti nel progetto. Misura nella nuova scena camera, livelli, percorsi, capienza, azioni e UI. I valori e comandi di B17 descrivono soltanto la Taverna.
 
-[Prova rapida](../B17.md) · [Prefab B17](../Assets/B17/Prefabs/B17_Taverna.prefab) · [Scena di collaudo](../Assets/Scenes/Test_field.unity) · [Indice delle sorgenti](../SourceArt/B17/README.md) · [B17 sul sito](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17)
+[Prova rapida](../B17.md) · [Prefab B17](../Assets/B17/Prefabs/B17_Taverna.prefab) · [Confronto storico](../Assets/FactoryTests/B17/Editor/Taverna.prefab) · [Indice delle sorgenti](../SourceArt/B17/README.md) · [B17 sul sito](https://kings-merchant-mvp5-workspace.ceruleandart.chatgpt.site/#luoghi/b17)
 
 ## 1. Identifica la consegna
 
@@ -29,9 +29,9 @@
 | Sito e revisione usata | King's Merchant — Slice MVP 5.0, versione 43, commit `2b2314402a27018688ef0245467326ba482095e3` |
 | Location | **B17, Sala della Taverna**. La facciata B05 e il retro B18 hanno flussi distinti |
 | Factory | `JeffBamba/KingsM_prefabFactoryTest`, branch `main` |
-| Unity | 6000.6.3f1, URP 17.6.0. Test_field usa Input System 1.20.0 e uGUI 2.6.0 |
+| Unity | 6000.6.3f1, URP 17.6.0. B17 storica usa Input System 1.20.0 e uGUI 2.6.0 |
 | Consegna visuale | [Assets/B17](../Assets/B17), pacchetto `com.kingsmerchant.location.b17` versione 0.5.0, assembly `Kings.B17` |
-| Prova locale | [Assets/FactoryTests/B17](../Assets/FactoryTests/B17) e Test_field. Eventi e dati fittizi valgono solo per la prova |
+| Prova locale | [Assets/FactoryTests/B17](../Assets/FactoryTests/B17) e B17 storica. Eventi e dati fittizi valgono solo per la prova |
 | Prima prova in Factory | [2d39eed8fb474024bde12c37fb289474c888e36a](https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/2d39eed8fb474024bde12c37fb289474c888e36a/Assets/B17) |
 | Prima prova nel gioco | `JeffBamba/kingsmarchant`, `codex/b17-integration-test`, [45dd448ac31a898ed7e4416262ecdd57e92aedde](https://github.com/JeffBamba/kingsmarchant/commit/45dd448ac31a898ed7e4416262ecdd57e92aedde), DEV0462 · 1.462 |
 | Factory della 1.465 | [Sorgenti e convertitore 132bb72d](https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/132bb72d564462cc98a4c8045086022bfacd80f0), pacchetto 0.5.0 |
@@ -191,7 +191,7 @@ Esegui il controllo dei sorgenti del § 4 e i controlli dei §§ 7.1–7.2. Dist
 1. Crea una cartella per la location sotto `Assets/<ID>/`. Prepara `Art`, `Data`, `Prefabs`, `Runtime`, `Shaders` e un manifest di pacchetto. Per l’esempio vedi [package.json](../Assets/B17/package.json) e [Kings.B17.asmdef](../Assets/B17/Runtime/Kings.B17.asmdef). Usa nomi distinti per location diverse. Mantieni i GUID dei file spostati e genera nuovi GUID per i nuovi asset.
 2. Crea una radice a posizione zero, rotazione identità e scala uno. Sotto la radice separa **Sala**, **Arredi**, **Personaggi** ed **Effetti**. Crea gruppi stabili per i soggetti che il gioco deve poter mostrare o nascondere.
 3. Sul componente di presentazione assegna direttamente shader, texture, geometria e dati di movimento. Evita ricerche globali per nome. La B17 serializza 97 riferimenti di gruppo in ordine di traccia. Il runtime assegna l’ordine di disegno, incluse le eccezioni del tavolo. Più parti dello stesso corpo condividono il gruppo. Se cambi l’ordine, aggiorna insieme dati, riferimenti, codice e test.
-4. Salva la radice come prefab regolare. Per ciascuna location prepara una scena di collaudo con una sola istanza collegata. Per B17 usa `Test_field` e preservala quando prepari altri ambienti. Posa la camera della scena e crea un oggetto esterno con il controller di prova. Assegna nel controller l’istanza, la camera, la texture del Master, la maschera HUD e lo shader dell’interfaccia. Non applicare al prefab le modifiche della simulazione.
+4. Salva la radice come prefab regolare. Utilizza le scene Authoring e Runtime della [guida alle prove](Decisioni-B05-B06-B17.md). Per le prove isolate usa prefab di confronto in Editor. Posa la camera della scena e crea un oggetto esterno con il controller di prova. Assegna nel controller l’istanza, la camera, la texture del Master, la maschera HUD e lo shader dell’interfaccia. Non applicare al prefab le modifiche della simulazione.
 5. Verifica le dipendenze in Unity. Le dipendenze della vista devono essere interne a `Assets/B17`. Genera la variante da distribuire come indicato ai §§ 7.1–7.2. Camera, AudioListener, input, Canvas, testi, fiducia e cronologia della prova restano fuori. Non serve Blender sul computer che esegue il gioco.
 
 | File | Responsabilità |
@@ -205,7 +205,7 @@ Esegui il controllo dei sorgenti del § 4 e i controlli dei §§ 7.1–7.2. Dist
 | [B17Batches.cs](../Assets/B17/Runtime/B17Batches.cs) | Gruppi consecutivi, ordine dei triangoli, visibilità e aggiornamenti selettivi |
 | [B17Contours.cs](../Assets/B17/Runtime/B17Contours.cs) | Rettangoli generati per arredi e quinta inferiore, condivisi fra 4K e Full HD |
 | [Sala.shader](../Assets/B17/Shaders/Sala.shader) e [Livelli.shader](../Assets/B17/Shaders/Livelli.shader) | Proiezione URP a camera fissa o dinamica e composizione dei piani trasparenti |
-| [B17Director.cs](../Assets/FactoryTests/B17/B17Director.cs) | Collega soltanto Test_field a mouse, tasti, tocco e camera |
+| [B17Director.cs](../Assets/FactoryTests/B17/B17Director.cs) | Collega soltanto B17 storica a mouse, tasti, tocco e camera |
 | [B17Hud.cs](../Assets/FactoryTests/B17/B17Hud.cs) e [TavernSession.cs](../Assets/FactoryTests/B17/TavernSession.cs) | Canvas e stato fittizio della prova. Da escludere dalla consegna al gioco |
 
 Gli oggetti che vedi comparire sotto i gruppi durante l’anteprima sono temporanei. Per correggere una posa modifica il dato sorgente o il campionamento. Non salvare quei figli come ulteriori oggetti del prefab.
@@ -227,7 +227,7 @@ Gli oggetti che vedi comparire sotto i gruppi durante l’anteprima sono tempora
 1. Apri **Kings → Factory → Authoring → Apri B05** oppure **Apri B17**. La radice del prefab contiene la guida. Espandi una sezione e premi **Seleziona**. Per ritornare usa **Torna alla guida** sul componente KM Element.
 2. Premi **Mostra anteprima** e lavora nella vista Scene. Nel Quadro 4K un’unità locale corrisponde a un pixel, X verso destra, Y verso l’alto. Usa W, E e R per posizione, rotazione e scala. Per disattivare un elemento usa **Visibile**. I figli seguono il genitore. Lascia invariati il Quadro 4K, la radice e la camera. L’anteprima è una posa statica con il confronto dipinto di A2. **Aggiorna anteprima** applica i cambiamenti a richiesta. Al salvataggio la posa temporanea si chiude.
 3. Salva il prefab con **Ctrl+S**. Per controllare la sorgente in Play apri `Assets/Scenes/Test_Authoring.unity`. Le modifiche alla sola istanza nella scena di prova restano locali. Applica prima al prefab quelle che vuoi conservare.
-4. Nel prefab Authoring salvato premi **Genera Runtime**, poi **Verifica**. Ripeti per ogni location modificata. Apri `Assets/Scenes/Test_Runtime.unity` e premi Play. Il riferimento rimane `Assets/Scenes/Test_B05_B17.unity`. Entrambe le nuove scene usano il collegamento esterno ↔ sala, con un solo Mercante 3D e il confronto F2.
+4. Nel prefab Authoring salvato premi **Genera Runtime**, poi **Verifica**. Ripeti per ogni location modificata. Apri `Assets/Scenes/Test_Runtime.unity` e premi Play. Confronta il risultato con Test_Authoring. Entrambe le nuove scene usano il collegamento esterno ↔ sala, con un solo Mercante 3D e il confronto F2.
 5. Usa **R** per ripartire, **E** per entrare, sederti o parlare, **L** per confrontare le luci, **H** per nascondere le indicazioni e **Spazio** per fermare l’azione. Prova il passaggio della cameriera nei due versi, la seduta e lo scambio con Tessa. Confronta i bordi al 100% e l’intera inquadratura.
 
 #### Oggetti e dipendenze
@@ -254,8 +254,8 @@ I controlli di modifica restano nella sorgente. In Play i buffer di disegno e la
 #### Collaudo ripetibile dei due benchmark
 
 - **Fuori da Unity** esegui `python3 Tools/Authoring/check.py` dalla radice con PyYAML e .NET 8. Legge gli asset YAML, controlla i collegamenti, esegue il compilatore con una gerarchia simulata per le traslazioni e confronta le sequenze di vertici, UV e colori. I tempi riguardano il processo di prova. Il test esclude rasterizzazione, ordinamento effettivo della GPU, importazione, rig 3D in Play e serializzazione nativa.
-- **Su copie**, fuori da Play e da Prefab Mode, scegli **Kings → Factory → Authoring → 1 - Prova salvataggio e modifiche su copie**. Crea una cartella separata sotto `Assets/FactoryTests/KM_Prova_…`, cambia tavolo, luce e punto intermedio in entrambe le location, salva e rilegge le sorgenti, esporta due volte, salva e riapre la scena di prova. Al termine seleziona `Test_Modifiche.unity`. Elimina solo la cartella della singola prova quando non serve più.
-- **In Play** avvia prima il riferimento, poi Authoring e Runtime, infine la scena di modifica. In ciascuna scena attendi Tripo 03 e scegli **Kings → Factory → Authoring → 2 - In Play misura e confronta la scena attiva**. Tieni visibile Game alla stessa risoluzione. Il giro usa passi di simulazione da 1/60 s, attraversa la porta, misura 240 frame per ambiente, controlla seduta, pergamena e ritorno. Scrive PNG e misure in `Library/KM-Authoring` e stampa lo scarto RGB in Console. Controlla anche i bordi a occhio, l’incrocio e le ombre. Ripeti in ultrawide iniziando dal riferimento. Un contatore non disponibile resta da misurare con il Profiler.
+- **Su copie**, fuori da Play e da Prefab Mode, scegli **Kings → Factory → Authoring → 1 - Prova salvataggio e modifiche su copie**. Crea una cartella separata sotto `Assets/FactoryTests/KM_Prova_…`, cambia tavolo, luce e punto intermedio in entrambe le location, salva e rilegge le sorgenti, esporta due volte, salva e riapre la scena di prova. Il comando rimuove la scena temporanea e seleziona `Modifiche.prefab`. Usa **Authoring → Apri confronto su copie**. Elimina solo la cartella della singola prova quando non serve più.
+- **In Play** misura Test_Authoring, Test_Runtime e la copia. Per includere il riferimento storico, misura prima **Kings → Factory → Confronti → Facciata originale e Sala A**. In ciascuna scena attendi Tripo 03 e scegli **Kings → Factory → Authoring → 2 - In Play misura e confronta la scena attiva**. Tieni visibile Game alla stessa risoluzione. Il giro usa passi di simulazione da 1/60 s, attraversa la porta, misura 240 frame per ambiente, controlla seduta, pergamena e ritorno. Scrive PNG e misure in `Library/KM-Authoring` e stampa lo scarto RGB in Console. Controlla anche i bordi a occhio, l’incrocio e le ombre. Ripeti in ultrawide iniziando dal riferimento. Un contatore non disponibile resta da misurare con il Profiler.
 - **Consegna** con il resoconto della [prova Authoring](../Collaudo_Authoring.md). Solo dopo il riscontro del designer può essere autorizzato il passaggio successivo. Il Runtime 4K del laboratorio resta distinto dal pacchetto di gioco Full HD del § 7.1.
 
 ## 6. Distingui idle, azioni e regole del gioco
@@ -316,7 +316,7 @@ Nella [prova B17 C4](../B17_C4.md) il Mercante parte al 135% e raggiunge il banc
 
 **Confronto storico A2.** I dati della revisione A2 che seguono servono a riprodurre la prova precedente. Per il Mercante 03 usa la tabella sopra e il [collaudo B05 ↔ B17](../Collaudo_B05_B17.md).
 
-**Scena di riferimento A2.** La prova storica usava `Assets/Scenes/Test_B05_B17.unity` alla revisione `894c288`. Segui il [collaudo B05 ↔ B17][a2-test]. Per riprodurre esattamente il movimento del Mercante usa i [sorgenti FreeWalk della revisione 1daa8c7][a2-code]. In Play verifica la dicitura **Tripo 03**. Con **F2** confronta il rig dipinto nella stessa posizione. **Errore 3D** indica un problema di importazione o di configurazione. Risolvilo prima di valutare il passo.
+**Scena di riferimento A2.** La prova storica è documentata alla revisione `894c288`. Segui il [collaudo B05 ↔ B17][a2-test]. Per riprodurre esattamente il movimento del Mercante usa i [sorgenti FreeWalk della revisione 1daa8c7][a2-code]. In Play verifica la dicitura **Tripo 03**. Con **F2** confronta il rig dipinto nella stessa posizione. **Errore 3D** indica un problema di importazione o di configurazione. Risolvilo prima di valutare il passo.
 
 #### Cosa riusare per A2
 
@@ -370,7 +370,7 @@ Le prove simulano 24, 30, 60 e 144 fps. Verificano continuità del percorso, app
 
 ### Controlli in Unity
 
-Apri Test_field. Esegui **Kings → Factory → Verifica B17** in modalità Modifica e di nuovo dopo il primo fotogramma in Play. Il [controllo dell’Editor](../Assets/FactoryTests/B17/Editor/B17Validation.cs) esamina prefab, dipendenze, shader, collegamento e riferimenti importati. Completa la [prova manuale](../B17.md).
+Apri **Kings → Factory → Confronti → B17 storica**. Esegui **Kings → Factory → Verifica B17** in modalità Modifica e di nuovo dopo il primo fotogramma in Play. Il [controllo dell’Editor](../Assets/FactoryTests/B17/Editor/B17Validation.cs) esamina prefab, dipendenze, shader, collegamento e riferimenti importati. Completa la [prova manuale](../B17.md).
 
 | Prova | Risultato da ottenere |
 | --- | --- |
@@ -526,7 +526,7 @@ A 1920 × 1080 e camera centrale il conteggio somma le posizioni evitate nei due
 ## 8. Consegna della Factory e prova del designer
 
 1. Prima di pubblicare su `main` della Factory verifica il diff rispetto alla base, gli asset aggiunti, i GUID e l’assenza di dati temporanei, credenziali, cache o modifiche ad altre location. Controlla che il prefab funzioni senza risorse collocate nella cartella di test. Salva e verifica il commit remoto.
-2. Consegna il link al branch e alla scena, la versione Unity, i comandi e il risultato visivo atteso. In GitHub Desktop il designer seleziona la Factory, esegue **Fetch origin**, seleziona `main` e fa **Pull origin** se necessario. In Unity apre la radice della Factory e la scena indicata, quindi preme **Play**. Per B05 ↔ B17 usa [Test_Runtime](../Assets/Scenes/Test_Runtime.unity). [Test_field](../Assets/Scenes/Test_field.unity) e la [prova rapida](../B17.md) riguardano la B17 storica.
+2. Consegna il link al branch e alla scena, la versione Unity, i comandi e il risultato visivo atteso. In GitHub Desktop il designer seleziona la Factory, esegue **Fetch origin**, seleziona `main` e fa **Pull origin** se necessario. In Unity apre la radice della Factory e la scena indicata, quindi preme **Play**. Per B05 ↔ B17 usa [Test_Runtime](../Assets/Scenes/Test_Runtime.unity). **B17 storica** e la [prova rapida](../B17.md) riguardano la B17 storica.
 3. Registra eventuali difetti con posa, comando e risoluzione. Correggi l’arte e il comportamento del prefab nella Factory. Ripeti i controlli sulle parti cambiate e annota il commit effettivamente provato. Un aggiornamento della documentazione può cambiare il commit senza cambiare l’albero del pacchetto.
 4. **Fermati alla prova in Factory** se il designer deve ancora provarla o ha chiesto di parlarne. Per l’integrazione autorizzata usa il commit provato. Il passaggio avviene fra repository senza ZIP, esportazioni manuali di Unity o copie locali da consegnare a Cursor.
 
@@ -601,7 +601,7 @@ Usa i file della B17 come esempio concreto. Per la prossima location individua g
 | Siedi e Alzati | Il gioco chiama `TrySitAtTavern(id)` o `TryStandFromTavern()`. Dopo un successo la vista segue il cambio di stato. Un rifiuto lascia invariata la posa e mostra il messaggio previsto dal gioco |
 | A2 in movimento | Nascondi conversazione e aree cliccabili incompatibili. All’arrivo rileggi l’interlocutore prima di mostrare le risposte. Un refresh della HUD deve lasciare proseguire il passo |
 | Dialoghi | Mantieni battute, condizioni, costi, risposte, eccezioni narrative, voce, scrittura progressiva, ritratto, Fiducia e Diario della partita. Applica la grafica approvata ai pannelli reali |
-| Pergamena | Il comando rimane disponibile. Nella revisione provata manca un evento di gioco che richieda lo scambio. La scorciatoia della prima risposta appartiene esclusivamente a Test_field |
+| Pergamena | Il comando rimane disponibile. Nella revisione provata manca un evento di gioco che richieda lo scambio. La scorciatoia della prima risposta appartiene esclusivamente a B17 storica |
 | Ricaricamento o interruzione | Ripristina la posa logica senza ripetere scelte, ricompense o notifiche. I segnali del prefab servono a sincronizzare la presentazione |
 
 Per ogni altra location definisci separatamente capacità visiva, elenco reale, associazione fra ID e punti di interazione e azioni reciprocamente incompatibili. Evita associazioni basate su testo tradotto, posizione di un pulsante o identità presunte dei personaggi dipinti.
@@ -623,7 +623,7 @@ Prova anche il percorso ordinario dalla mappa, gli orari di chiusura, il tutoria
 
 ### 9.6 Misura le prestazioni prima di estendere il modello
 
-**Prova della B17 confermata sulla 1.465.** Le scorciatoie descritte qui appartengono alla vista del gioco. In Factory usa `Test_field`, Spazio e i comandi della [prova rapida](../B17.md). Il selettore **Use B17** in [TavernInterior.asset][cfg] serve per tornare alla vista precedente del gioco e resta indipendente da questi profili.
+**Prova della B17 confermata sulla 1.465.** Le scorciatoie descritte qui appartengono alla vista del gioco. In Factory usa `B17 storica`, Spazio e i comandi della [prova rapida](../B17.md). Il selettore **Use B17** in [TavernInterior.asset][cfg] serve per tornare alla vista precedente del gioco e resta indipendente da questi profili.
 
 1. Registra versione, dispositivo, Editor o build, risoluzione della Game view, dimensioni del target, limite FPS e VSync. In Editor o build di sviluppo apri **K → b17-taverna → sei-in-sala → GIOCA / RIPRISTINA CHECKPOINT**. Dai il focus alla Game view. La modalità predefinita è **B**.
 2. **Confronto visivo.** Attendi la cameriera a sinistra. Tieni premuto **F4** per fermare l’animazione della sala e l’orologio di preparazione nella sandbox. Premi **F6** più volte mantenendo F4 premuto. A riproduce la resa 1.464 incluso il tavolo all’ordine 166. B usa le quattro ottimizzazioni e il tavolo all’ordine 171. Rilascia F4 per riprendere. Con F6 durante il cammino verifica continuità del passo, arrivo e dialogo singoli.

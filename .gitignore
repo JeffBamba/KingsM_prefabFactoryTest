@@ -136,3 +136,7 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local copies created only by the manual Authoring probe
+/Assets/FactoryTests/KM_Prova_*/
+/Assets/FactoryTests/KM_Prova_*.meta

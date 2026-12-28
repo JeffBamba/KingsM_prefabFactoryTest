@@ -67,7 +67,14 @@ def benchmark(code):
     items = [node(src, i) for i in src if 'Transform' in src[i]]
     channels = [s for n in items if 'control' in n for s in n['control']['slots']]
     assert len(channels) == len(set(channels)) and sorted(channels) == sorted(unpack(a['requiredSlots']))
-    assert len([v for v in dst.values() if 'GameObject' in v]) == 1
+    if code == 'B05':
+        assert sum('GameObject' in v for v in dst.values()) == 1
+    else:
+        # Sala A keeps the projected mesh hierarchy, unlike the former flat test.
+        assert not any('slots' in v.get('MonoBehaviour', {}) for v in dst.values())
+        assert sum('MeshFilter' in v for v in dst.values()) == 309
+        assert all(src[k] == v for k,v in dst.items() if 'MeshFilter' in v)
+        assert any(len(v.get('MonoBehaviour', {}).get('clienti', [])) == 30 for v in dst.values())
     print(f"{code}: {len(items)} objects, {len(channels)} bindings, {len(a['guida'])} guide sections", flush=True)
     return {'id': code, 'items': items, 'frame': a['frame']['fileID'], 'slots': channels, 'baked': b['baked']}
 
