@@ -688,6 +688,16 @@ Le quattro scene e i rispettivi GUID sono invariati rispetto a `e9d10f7`. Le pro
 
 **Prova in Unity** — Dopo l’importazione eseguire **Kings → Factory → Verifica quattro scene** e provare in Play il percorso di andata e ritorno, l’incontro B06, il passaggio F5 nel confronto B05 e la resa visiva. Compilazione in Editor, build e prestazioni su hardware reale restano da verificare.
 
+### 10.2 Pulizia della Factory · B05, B06 e B17
+
+**Prova guidata** — In Unity apri **Kings → Factory → B17 Taverna → Prova Runtime**. Per la prova libera apri `Assets/Scenes/Test_Runtime.unity`. Il percorso guidato usa gli stessi prefab e comandi di prima, compresa la registrazione.
+
+Rispetto a `01cf535`, le quattro scene e tutti i 14 prefab conservano contenuti e GUID. Sono usciti da `Assets` il tutorial URP, il vecchio fondale C4 con le sue quinte e il rig 3D A2 con le due texture. Questi ultimi tre file sono conservati in `SourceArt/FreeWalk/A2`. F2 usa l’atlante dipinto. Il profilo `SampleSceneProfile` serve ancora ai profili grafici PC e mobile e alla prova storica.
+
+[Collaudo automatico su efe9d65](https://github.com/JeffBamba/KingsM_prefabFactoryTest/actions/runs/52401706633) superato su Linux. Verificati GUID e collegamenti, prove guidate e libere, risorse, simulazioni .NET, confronto Authoring/Runtime, integrità dell’archivio e test Blender su A2. Su una copia completa esegui `python3 Tools/check_assets.py` e `python3 Tools/check_scenes.py`. Il primo segnala file da esaminare senza cancellarli. Gli script e gli assembly vanno esaminati anche nel codice.
+
+**Da verificare in Unity 6000.6.3f1** — Compilazione, comando **Verifica quattro scene**, Play in movimento libero e nella prova guidata, dialogo B06, F2, confronti, registrazione, build e prestazioni.
+
 [trial]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/DEV_REPORT_0465.md
 [render]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/Reports/B17/DEV0465/render.csv
 [timer]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/KingsMarchant/Assets/Presentation/TavernRenderTrial.cs
