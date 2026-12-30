@@ -6,6 +6,8 @@ namespace Kings.Factory.FreeWalk
 {
     // One motor, one interaction gate. No input polling, renderer or gameplay state here.
     public enum Phase { Free, Approach, Climb, Descend, Leaving, Panel, Letter, Sit, Seated, Rise }
+    // Factory B17 only. Intent is independent of the current visual phase.
+    public enum HallCommand { None, Host, Letter, Eavesdrop, Guests, Musician, BackRoom, Exit }
 
     public sealed class WalkTrial
     {
@@ -24,6 +26,11 @@ namespace Kings.Factory.FreeWalk
         public bool Paused { get; set; }
         public bool Received { get; private set; }
         public bool Indoors => Map==roomMap;
+        public bool DirectedHall => scriptedHall && Indoors;
+        public HallCommand HallSelection { get; private set; }
+        public bool HallQueued => DirectedHall && HallSelection!=hallExecuting;
+        readonly bool scriptedHall;
+        HallCommand hallExecuting;
         public int Revision { get; private set; }
         public const float ClimbTime=1.84f;
         public const float StairSeconds=1.53f;
@@ -49,10 +56,11 @@ namespace Kings.Factory.FreeWalk
         public float Scale => Profile==null ? Map.ScaleAt(Y) : Profile.HeightAt(Y)/480;
         public readonly float DepthRatio;
         public WalkTrial(bool newCostume=false,bool spatial=false,WalkMap street=null,WalkMap room=null,
-                         ActorProfile outside=null,ActorProfile inside=null)
+                         ActorProfile outside=null,ActorProfile inside=null,bool scriptedHall=false)
         {
             streetMap=street??WalkMap.Facade; roomMap=room??WalkMap.Room;
             revised=newCostume;
+            this.scriptedHall=scriptedHall;
             tripo=revised && spatial;
             streetProfile=outside??WalkLighting.For(false,tripo);
             roomProfile=inside??WalkLighting.For(true,tripo);
@@ -71,6 +79,7 @@ namespace Kings.Factory.FreeWalk
         void Spawn(WalkMap map,float x,float y,A2Facing face)
         {
             Map=map;X=x;Y=y;Face=face;StartScale=Scale;
+            HallSelection=hallExecuting=HallCommand.None;
             Entering=WalkingTo=false;
             Selected=default;
             Switch(Phase.Free);
@@ -92,7 +101,7 @@ namespace Kings.Factory.FreeWalk
         }
         public void Point(float x,float y)
         {
-            if (Mode!=Phase.Free || Paused || x<0 || x>3840 || y<0 || y>2160) return;
+            if (DirectedHall || Mode!=Phase.Free || Paused || x<0 || x>3840 || y<0 || y>2160) return;
             var spot=Map.Hit(x,y);
             if (spot.Id!=ActionId.None)
             {
@@ -108,7 +117,7 @@ namespace Kings.Factory.FreeWalk
         }
         public bool Interact(ActionId requested=ActionId.None)
         {
-            if (Paused) return false;
+            if (Paused || DirectedHall) return false;
             if (Mode==Phase.Seated) { Switch(Phase.Rise);return true; }
             if (Mode!=Phase.Free) return false;
             var nearby=Nearby;
@@ -121,19 +130,66 @@ namespace Kings.Factory.FreeWalk
 
         public bool TakeLetter()
         {
-            if (Paused || Mode!=Phase.Panel || Selected.Id!=ActionId.Tessa) return false;
+            if (DirectedHall || Paused || Mode!=Phase.Panel || Selected.Id!=ActionId.Tessa) return false;
             Switch(Phase.Letter);return true;
         }
 
         public void Back()
         {
             if (Paused) {Paused=false;return;}
+            if (DirectedHall) return; // the dialogue remains available; choices own the choreography
             if (Mode==Phase.Seated) {Switch(Phase.Rise);return;}
             if (Mode==Phase.Panel || Mode==Phase.Approach || Mode==Phase.Letter)
             {
                 WalkingTo=false;Switch(Phase.Free);return;
             }
             if (Mode==Phase.Free && !Entering) WalkingTo=false;
+        }
+
+        static bool TableCommand(HallCommand command) =>
+            command==HallCommand.Eavesdrop || command==HallCommand.Guests;
+
+        static ActionId Destination(HallCommand command)
+        {
+            switch(command)
+            {
+                case HallCommand.Host: case HallCommand.Letter: return ActionId.Tessa;
+                case HallCommand.Eavesdrop: case HallCommand.Guests: return ActionId.Table;
+                case HallCommand.Musician: return ActionId.Musician;
+                case HallCommand.BackRoom: return ActionId.BackRoom;
+                case HallCommand.Exit: return ActionId.Street;
+                default: return ActionId.None;
+            }
+        }
+
+        // Accept an intent now, while the independent ambient clock and path keep moving.
+        // The latest choice replaces an unfinished approach; gestures at contact finish first.
+        public bool RequestHall(HallCommand command)
+        {
+            if(!DirectedHall || Paused || Mode==Phase.Leaving || command==HallCommand.None ||
+               Map.Find(Destination(command)).Id==ActionId.None) return false;
+            if(command==HallSelection && !(command==HallCommand.Letter && Mode==Phase.Panel &&
+                hallExecuting==HallCommand.Letter)) return false;
+            HallSelection=command;
+            if(Mode==Phase.Letter || Mode==Phase.Sit || Mode==Phase.Rise) return true;
+            if(Mode==Phase.Seated)
+            {
+                if(TableCommand(command)) hallExecuting=command;
+                else Switch(Phase.Rise);
+                return true;
+            }
+            StartHallRoute();
+            return true;
+        }
+
+        void StartHallRoute()
+        {
+            hallExecuting=HallSelection;
+            var target=Map.Find(Destination(hallExecuting));
+            if(target.Id==ActionId.None){Switch(Phase.Free);return;}
+            Selected=target;
+            Aim(target.X,target.Y,target.Look);
+            Switch(Phase.Approach);
         }
 
         void BeginAction()
@@ -144,6 +200,8 @@ namespace Kings.Factory.FreeWalk
                 case ActionId.Door: Switch(Phase.Climb);break;
                 case ActionId.Street: Switch(Phase.Leaving);break;
                 case ActionId.Table: Switch(Phase.Sit);break;
+                case ActionId.Tessa when DirectedHall && hallExecuting==HallCommand.Letter:
+                    Switch(Phase.Letter);break;
                 default: Switch(Phase.Panel);break;
             }
         }
@@ -206,6 +264,7 @@ namespace Kings.Factory.FreeWalk
         public void Tick(float dt,float horizontal=0,float vertical=0)
         {
             if (Paused || !(dt>0) || float.IsInfinity(dt)) return;
+            if(DirectedHall)horizontal=vertical=0;
             StartScale=Scale;
             reveal=Math.Max(0,reveal-dt/.32f);
             Time+=dt;
@@ -237,21 +296,37 @@ namespace Kings.Factory.FreeWalk
                     if (Time>=Stairs) Switch(Phase.Free);
                     break;
                 case Phase.Sit:
-                    if (Time>=SeatTime) Switch(Phase.Seated);
+                    if (Time>=SeatTime)
+                    {
+                        Switch(Phase.Seated);
+                        if(DirectedHall && HallQueued)
+                        {
+                            if(TableCommand(HallSelection))hallExecuting=HallSelection;
+                            else Switch(Phase.Rise);
+                        }
+                    }
                     break;
                 case Phase.Rise:
-                    if (Time>=SeatTime) Switch(Phase.Free);
+                    if (Time>=SeatTime)
+                    {
+                        if(DirectedHall)StartHallRoute();
+                        else Switch(Phase.Free);
+                    }
                     break;
                 case Phase.Letter:
                     if (Time>=ExchangeAt) Received=true;
-                    if (Time>=LetterTime) Switch(Phase.Panel);
+                    if (Time>=LetterTime)
+                    {
+                        if(DirectedHall && HallQueued)StartHallRoute();
+                        else Switch(Phase.Panel);
+                    }
                     break;
             }
         }
 
         public void WalkToCounter()
         {
-            if(!Indoors || Mode!=Phase.Free || Paused)return;
+            if(!Indoors || Mode!=Phase.Free || Paused || DirectedHall)return;
             var tessa=Map.Find(ActionId.Tessa);
             Aim(tessa.X,tessa.Y,tessa.Look);
         }
@@ -267,6 +342,12 @@ namespace Kings.Factory.FreeWalk
                 Spawn(roomMap,entry.X,roomMap.ClampY(entry.X,entry.Y+24),A2Facing.N);
                 Entering=true;
                 Aim(entry.X,entry.Y-220,A2Facing.N);
+            }
+            if(DirectedHall)
+            {
+                HallSelection=HallCommand.Host;
+                StartHallRoute();
+                Entering=true;
             }
         }
 

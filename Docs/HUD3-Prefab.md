@@ -710,6 +710,12 @@ Rispetto a `01cf535`, le quattro scene e tutti i 14 prefab conservano contenuti 
 
 **Da verificare in Unity** — Compilazione, importazione 4K e FBX, avvio senza cache su una copia pulita, passaggio B06 → B05, transizioni, movimento, controlli manuali, un solo Mercante visibile, HUD, registrazione, build, CPU, GPU e memoria. Il simulatore non esegue il ciclo Play dell’Editor.
 
+### 10.4 Esperimento regia UI · B17 · 30 dicembre 2026
+
+**Factory main, base 6cf6f25.** Il designer chiede una prova localizzata a B17. `Assets/Scenes/Test_Runtime.unity` → Play → F8 (anche attraversamento da B05 o giro completo). La UI dell’ostessa si apre al primo fotogramma utile; il Mercante 03 entra e cammina automaticamente. Le scelte selezionano gli stessi cinque arrivi del `KMLayout` della Sala A. Il motore conserva la cadenza Walk D, scala indoor, rig, dati di movimento, quinte, camera fissa e tutte le sorgenti. Non si aggiungono prefab, scene, asset, componenti o modifiche al Runtime derivato. Aggiornata solo la guida di utilizzo nella sorgente Authoring. Il comando manuale Genera Runtime rimane invariato.
+
+Il panel dimostrativo non modifica la partita e le due scelte al tavolo usano la sola seduta esistente. `Tools/Authoring/Program.cs` verifica il nuovo percorso con i dati Runtime (24, 30, 60, 120 e 165 Hz), ingresso immediato, reindirizzamento, deduplicazione, pausa, seduta/alzata, scambio e rientro B05. `KMProbe` usa le azioni UI per il confronto in Play. Collaudo operativo, compilazione dell’Editor Unity, verifica visuale della UI e prestazioni (CPU/GPU, memoria), export-rilettura su copie: da verificare su macchina Unity; nessun esito del designer ancora dichiarato. [Procedura](../B17.md#test-regia-ui-30-dicembre-2026).
+
 [trial]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/DEV_REPORT_0465.md
 [render]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/Reports/B17/DEV0465/render.csv
 [timer]: https://github.com/JeffBamba/kingsmarchant/blob/2e8ba56d160d513b6ecc4deb7d90453d97f7f0a6/KingsMarchant/Assets/Presentation/TavernRenderTrial.cs

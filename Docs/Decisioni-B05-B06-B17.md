@@ -1,6 +1,6 @@
 # B05, B06 e B17 · Decisioni della Prefab Factory
 
-Aggiornato il 29 dicembre 2026. Giro unico su base `2db1afb` di `JeffBamba/KingsM_prefabFactoryTest`. [Versione Unity](../ProjectSettings/ProjectVersion.txt) **6000.6.3f1**.
+Aggiornato il 30 dicembre 2026. Giro unico su base `2db1afb` di `JeffBamba/KingsM_prefabFactoryTest`. [Versione Unity](../ProjectSettings/ProjectVersion.txt) **6000.6.3f1**.
 
 **Unica linea di lavoro per tutte le location della Factory · `main`.** Controlla repository, branch e modifiche locali prima di intervenire. Preserva i file non tracciati. Evita cambi di branch forzati. La repository del gioco `JeffBamba/kingsmarchant` ha il proprio flusso di integrazione. Un intervento sui benchmark della Factory non autorizza modifiche alla mappa del gioco, al sito HUD 3.0, ai pacchetti distribuiti o al `main` del gioco.
 
@@ -25,12 +25,16 @@ Il [commit di unione 9cb988c](https://github.com/JeffBamba/KingsM_prefabFactoryT
 
 Il consolidamento comprende il lavoro pubblicato su GitHub. Le modifiche locali non pubblicate restano sui singoli computer.
 
+## Prova B17 · Regia UI · 30 dicembre 2026
+
+Esperimento richiesto, non ancora approvato come standard: soltanto la sala B17 passa da navigazione libera a regia automatica guidata dalla UI. **Test_Runtime → Play → F8** (oppure ingresso dalla porta di B05 o giro completo). Il panel di Tessa compare subito, anche durante l’ingresso; non dipende da `Phase.Panel`. WASD, frecce, clic sul pavimento ed E non controllano il Mercante in B17. Le scelte UI instradano i cinque punti già editabili nel prefab e il motore Walk D. Le due scelte al tavolo condividono l’unico posto disponibile; non simulano nuove informazioni, dialoghi o costi reali. Lo scambio della pergamena conserva tempi e contatto; un comando successivo resta selezionabile mentre si completa il gesto, e poi parte. In navigazione automatica un nuovo comando rimpiazza l’approccio immediatamente, senza teleport. F2/F3, pausa, effetti e animazioni ambientali restano. B05 mantiene la navigazione libera, B06 e F9 sono invariati; nessuna modifica al gioco. Per test e limiti vedi [B17](../B17.md#test-regia-ui-30-dicembre-2026).
+
 ## Quale prova aprire
 
 | Obiettivo | In Unity | Risultato atteso in Game |
 | --- | --- | --- |
-| Giro completo | [Test_Runtime.unity](../Assets/Scenes/Test_Runtime.unity) → Play oppure **Kings → Factory → Prova le tre location** | Fuori le Mura, incontro, Fronte Taverna, ingresso e arrivo al banco. E avvia il dialogo con Tessa |
-| B05 → B17 → B05, movimento libero | Test_Runtime → F7 | Facciata, ingresso con **E**, Sala A con atmosfera D, ritorno all’esterno |
+| Giro completo | [Test_Runtime.unity](../Assets/Scenes/Test_Runtime.unity) → Play oppure **Kings → Factory → Prova le tre location** | Fuori le Mura, incontro, Fronte Taverna, ingresso e arrivo al banco. dialogo di Tessa già aperto all’ingresso |
+| B05 libera → B17 regia UI → B05 | Test_Runtime → F7 | Facciata, ingresso con **E**, Sala A con atmosfera D, ingresso automatico e ritorno via scelta UI |
 | Confronto delle modifiche salvate | [Test_Authoring.unity](../Assets/Scenes/Test_Authoring.unity) | Stesso percorso usando i prefab di lavoro |
 | B06, incontro con l’Esploratore | **Kings → Factory → B06** → [Prova Authoring](../Assets/Scenes/Test_B06_Authoring.unity) oppure [Prova Runtime](../Assets/Scenes/Test_B06_Runtime.unity) | Arrivo guidato da sinistra e dialogo sul posto |
 | B17, camminata guidata verso Tessa | **Kings → Factory → B17 Taverna → Prova Runtime** | Sala A con atmosfera D, HUD Miniatura e **Verso Ostessa** attivo |
@@ -39,7 +43,7 @@ Per valutare proporzioni e velocità registra **la scena intera a 16:9**, HUD vi
 
 ### Un solo Play
 
-F6 ripete Fuori le Mura isolata con interazione E. F7 apre Fronte Taverna e F8 porta all’interno. F9 avvia il percorso registrabile verso l’ostessa. F10 ripete il giro completo. Nel giro, l’incontro con l’Esploratore parte da solo. B06 ha un percorso guidato e il cambio verso B05 avviene in dissolvenza. Dalla facciata usa WASD, frecce o clic per prendere il controllo. Spazio mette in pausa. A Tessa premi E per parlare. Per uscire raggiungi il rombo in basso e premi E.
+F6 ripete Fuori le Mura isolata con interazione E. F7 apre Fronte Taverna e F8 porta alla regia UI della sala. F9 avvia il percorso registrabile verso l’ostessa. F10 ripete il giro completo. Nel giro, l’incontro con l’Esploratore parte da solo. B06 ha un percorso guidato e il cambio verso B05 avviene in dissolvenza. Dalla facciata usa WASD, frecce o clic per prendere il controllo. Spazio mette in pausa. In sala Tessa saluta mentre il Mercante cammina. Per uscire scegli Torna alla facciata dal panel.
 
 Ogni location ha una sola coppia Authoring e Runtime. F2 usa l’atlante dipinto. Il modello A2 storico resta in `SourceArt/FreeWalk/A2`. I confronti precedenti si trovano nella [revisione archiviata](https://github.com/JeffBamba/KingsM_prefabFactoryTest/tree/2db1afbcdf8e866a8701f1bd7118d721bd4b3906).
 
@@ -90,7 +94,7 @@ Prevedere corsa tenendo premuto **Shift** oppure con **doppio clic** verso la de
 
 **Personaggi e quinte.** Lo stile e le proporzioni di ostessa, cameriera e clienti seguono Mercante 03. Gli avventori dipinti hanno 30 punti per gesti rapidi e poco teatrali, ritmo 1,38 e ampiezza 0,48. Non sono 30 rig indipendenti. In `QuinteA_D.png` il rosso governa le quinte, il verde maschera il servizio e il blu ripulisce il braccio dipinto con `FondoBrindisiA.png` prima del brindisi animato. Controlla sorpassi, vassoio, boccale, accessori e ombre. Mantieni la **HUD Miniatura di HUD 3.0** in sovraimpressione sulla scena intera, senza cornice interna. **H** nasconde anche la Miniatura nella sala collegata. Non dare per scontata la stessa HUD in tutte le prove.
 
-**Percorso.** Prova tavolo e seduta a sinistra, avvicinamento a Tessa con clic e **E** all’arrivo, menestrello, retrobottega e uscita in primo piano. Verifica a parte il gesto di consegna al banco. La rimozione della pergamena riguarda B06. Nella prova guidata disattiva **Verso Ostessa** e premi **R** per confrontare la traversata laterale. **Spazio** sospende e riprende la prova.
+**Percorso.** Prova dal panel tavolo e seduta a sinistra, avvicinamento automatico a Tessa, menestrello, retrobottega e uscita in primo piano. Verifica a parte il gesto di consegna al banco. La rimozione della pergamena riguarda B06. Nella prova guidata disattiva **Verso Ostessa** e premi **R** per confrontare la traversata laterale. **Spazio** sospende e riprende la prova.
 
 ## Prima di dichiarare conclusa una modifica
 

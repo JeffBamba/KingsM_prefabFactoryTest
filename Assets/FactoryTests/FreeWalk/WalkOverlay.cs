@@ -10,6 +10,17 @@ namespace Kings.Factory.FreeWalk
         public static readonly Rect Panel=new Rect(304,438,672,239);
         public static readonly Rect Choice=new Rect(340,600,378,48);
         public static readonly Rect Close=new Rect(735,600,206,48);
+        // A persistent conversation panel, never a movement target. Same hit rects as painting.
+        static readonly Rect HallPanel=new Rect(932,93,328,545);
+        static readonly HallCommand[] HallChoices={HallCommand.Host,HallCommand.Letter,HallCommand.Eavesdrop,
+            HallCommand.Guests,HallCommand.Musician,HallCommand.BackRoom,HallCommand.Exit};
+        static Rect HallButton(int index)=>new Rect(946,279+index*48,300,42);
+        public static HallCommand HallHit(Vector2 pointer)
+        {
+            for(int i=0;i<HallChoices.Length;i++)
+                if(HallButton(i).Contains(pointer))return HallChoices[i];
+            return HallCommand.None;
+        }
         static readonly Color Ink=new Color(.028f,.068f,.085f,.97f);
         static readonly Color Gold=new Color(.95f,.77f,.41f);
         static readonly Color Brass=new Color(.54f,.34f,.13f);
@@ -146,19 +157,76 @@ namespace Kings.Factory.FreeWalk
             if (tessa) Button(Choice,trial.Received ? "Rivedi lo scambio   ·   E" : "Chiedi la pergamena   ·   E",pointer,true);
             Button(Close,"Chiudi   ·   Esc",pointer);
         }
-        void HelpPage(bool revised)
+        void HallDialogue(WalkTrial trial,Vector2 pointer)
+        {
+            string heading="Tessa · Ostessa",message="«Benvenuto, mercante! Accomodati. Che cosa posso offrirti?»";
+            string status="";
+            switch(trial.HallSelection)
+            {
+                case HallCommand.Letter:
+                    message=trial.Received ? "«Conserva il foglio. Riconoscerai il sigillo anche al buio.»" :
+                        "«Ho tenuto da parte una pergamena per te.»";
+                    break;
+                case HallCommand.Eavesdrop:
+                    heading="Il tavolo · In ascolto";
+                    message="Il Mercante si accomoda al tavolo per ascoltare gli avventori.";
+                    break;
+                case HallCommand.Guests:
+                    heading="Gli avventori";
+                    message="Il Mercante si unisce agli avventori per conversare.";
+                    break;
+                case HallCommand.Musician:
+                    heading="Il menestrello";
+                    message="«Accomodati accanto al fuoco, amico.»";
+                    break;
+                case HallCommand.BackRoom:
+                    heading="Retrobottega";message="Sotterfugio · In sviluppo";break;
+                case HallCommand.Exit:
+                    message="«Buona fortuna, mercante. A presto!»";break;
+            }
+            if(trial.HallQueued)status="Il Mercante conclude il gesto in corso.";
+            else if(trial.Mode==Phase.Letter)status=trial.Time>=WalkTrial.ExchangeAt ?
+                "Pergamena ricevuta" : "Tessa apre la pergamena";
+            else if(trial.WalkingTo)status=trial.Entering && trial.HallSelection==HallCommand.Host ?
+                "Il Mercante entra nella sala." : "Il Mercante si avvicina.";
+            else if(trial.Mode==Phase.Sit || trial.Mode==Phase.Rise)status="Il Mercante cambia posizione.";
+            else if(trial.Mode==Phase.Seated)status="Seduto al tavolo.";
+            Plaque(HallPanel,Ink);
+            GUI.Label(new Rect(944,104,304,38),heading,title);
+            Fill(new Rect(958,148,276,1),Brass);
+            GUI.Label(new Rect(953,153,286,80),message,line);
+            GUI.Label(new Rect(948,235,296,37),status,caption);
+            for(int i=0;i<HallChoices.Length;i++)
+            {
+                var choice=HallChoices[i];
+                string label;
+                switch(choice)
+                {
+                    case HallCommand.Host: label="Parla con Tessa";break;
+                    case HallCommand.Letter: label=trial.Received ? "Rivedi la pergamena" : "Chiedi la pergamena";break;
+                    case HallCommand.Eavesdrop: label="Siediti da solo · Origlia";break;
+                    case HallCommand.Guests: label="Siediti con gli avventori";break;
+                    case HallCommand.Musician: label="Ascolta il menestrello";break;
+                    case HallCommand.BackRoom: label="Retrobottega";break;
+                    default: label="Torna alla facciata";break;
+                }
+                Button(HallButton(i),label,pointer,choice==trial.HallSelection);
+            }
+        }
+        void HelpPage(bool revised,bool hall)
         {
             Fill(new Rect(0,0,1280,720),Dim);
             Plaque(new Rect(305,144,670,414),Ink);
-            GUI.Label(new Rect(323,174,634,43),"Muoversi nella Cittadella",title);
+            GUI.Label(new Rect(323,174,634,43),hall ? "Taverna · Regia delle azioni" : "Muoversi nella Cittadella",title);
             GUI.Label(new Rect(345,225,590,225),
+                hall ? "Tessa ti accoglie mentre il Mercante entra. Scegli subito un'azione nel dialogo.\n\nIl Mercante raggiunge automaticamente il punto scelto; nuove scelte aggiornano il percorso.\n\nPer uscire scegli Torna alla facciata." :
                 "WASD o frecce per le otto direzioni. Clic per camminare.\n"+
                 "Clicca un rombo lontano per avvicinarti.\n\n"+
                 "Quando compare il nome, premi E oppure clicca il suggerimento per interagire.\n\n"+
                 "Per uscire dalla sala raggiungi il rombo in basso al centro.",line);
             GUI.Label(new Rect(312,451,656,30),"H   Indicatori     ·     L   Luci     ·     Spazio   Pausa     ·     R   Ricomincia",caption);
             if(revised)GUI.Label(new Rect(317,478,646,25),"F2   Confronta il Mercante 3D e la versione dipinta",small);
-            GUI.Label(new Rect(317,502,646,27),revised ? "Da fermo     1   Sguardo     2   Documento     3   Pipa     ·     F1   Riprendi" : "F1, Esc o clic per riprendere",small);
+            GUI.Label(new Rect(317,502,646,27),revised && !hall ? "Da fermo     1   Sguardo     2   Documento     3   Pipa     ·     F1   Riprendi" : "F1, Esc o clic per riprendere",small);
         }
 
         public void Paint(WalkTrial trial,Vector2 offset,float scale,Vector2 pointer,
@@ -187,7 +255,7 @@ namespace Kings.Factory.FreeWalk
                     Plaque(badge,Ink);GUI.Label(badge,version,small);
                 }
                 Button(Help,"Comandi   ·   F1",pointer);
-                if (trial.Mode==Phase.Free)
+                if (trial.Mode==Phase.Free && !trial.DirectedHall)
                 {
                     Marks(trial,pointer,time);
                     if (hint)
@@ -196,16 +264,21 @@ namespace Kings.Factory.FreeWalk
                         Plaque(r,Ink);GUI.Label(r,"WASD, frecce o clic per muoverti     ·     E per interagire da vicino",caption);
                     }
                 }
-                if (trial.Mode==Phase.Letter)
+                if (trial.Mode==Phase.Letter && !trial.DirectedHall)
                 {
                     Rect r=new Rect(481,636,318,40);
                     Plaque(r,Ink);GUI.Label(r,trial.Time>=WalkTrial.ExchangeAt ? "Pergamena ricevuta" : "Tessa apre la pergamena",small);
                 }
             }
-            if (trial.Mode==Phase.Seated) PromptFor(Stand,"Alzati dal tavolo",pointer);
-            if (trial.Mode==Phase.Panel) Dialogue(trial,pointer);
+            if (!trial.DirectedHall)
+            {
+                if (trial.Mode==Phase.Seated) PromptFor(Stand,"Alzati dal tavolo",pointer);
+                if (trial.Mode==Phase.Panel) Dialogue(trial,pointer);
+            }
             if (trial.Fade>0) Fill(new Rect(0,0,1280,720),new Color(0,0,0,trial.Fade));
-            if (guide) HelpPage(trial.Profile!=null);
+            // No arrival gate or cutscene: the whole dialogue is visible before the first step.
+            if(trial.DirectedHall)HallDialogue(trial,pointer);
+            if (guide) HelpPage(trial.Profile!=null,trial.DirectedHall);
             else if (trial.Paused)
             {
                 Fill(new Rect(0,0,1280,720),Dim);

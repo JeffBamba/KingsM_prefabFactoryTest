@@ -104,7 +104,7 @@ namespace Kings.Factory.FreeWalk.Editor
             Require(EditorApplication.isPlaying,"Entra in Play nella scena da misurare.");
             var scene=SceneManager.GetActiveScene();
             var host=scene.GetRootGameObjects().SelectMany(o=>o.GetComponentsInChildren<WalkDirector>(true)).SingleOrDefault();
-            Require(host && host.TripoReady && host.Ready && !host.Probing,"Per misurare il movimento libero premi F7 in Test_Runtime e attendi Mercante 03.");
+            Require(host && host.TripoReady && host.Ready && !host.Probing,"Per misurare il benchmark premi F7 in Test_Runtime e attendi Mercante 03.");
             string name=scene.name;
             if(string.IsNullOrEmpty(scene.path) && host.transform.parent)
                 name=host.transform.root.name;
@@ -162,8 +162,9 @@ namespace Kings.Factory.FreeWalk.Editor
                 var t=host.Trial;
                 foreach(string id in new[]{"B05","B17"})
                 {
-                    for(int i=0;i<1500 && (t.Indoors!=(id=="B17") || t.WalkingTo || t.Entering || t.Mode!=Phase.Free);i++)yield return end;
-                    Require(t.Indoors==(id=="B17") && t.Mode==Phase.Free && !t.WalkingTo && host.UsingTripo,"Ingresso "+id);
+                    Phase expected=id=="B17" ? Phase.Panel : Phase.Free;
+                    for(int i=0;i<1500 && (t.Indoors!=(id=="B17") || t.WalkingTo || t.Entering || t.Mode!=expected);i++)yield return end;
+                    Require(t.Indoors==(id=="B17") && t.Mode==expected && !t.WalkingTo && host.UsingTripo,"Ingresso "+id);
                     for(int i=0;i<60;i++)yield return end;
                     Capture(name,id);
                     for(int i=0;i<30;i++)yield return end;
@@ -187,25 +188,17 @@ namespace Kings.Factory.FreeWalk.Editor
                     Debug.Log(result);File.AppendAllText(LogFolder+"/misure.txt",result+Environment.NewLine);
                     if(id=="B05")Require(t.Interact(ActionId.Door),"Porta non raggiungibile.");
                 }
-                foreach(var action in new[]{ActionId.Table,ActionId.Tessa,ActionId.Street})
-                {
-                    var p=t.Map.Find(action);
-                    Require(p.Id==action && t.Map.Hit(p.MarkX,p.MarkY).Id==action,"Indicatore "+action);
-                    t.Point(p.MarkX,p.MarkY);
-                    for(int i=0;i<1300 && t.WalkingTo;i++)yield return end;
-                    if(t.Mode==Phase.Free)Require(t.Interact(action),"Interazione "+action);
-                    for(int i=0;i<250 && (t.Mode==Phase.Approach || t.Mode==Phase.Sit);i++)yield return end;
-                    if(action==ActionId.Table)
-                    {
-                        Require(t.Mode==Phase.Seated,"Seduta");Capture(name,"Seduta");
-                        t.Back();for(int i=0;i<60;i++)yield return end;
-                    }
-                    if(action==ActionId.Tessa)
-                    {
-                        Require(t.TakeLetter(),"Tessa");for(int i=0;i<320;i++)yield return end;
-                        Require(t.Received,"Pergamena");Capture(name,"Scambio");t.Back();
-                    }
-                }
+                Require(t.DirectedHall && t.HallSelection==HallCommand.Host,"Dialogo ingresso");
+                Require(t.RequestHall(HallCommand.Guests),"Scelta tavolo");
+                for(int i=0;i<1500 && t.Mode!=Phase.Seated;i++)yield return end;
+                Require(t.Mode==Phase.Seated,"Seduta");Capture(name,"Seduta");
+                Require(t.RequestHall(HallCommand.Letter),"Scelta pergamena");
+                for(int i=0;i<1500 && t.Mode!=Phase.Letter;i++)yield return end;
+                Require(t.Mode==Phase.Letter,"Arrivo Tessa");
+                for(int i=0;i<320;i++)yield return end;
+                Require(t.Received,"Pergamena");Capture(name,"Scambio");
+                Require(t.RequestHall(HallCommand.Exit),"Scelta uscita");
+                for(int i=0;i<1800 && host.Inside;i++)yield return end;
                 for(int i=0;i<220;i++)yield return end;
                 Require(!host.Inside && t.Mode==Phase.Free,"Rientro B05");
                 Debug.Log("Giro concluso. Esamina immagini e misure in "+LogFolder);

@@ -97,7 +97,7 @@ namespace Kings.Factory.FreeWalk
             }
             compare=false;guide=false;hud=lights=true;Route.Cancel();
             trial=new WalkTrial(revised,tripo!=null,exterior?.Map(false),interior?.Map(true),
-                exterior?.Profile(outside,tripo!=null),interior?.Profile(insideRoom,tripo!=null));
+                exterior?.Profile(outside,tripo!=null),interior?.Profile(insideRoom,tripo!=null),scriptedHall:true);
             overlay=new WalkOverlay();
             revision=0;clock=0;helpUntil=8;
             // Keep the original camera and gate. The outdoor rig uses B17 eye coordinates.
@@ -184,6 +184,13 @@ namespace Kings.Factory.FreeWalk
             if (!InsideGate) return;
             if (guide || trial.Paused) { guide=trial.Paused=false;return; }
             if (hud && WalkOverlay.Help.Contains(pointer)) {ToggleGuide();return;}
+            if(trial.DirectedHall)
+            {
+                // Screen clicks never move the player in B17. Only real UI choices are accepted.
+                var command=WalkOverlay.HallHit(pointer);
+                if(command!=HallCommand.None)trial.RequestHall(command);
+                return;
+            }
             if (trial.Mode==Phase.Panel)
             {
                 if (trial.Selected.Id==ActionId.Tessa && WalkOverlay.Choice.Contains(pointer))
@@ -259,7 +266,7 @@ namespace Kings.Factory.FreeWalk
                         if(keyboard.digit3Key.wasPressedThisFrame)scene.Preview(Performance.Action.Pipe);
                     }
                     if (keyboard.lKey.wasPressedThisFrame) lights=!lights;
-                    if (keyboard.eKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame)
+                    if (!trial.DirectedHall && (keyboard.eKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame))
                     {
                         if (trial.Mode==Phase.Panel)
                         {
@@ -268,10 +275,13 @@ namespace Kings.Factory.FreeWalk
                         else trial.Interact();
                         click=false;
                     }
-                    if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) dx--;
-                    if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) dx++;
-                    if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) dy--;
-                    if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) dy++;
+                    if(!trial.DirectedHall)
+                    {
+                        if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) dx--;
+                        if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) dx++;
+                        if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) dy--;
+                        if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) dy++;
+                    }
                 }
             }
             if(click || dx!=0 || dy!=0 || (keyboard!=null &&
@@ -304,8 +314,9 @@ namespace Kings.Factory.FreeWalk
             bool changedModel=tripo!=null && tripo.Visible==compare;
             visit?.Draw(clock,lights,hud && !guide,trial.Y);
             if (dt==0 && !redraw && !changedModel) return;
-            bool free=trial.Mode==Phase.Free && !trial.WalkingTo && !trial.Entering;
-            scene?.Step(dt,clock,trial.X,trial.Y,trial.Face,free,trial.Mode==Phase.Free);
+            bool free=(trial.Mode==Phase.Free || (trial.DirectedHall && trial.Mode==Phase.Panel)) && !trial.WalkingTo && !trial.Entering;
+            scene?.Step(dt,clock,trial.X,trial.Y,trial.Face,free,
+                trial.Mode==Phase.Free || (trial.DirectedHall && trial.Mode!=Phase.Letter));
             facade?.Draw();
             life?.Draw(clock,lights,scene);
             bool seated=trial.Mode==Phase.Sit || trial.Mode==Phase.Seated || trial.Mode==Phase.Rise;

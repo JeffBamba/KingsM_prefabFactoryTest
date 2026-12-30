@@ -87,7 +87,7 @@ namespace Kings.Factory.FreeWalk.Editor
                 if(Application.isPlaying && (tour.AtGates || tour.Guided)){
                     Check(!host.enabled && !host.room.gameObject.activeSelf && !host.street.gameObject.activeSelf &&
                         tour.AtGates!=tour.Guided,"Due location attive.");
-                    Debug.Log("Giro · una sola location attiva. Usa F7 o F8 per verificare il movimento libero.");
+                    Debug.Log("Giro · una sola location attiva. F7: B05 libera; F8: B17 regia UI.");
                     return;
                 }
             }
@@ -125,6 +125,7 @@ namespace Kings.Factory.FreeWalk.Editor
                 }
             if (Application.isPlaying)
             {
+                Check(host.Trial.DirectedHall==host.Inside,"Regia UI esclusiva della sala.");
                 Check(host.Ready && host.street.gameObject.activeSelf!=host.room.gameObject.activeSelf &&
                       host.room.gameObject.activeSelf==host.Inside,"Visibilità delle location.");
                 int actors=host.GetComponentsInChildren<MeshRenderer>().Count(r=>r.enabled);

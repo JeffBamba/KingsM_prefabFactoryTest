@@ -3272,7 +3272,7 @@ MonoBehaviour:
     istruzioni: "Sala A · blocco 3D contiene le mesh della sala. Mantieni la radice a zero. In Play entra nella sala e usa F3 per passare dalla proiezione 4K ai volumi e viceversa. La proiezione è fissa. I dettagli dipinti restano sulla stessa linea di vista."
     oggetto: {fileID: 1730000011}
   - titolo: "Arredi e oggetti"
-    istruzioni: "Modifica i volumi del tavolo e le sue panche con gli strumenti 3D. Per spostare la seduta interattiva modifica il tavolo a ovest nel Quadro 4K. Controlla il punto di appoggio con E. La pittura delle superfici nascoste richiede una revisione del master."
+    istruzioni: "Modifica i volumi del tavolo e le sue panche con gli strumenti 3D. Per spostare la seduta interattiva modifica il tavolo a ovest nel Quadro 4K. Controlla il punto di appoggio scegliendo la seduta nel dialogo di Tessa. La pittura delle superfici nascoste richiede una revisione del master."
     oggetto: {fileID: 1730002101}
   - titolo: "Personaggi e animazioni"
     istruzioni: "Per la cameriera prova Velocità a 0,85 e modifica P3. I 30 punti in Atmosfera D regolano i gesti locali sul disegno. La scala X controlla il raggio. Prova il tragitto verso Tessa e confronta il Mercante 03 con F2."
@@ -3287,7 +3287,7 @@ MonoBehaviour:
     istruzioni: "Il canale rosso di QuinteA_D copre il Mercante. Il verde maschera il servizio, il blu separa il brindisi. Controlla il cambio di profondità della cameriera e la seduta a sinistra. H alterna la HUD."
     oggetto: {fileID: 1717000001}
   - titolo: "Percorsi, navigazione e interazioni"
-    istruzioni: "Correggi il punto dei piedi e il figlio Indicatore per il clic. Regola Ampiezza sulle 13 sezioni del pavimento. Prova il banco, il tavolo a ovest, il retrobottega sotto la scala, il menestrello a destra e il ritorno alla facciata."
+    istruzioni: "Correggi il punto dei piedi dei cinque arrivi esistenti. Regola Ampiezza sulle 13 sezioni del pavimento. In Test_Runtime premi F8: Tessa saluta mentre il Mercante entra. Scegli le azioni nel panel; nessun clic sul pavimento. Il banco, il tavolo a ovest, il retrobottega, il menestrello e la facciata usano questi stessi punti."
     oggetto: {fileID: 1717001101}
   - titolo: "Esportazione del prefab Runtime"
     istruzioni: "Salva il prefab con Ctrl+S. Premi Genera Runtime e poi Verifica. Apri Test_Runtime e premi Play. Confronta la stessa posizione in Test_Authoring e, se serve, in Kings → Factory → Confronti → Facciata originale e Sala A. Usa R per ripartire, H per nascondere la guida, Spazio per fermarti. Correggi sempre la sorgente Authoring."

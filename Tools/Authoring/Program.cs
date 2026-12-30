@@ -152,6 +152,77 @@ static class Program
             Check(walk.Indoors && !walk.WalkingTo,"direct entry");
             Console.WriteLine($"Tour OK · {hz} Hz, door, Tessa, return, manual, direct · {frames*dt:F2}s");
         }
+        foreach(int hz in new[]{24,30,60,120,165})
+        {
+            float dt=1f/hz;
+            var walk=new WalkTrial(true,true,streetPlan.Map(false),hallPlan.Map(true),
+                                    WalkLighting.For(false,true),WalkLighting.SalaA03,scriptedHall:true);
+            var baseline=new WalkTrial(true,true,streetPlan.Map(false),hallPlan.Map(true),
+                                    WalkLighting.For(false,true),WalkLighting.SalaA03);
+            // B05 motor and commands have exactly the legacy behaviour.
+            for(int i=0;i<hz*10;i++)
+            {
+                float dx=i>hz*8 ? -1 : 0;
+                walk.Tick(dt,dx,0);baseline.Tick(dt,dx,0);
+                Check(walk.X==baseline.X && walk.Y==baseline.Y && walk.Mode==baseline.Mode,"B05 regression");
+            }
+            void Until(Func<bool> done,string name,int seconds=25)
+            {
+                for(int i=0;i<hz*seconds && !done();i++)
+                {
+                    walk.Tick(dt);
+                    if(walk.Indoors)Check(walk.Map.ClampY(walk.X,walk.Y)==walk.Y,"B17 off floor");
+                }
+                Check(done(),name+" at "+hz);
+            }
+            void Still()
+            {
+                float x=walk.X,y=walk.Y;
+                walk.Point(3300,1900);
+                Check(!walk.Interact() && !walk.TakeLetter(),"free interaction in directed B17");
+                for(int i=0;i<hz;i++)walk.Tick(dt,1,-1);
+                Check(walk.X==x && walk.Y==y,"manual movement in B17");
+            }
+            walk.EnterHall();
+            Check(walk.DirectedHall && walk.HallSelection==HallCommand.Host && walk.WalkingTo &&
+                walk.Mode==Phase.Approach && walk.Selected.Id==ActionId.Tessa,"welcome immediately");
+            // Choices can redirect the current path without moving the avatar instantly.
+            float x0=walk.X,y0=walk.Y;
+            Check(walk.RequestHall(HallCommand.Guests) && walk.HallSelection==HallCommand.Guests &&
+                walk.Selected.Id==ActionId.Table && walk.X==x0 && walk.Y==y0,"choose during entry");
+            walk.Tick(dt);
+            float time=walk.Time;
+            Check(!walk.RequestHall(HallCommand.Guests) && walk.Time==time,"duplicate resets action");
+            Check(walk.RequestHall(HallCommand.Musician) && walk.Selected.Id==ActionId.Musician,"redirect while walking");
+            Check(walk.RequestHall(HallCommand.Eavesdrop),"redirect back to table");
+            Until(()=>walk.Mode==Phase.Seated,"automatic seated");
+            Still();
+            Check(walk.RequestHall(HallCommand.Guests) && walk.Mode==Phase.Seated && walk.Seat==1,
+                "same authored seat, different dialogue");
+            Check(walk.RequestHall(HallCommand.Letter) && walk.Mode==Phase.Rise &&
+                  walk.HallSelection==HallCommand.Letter,"rise on letter request");
+            Until(()=>walk.Mode==Phase.Letter,"walk to Tessa and perform letter");
+            Check(!walk.Received && !walk.RequestHall(HallCommand.Letter),"no early or duplicate transfer");
+            walk.Paused=true;time=walk.Time;walk.Tick(5);Check(walk.Time==time &&
+                !walk.RequestHall(HallCommand.Exit),"pause");
+            walk.Paused=false;
+            Check(walk.RequestHall(HallCommand.BackRoom) && walk.HallQueued &&
+                walk.HallSelection==HallCommand.BackRoom,"new UI selection during letter");
+            Until(()=>walk.Mode==Phase.Panel && walk.Selected.Id==ActionId.BackRoom,"finish gesture then continue");
+            Check(walk.Received,"letter contact retained");Still();
+            Check(walk.RequestHall(HallCommand.Musician),"listen to minstrel");
+            Until(()=>walk.Mode==Phase.Panel && walk.Selected.Id==ActionId.Musician,"minstrel");
+            Check(walk.RequestHall(HallCommand.Exit),"leave via UI");
+            Until(()=>!walk.Indoors && walk.Mode==Phase.Free,"B05 return");
+            Check(!walk.DirectedHall && walk.Nearby.Id==ActionId.Door && walk.HallSelection==HallCommand.None,"B05 restored");
+            Check(walk.Interact(ActionId.Door),"B05 door unchanged");
+            Until(()=>walk.DirectedHall,"B05 to directed B17");
+            Check(walk.HallSelection==HallCommand.Host && walk.WalkingTo,"welcome repeats");
+            Until(()=>walk.Mode==Phase.Panel && walk.Selected.Id==ActionId.Tessa,"automatic arrival Tessa");
+            Still();
+            walk.Reset();Check(!walk.DirectedHall && !walk.Received,"reset");
+            Console.WriteLine($"B17 regia UI OK · {hz} Hz, ingresso, scelte durante passo, seduta, pergamena, ritorno");
+        }
         foreach(var f in fixtures)
         {
             var l=Read(f);

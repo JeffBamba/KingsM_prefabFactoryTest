@@ -1,6 +1,6 @@
 namespace Kings.Factory.FreeWalk
 {
-    // Same interactions as manual play. Never queue a dialogue at the counter.
+    // B05 guided arrival. The B17 directed hall owns its own dialogue and choreography.
     public sealed class TourRoute
     {
         enum Step { Manual, Door, Stairs, Counter }
@@ -11,6 +11,8 @@ namespace Kings.Factory.FreeWalk
         public void Cancel(){ step=Step.Manual; }
         public void Tick(WalkTrial trial,float dt)
         {
+            // The directed hall owns entry and its immediately visible dialogue.
+            if(trial.DirectedHall){Cancel();return;}
             if(!Active || trial.Paused || dt<=0)return;
             if(step==Step.Door)
             {
